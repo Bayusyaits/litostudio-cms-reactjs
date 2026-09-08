@@ -4,12 +4,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
   Building2, Globe, Moon, Sun, Monitor, Check, AlertCircle, Layout, Palette, Phone, ImageIcon, Lock,
+  Smartphone, Tablet, ShieldCheck, Trash2,
 } from 'lucide-react'
 import type { Organization, Site } from '@litostudio/ui-cms'
 import type { Theme } from '@litostudio/ui-cms'
 import { PhoneNumberManager } from './PhoneNumberManager'
 import { ThemePreview } from '@/components/molecules/ThemePreview'
 import { ImageUploader } from '@litostudio/ui-cms'
+import type { TrustedDevice } from '@/services/devices.service'
 
 type ColorMode = 'light' | 'dark' | 'system'
 
@@ -56,6 +58,15 @@ interface Props {
    * cms-settings-rbac-audit-2026-08-27.md §9 Phase 4.
    */
   canEdit: boolean
+  // ── Devices & Sessions (/senior-security Stage 2) ──────────────────────────
+  // Every signed-in user can manage their OWN devices regardless of
+  // canEdit/org role — this is personal account security, not an
+  // org-admin-gated setting.
+  devices: TrustedDevice[]
+  devicesLoading: boolean
+  onTrustDevice: (id: string) => void
+  onRemoveDevice: (id: string) => void
+  devicesActionError: string | null
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
@@ -90,6 +101,25 @@ function RestrictedNote() {
       Contact store owner to modify settings
     </p>
   )
+}
+
+/** Relative "last active" label — good enough for a device list, not a full i18n date lib. */
+function fmtRelative(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime()
+  const mins = Math.floor(diffMs / 60_000)
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins}m ago`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  return `${days}d ago`
+}
+
+function DeviceTypeIcon({ type }: { type: string | null }) {
+  const size = 15
+  if (type === 'mobile') return <Smartphone size={size} aria-hidden="true" />
+  if (type === 'tablet') return <Tablet size={size} aria-hidden="true" />
+  return <Monitor size={size} aria-hidden="true" />
 }
 
 function FormRow({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -206,6 +236,7 @@ export function SettingsPageView({
   themes, activeThemeId, onApplyTheme, applyingTheme,
   logoUrl, darkLogoUrl, onSaveBranding, savingBranding,
   canEdit,
+  devices, devicesLoading, onTrustDevice, onRemoveDevice, devicesActionError,
 }: Props) {
   // ── Local branding state — initialised from server props ─────────────────
   const [localLogoUrl, setLocalLogoUrl]         = useState<string | null>(logoUrl)
@@ -509,6 +540,70 @@ export function SettingsPageView({
         description="Add and verify a phone number for WhatsApp notifications and bookings"
       >
         <PhoneNumberManager />
+      </SectionCard>
+
+      {/* ── Devices & Sessions (/senior-security Stage 2) ── */}
+      <SectionCard
+        icon={ShieldCheck}
+        title="Devices & Sessions"
+        description="Devices that have signed in to your account. Remove any you don't recognize."
+      >
+        {devicesActionError && (
+          <p role="alert" className="mb-3 text-[11px] text-[var(--s-danger)] font-body">{devicesActionError}</p>
+        )}
+        {devicesLoading ? (
+          <p className="font-body text-xs text-[var(--text-muted)]">Loading devices…</p>
+        ) : devices.length === 0 ? (
+          <p className="font-body text-xs text-[var(--text-muted)]">No devices recorded yet.</p>
+        ) : (
+          <div className="divide-y divide-[var(--lito-border)]">
+            {devices.map((d) => (
+              <div key={d.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-[rgba(17,17,17,0.06)] flex items-center justify-center shrink-0 text-[var(--text-muted)]">
+                    <DeviceTypeIcon type={d.device_type} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-body text-[13px] font-medium text-[var(--text-muted)] flex items-center gap-1.5">
+                      <span className="truncate">{d.device_name ?? `${d.browser ?? 'Unknown'} on ${d.operating_system ?? 'Unknown'}`}</span>
+                      {d.is_current && (
+                        <span className="status-badge text-[var(--lito-teal)] bg-[rgba(26,74,90,0.10)] shrink-0">This device</span>
+                      )}
+                      {d.trusted_at && (
+                        <span className="status-badge text-[var(--lito-teal)] bg-[rgba(26,74,90,0.10)] shrink-0">Trusted</span>
+                      )}
+                    </div>
+                    <div className="font-body text-[11px] text-[var(--text-muted)]">
+                      Last active {fmtRelative(d.last_seen_at)} · First seen {new Date(d.first_seen_at).toLocaleDateString()}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {!d.trusted_at && (
+                    <button
+                      type="button"
+                      onClick={() => onTrustDevice(d.id)}
+                      className="cms-btn cms-btn-secondary cms-btn-sm"
+                    >
+                      Trust
+                    </button>
+                  )}
+                  {!d.is_current && (
+                    <button
+                      type="button"
+                      onClick={() => onRemoveDevice(d.id)}
+                      className="w-7 h-7 rounded-md flex items-center justify-center text-[var(--cms-danger)] hover:bg-[var(--cms-danger-bg)]"
+                      aria-label="Remove device"
+                      title="Remove device"
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </SectionCard>
 
       {/* ── Danger zone ── */}

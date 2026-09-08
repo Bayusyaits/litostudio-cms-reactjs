@@ -4,6 +4,7 @@ import { useThemeStore } from '@/stores/theme.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { SettingsPageView } from './SettingsPageView'
 import { useState, useCallback } from 'react'
+import { devicesService } from '@/services/devices.service'
 import type { TemplateSwitchResult } from '@litostudio/ui-cms'
 import { useEditorStore } from '@litostudio/ui-cms'
 import { draftMediaStore } from '@litostudio/ui-cms'
@@ -25,6 +26,7 @@ export default function SettingsPageContainer() {
   const [saveError, setSaveError]     = useState<string | null>(null)
   const [saveSuccess, setSaveSuccess] = useState(false)
   const [themeError, setThemeError]   = useState<string | null>(null)
+  const [devicesActionError, setDevicesActionError] = useState<string | null>(null)
 
   // ── Template switch modal ─────────────────────────────────────────────────
 
@@ -155,6 +157,31 @@ export default function SettingsPageContainer() {
     setPendingTheme({ id, name })
   }, [themesData])
 
+  // ── Devices & Sessions (/senior-security Stage 2) ───────────────────────────
+  const devicesQuery = useQuery({
+    queryKey: ['auth-devices'],
+    queryFn:  devicesService.list,
+    staleTime: 30_000,
+  })
+
+  const trustDeviceMutation = useMutation({
+    mutationFn: (id: string) => devicesService.trust(id),
+    onSuccess: () => {
+      setDevicesActionError(null)
+      qc.invalidateQueries({ queryKey: ['auth-devices'] })
+    },
+    onError: (err) => setDevicesActionError(getErrorMessage(err)),
+  })
+
+  const removeDeviceMutation = useMutation({
+    mutationFn: (id: string) => devicesService.remove(id),
+    onSuccess: () => {
+      setDevicesActionError(null)
+      qc.invalidateQueries({ queryKey: ['auth-devices'] })
+    },
+    onError: (err) => setDevicesActionError(getErrorMessage(err)),
+  })
+
   return (
     <>
       <SettingsPageView
@@ -178,6 +205,12 @@ export default function SettingsPageContainer() {
         darkLogoUrl={siteTheme?.dark_logo_url ?? null}
         onSaveBranding={handleSaveBranding}
         savingBranding={updateBrandingMutation.isPending}
+        // Devices props
+        devices={devicesQuery.data ?? []}
+        devicesLoading={devicesQuery.isLoading}
+        onTrustDevice={(id) => trustDeviceMutation.mutate(id)}
+        onRemoveDevice={(id) => removeDeviceMutation.mutate(id)}
+        devicesActionError={devicesActionError}
       />
 
       {pendingTheme && (
