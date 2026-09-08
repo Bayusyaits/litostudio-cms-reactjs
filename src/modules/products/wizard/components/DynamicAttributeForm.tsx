@@ -188,6 +188,7 @@ export function DynamicAttributeForm({ productId, categoryId }: DynamicAttribute
                 className={`cms-input w-full ${fieldErrors[a.attribute_id] ? 'border-[var(--s-danger)]' : ''}`}
                 value={(values[a.attribute_id] as string) ?? ''}
                 onChange={(e) => setValue(a.attribute_id, e.target.value === '' ? '' : Number(e.target.value))}
+                placeholder={`Enter ${a.name.toLowerCase()}${a.unit ? ` (${a.unit})` : ''}`}
               />
             )}
 
@@ -197,6 +198,7 @@ export function DynamicAttributeForm({ productId, categoryId }: DynamicAttribute
                 className={`cms-input w-full ${fieldErrors[a.attribute_id] ? 'border-[var(--s-danger)]' : ''}`}
                 value={(values[a.attribute_id] as string) ?? ''}
                 onChange={(e) => setValue(a.attribute_id, e.target.value)}
+                placeholder={`Select ${a.name.toLowerCase()}`}
               />
             )}
 
@@ -206,6 +208,7 @@ export function DynamicAttributeForm({ productId, categoryId }: DynamicAttribute
                 className={`cms-input w-full ${fieldErrors[a.attribute_id] ? 'border-[var(--s-danger)]' : ''}`}
                 value={(values[a.attribute_id] as string) ?? ''}
                 onChange={(e) => setValue(a.attribute_id, e.target.value)}
+                placeholder={`Enter ${a.name.toLowerCase()}`}
               />
             )}
 

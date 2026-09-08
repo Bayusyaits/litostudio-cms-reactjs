@@ -233,7 +233,7 @@ export function SeoPageView({ pageTypes, activeTab, onTabChange, data, isLoading
                   <FormCheckbox name="noindex" control={control} label="noindex" />
                   <FormCheckbox name="nofollow" control={control} label="nofollow" />
                 </div>
-                <FormSelect name="robots" control={control} label="Robots" options={ROBOTS_OPTIONS} />
+                <FormSelect name="robots" control={control} label="Robots" options={ROBOTS_OPTIONS} placeholder="Select a robots directive" />
               </div>
 
               {/* Open Graph */}
@@ -246,7 +246,7 @@ export function SeoPageView({ pageTypes, activeTab, onTabChange, data, isLoading
                 <FormTextarea name="og_description" control={control} label="OG Description" rows={2} placeholder="Overrides meta description" />
                 <FormInput name="og_image" control={control} label="OG Image URL" placeholder="https://… (1200×630 recommended)" />
                 <FormInput name="og_url" control={control} label="OG URL" placeholder="Canonical URL for social share" />
-                <FormSelect name="og_type" control={control} label="OG Type" options={OG_TYPE_OPTIONS} />
+                <FormSelect name="og_type" control={control} label="OG Type" options={OG_TYPE_OPTIONS} placeholder="Select an Open Graph type" />
               </div>
 
               {/* Twitter / X */}
@@ -255,7 +255,7 @@ export function SeoPageView({ pageTypes, activeTab, onTabChange, data, isLoading
                   <Twitter className="w-4 h-4 text-[var(--text-muted)]" />
                   <h2 className="font-body text-sm font-semibold text-[var(--text-primary)]">Twitter / X Card</h2>
                 </div>
-                <FormSelect name="twitter_card" control={control} label="Card Type" options={TWITTER_CARD_OPTIONS} />
+                <FormSelect name="twitter_card" control={control} label="Card Type" options={TWITTER_CARD_OPTIONS} placeholder="Select a Twitter card type" />
                 <FormInput name="twitter_site" control={control} label="Twitter @site" placeholder="@yourbrand" />
                 <FormInput name="twitter_title" control={control} label="Twitter Title" placeholder="Overrides OG title for Twitter" />
                 <FormTextarea name="twitter_description" control={control} label="Twitter Description" rows={2} placeholder="Overrides OG description" />

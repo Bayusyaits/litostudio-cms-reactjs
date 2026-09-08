@@ -272,6 +272,7 @@ export default function LoyaltySettingsPage() {
                 step="1"
                 value={rulesForm[key]}
                 onChange={(e) => setRulesForm((p) => ({ ...p, [key]: e.target.value }))}
+                placeholder="0"
               />
               <p className="font-body text-xs text-[var(--text-muted)] mt-1">{hint}</p>
             </div>
@@ -318,6 +319,7 @@ export default function LoyaltySettingsPage() {
                   className="cms-input mt-1 w-full"
                   value={addTierForm.name}
                   onChange={(e) => setAddTierForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g. Gold"
                   required
                 />
               </div>
@@ -329,6 +331,7 @@ export default function LoyaltySettingsPage() {
                   min={0}
                   value={addTierForm.min_points_threshold}
                   onChange={(e) => setAddTierForm((p) => ({ ...p, min_points_threshold: e.target.value }))}
+                  placeholder="e.g. 1000"
                   required
                 />
               </div>
@@ -338,6 +341,7 @@ export default function LoyaltySettingsPage() {
                   className="cms-input mt-1 w-full"
                   value={addTierForm.perk_description}
                   onChange={(e) => setAddTierForm((p) => ({ ...p, perk_description: e.target.value }))}
+                  placeholder="e.g. Free shipping on all orders"
                 />
               </div>
               <div>
@@ -347,6 +351,7 @@ export default function LoyaltySettingsPage() {
                   type="number"
                   value={addTierForm.sort_order}
                   onChange={(e) => setAddTierForm((p) => ({ ...p, sort_order: e.target.value }))}
+                  placeholder="0"
                 />
               </div>
             </div>
@@ -386,6 +391,7 @@ export default function LoyaltySettingsPage() {
                         className="cms-input mt-1 w-full"
                         value={editTierForm.name}
                         onChange={(e) => setEditTierForm((p) => ({ ...p, name: e.target.value }))}
+                        placeholder="e.g. Gold"
                       />
                     </div>
                     <div>
@@ -396,6 +402,7 @@ export default function LoyaltySettingsPage() {
                         min={0}
                         value={editTierForm.min_points_threshold}
                         onChange={(e) => setEditTierForm((p) => ({ ...p, min_points_threshold: e.target.value }))}
+                        placeholder="e.g. 1000"
                       />
                     </div>
                     <div>
@@ -404,6 +411,7 @@ export default function LoyaltySettingsPage() {
                         className="cms-input mt-1 w-full"
                         value={editTierForm.perk_description}
                         onChange={(e) => setEditTierForm((p) => ({ ...p, perk_description: e.target.value }))}
+                        placeholder="e.g. Free shipping on all orders"
                       />
                     </div>
                     <div>
@@ -413,6 +421,7 @@ export default function LoyaltySettingsPage() {
                         type="number"
                         value={editTierForm.sort_order}
                         onChange={(e) => setEditTierForm((p) => ({ ...p, sort_order: e.target.value }))}
+                        placeholder="0"
                       />
                     </div>
                     <div className="md:col-span-2 flex justify-end gap-2">

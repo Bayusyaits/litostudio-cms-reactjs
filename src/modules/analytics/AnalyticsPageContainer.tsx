@@ -275,7 +275,7 @@ export default function AnalyticsPageContainer() {
           >
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">{editScript ? 'Edit Script' : 'New Script'}</h3>
             <FormInput name="name" control={scriptForm.control} placeholder="Script name" required />
-            <FormSelect name="position" control={scriptForm.control} options={SCRIPT_POSITION_OPTIONS} />
+            <FormSelect name="position" control={scriptForm.control} options={SCRIPT_POSITION_OPTIONS} placeholder="Select script position" />
             <FormTextarea
               name="content" control={scriptForm.control}
               placeholder="<script>…</script>"

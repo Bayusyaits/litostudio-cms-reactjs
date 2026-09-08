@@ -514,6 +514,7 @@ export default function PromotionFormPage() {
               {...register('discount_value')}
               className="cms-input h-9 text-sm w-full"
               aria-invalid={!!errors.discount_value}
+              placeholder="e.g. 10"
             />
             {errors.discount_value && <p className="mt-1 text-[11px] text-[var(--s-danger)]" role="alert">{errors.discount_value.message}</p>}
           </div>
@@ -523,7 +524,7 @@ export default function PromotionFormPage() {
           </div>
           <div>
             <label className="cms-label">Minimum order amount (Rp)</label>
-            <input type="number" step="1" min={0} {...register('min_order_amount')} className="cms-input h-9 text-sm w-full" />
+            <input type="number" step="1" min={0} {...register('min_order_amount')} className="cms-input h-9 text-sm w-full" placeholder="0 = no minimum" />
           </div>
           <div>
             <label className="cms-label">Minimum distinct products (optional)</label>

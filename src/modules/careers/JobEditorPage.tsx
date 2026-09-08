@@ -242,7 +242,7 @@ export default function JobEditorPage() {
             )}
             <div className="space-y-1.5">
               <label className="cms-label">Sort order</label>
-              <input type="number" className="cms-input w-full" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)} />
+              <input type="number" className="cms-input w-full" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)} placeholder="0" />
             </div>
             <div className="flex items-center justify-between">
               <span className="font-body text-xs text-[var(--text-primary)]">

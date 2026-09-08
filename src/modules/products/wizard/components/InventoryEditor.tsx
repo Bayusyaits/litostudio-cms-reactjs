@@ -74,6 +74,7 @@ export function InventoryEditor({
               className="cms-input w-full max-w-[260px]"
               value={quantity}
               onChange={(e) => onQuantityChange(e.target.value)}
+              placeholder="0"
             />
           </div>
           <div className="space-y-1.5">

@@ -91,6 +91,7 @@ function CreateModal({
               value={form.group_name}
               onChange={(v) => setForm((p) => ({ ...p, group_name: v }))}
               options={ALL_GROUPS.map((g) => ({ value: g, label: g }))}
+              placeholder="Select a group"
             />
           </div>
 
@@ -265,6 +266,7 @@ function buildLabelColumns({
                 if (e.key === 'Enter') onSaveEdit(label.id)
                 if (e.key === 'Escape') onCancelEdit()
               }}
+              placeholder="Label value"
             />
             <button
               onClick={() => onSaveEdit(label.id)}

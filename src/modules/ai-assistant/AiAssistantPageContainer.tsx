@@ -146,7 +146,7 @@ export default function AiAssistantPageContainer() {
         <form onSubmit={settingsForm.handleSubmit(v => saveSettingsMutation.mutate(v))} className="space-y-4">
           <FormCheckbox name="is_enabled" control={settingsForm.control} label="Enable AI Assistant" />
 
-          <FormSelect name="model" control={settingsForm.control} label="Model" options={MODEL_OPTIONS} />
+          <FormSelect name="model" control={settingsForm.control} label="Model" options={MODEL_OPTIONS} placeholder="Select an AI model" />
 
           <FormTextarea
             name="system_prompt" control={settingsForm.control}
@@ -160,11 +160,13 @@ export default function AiAssistantPageContainer() {
               name="temperature" control={settingsForm.control}
               label="Temperature (0–2)"
               type="number" step="0.1" min="0" max="2"
+              placeholder="e.g. 0.7"
             />
             <FormInput
               name="max_tokens" control={settingsForm.control}
               label="Max Tokens"
               type="number" min="1" max="8192"
+              placeholder="e.g. 500"
             />
           </div>
 
@@ -172,8 +174,8 @@ export default function AiAssistantPageContainer() {
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">Widget</h3>
             <FormCheckbox name="widget_enabled" control={settingsForm.control} label="Show AI chat widget on website" />
             <div className="grid grid-cols-2 gap-4">
-              <FormSelect name="widget_position" control={settingsForm.control} label="Position" options={WIDGET_POSITION_OPTIONS} />
-              <FormSelect name="widget_theme" control={settingsForm.control} label="Theme" options={WIDGET_THEME_OPTIONS} />
+              <FormSelect name="widget_position" control={settingsForm.control} label="Position" options={WIDGET_POSITION_OPTIONS} placeholder="Select widget position" />
+              <FormSelect name="widget_theme" control={settingsForm.control} label="Theme" options={WIDGET_THEME_OPTIONS} placeholder="Select a theme" />
             </div>
             <FormInput
               name="welcome_message" control={settingsForm.control}
@@ -247,7 +249,7 @@ export default function AiAssistantPageContainer() {
             className="mt-4 p-4 border border-[var(--lito-border)] rounded-[6px] bg-[var(--cms-surface-3)] space-y-3"
           >
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">{editEntry ? 'Edit Entry' : 'New Entry'}</h3>
-            <FormSelect name="content_type" control={entryForm.control} options={CONTENT_TYPE_OPTIONS} />
+            <FormSelect name="content_type" control={entryForm.control} options={CONTENT_TYPE_OPTIONS} placeholder="Select content type" />
             <FormInput name="title" control={entryForm.control} placeholder="Entry title" required />
             <FormTextarea
               name="content" control={entryForm.control}

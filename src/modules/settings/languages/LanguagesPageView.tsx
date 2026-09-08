@@ -61,6 +61,7 @@ function CurrencyEditor({ language, onSave, disabled }: {
         disabled={disabled}
         className="cms-input h-[28px] w-[64px] text-[11px] font-mono uppercase"
         aria-label={`Currency code for ${language.name}`}
+        placeholder="e.g. USD"
       />
       <input
         type="text"
@@ -69,6 +70,7 @@ function CurrencyEditor({ language, onSave, disabled }: {
         disabled={disabled}
         className="cms-input h-[28px] w-[44px] text-[11px] text-center"
         aria-label={`Currency symbol for ${language.name}`}
+        placeholder="e.g. $"
       />
       {dirty && (
         <button

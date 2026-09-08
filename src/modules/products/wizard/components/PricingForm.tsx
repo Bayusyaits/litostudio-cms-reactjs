@@ -41,7 +41,7 @@ export function PricingForm({ values, onChange }: PricingFormProps) {
               only (browsers still let you type/paste a negative number) —
               the real gate is the ProductWizardPage save-time check plus the
               backend's `minimum: 0` schema on price/weight/dimensions. */}
-          <input type="number" min={0} className="cms-input w-full" value={values.price} onChange={(e) => onChange('price', e.target.value)} />
+          <input type="number" min={0} className="cms-input w-full" value={values.price} onChange={(e) => onChange('price', e.target.value)} placeholder="e.g. 150000" />
         </div>
         <div className="space-y-1.5">
           <label className="cms-label">Compare-at Price</label>
@@ -75,7 +75,7 @@ export function PricingForm({ values, onChange }: PricingFormProps) {
         {values.preOrder && (
           <div className="space-y-1.5 max-w-[160px]">
             <label className="cms-label">Days to ship</label>
-            <input type="number" min={1} className="cms-input w-full" value={values.daysToShip} onChange={(e) => onChange('daysToShip', e.target.value)} />
+            <input type="number" min={1} className="cms-input w-full" value={values.daysToShip} onChange={(e) => onChange('daysToShip', e.target.value)} placeholder="e.g. 3" />
           </div>
         )}
       </div>

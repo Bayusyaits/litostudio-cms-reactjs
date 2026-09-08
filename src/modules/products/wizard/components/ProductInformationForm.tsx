@@ -88,7 +88,7 @@ export function ProductInformationForm({ values, onChange, categoryId, brandId }
 
       <div className="space-y-1.5">
         <label className="cms-label">Description</label>
-        <textarea className="cms-input w-full" rows={5} value={values.description} onChange={(e) => onChange('description', e.target.value)} />
+        <textarea className="cms-input w-full" rows={5} value={values.description} onChange={(e) => onChange('description', e.target.value)} placeholder="Describe this product for your customers — materials, fit, care instructions, what makes it stand out…" />
       </div>
 
       <div className="space-y-1.5">

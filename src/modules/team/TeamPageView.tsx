@@ -148,6 +148,7 @@ function InviteForm({ onInvite, inviting, error }: { onInvite: (p: InvitePayload
               onChange={field.onChange}
               onBlur={field.onBlur}
               options={ROLES.filter(r => r !== 'owner').map(r => ({ value: r, label: ROLE_LABELS[r].label }))}
+              placeholder="Select a role"
             />
           )}
         />

@@ -211,6 +211,7 @@ export default function FaqEditorPage() {
                 className="cms-input w-full"
                 value={sortOrder}
                 onChange={(e) => setSortOrder(Number(e.target.value) || 0)}
+                placeholder="0"
               />
             </div>
             <div className="flex items-center justify-between">

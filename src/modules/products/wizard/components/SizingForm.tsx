@@ -333,6 +333,7 @@ export function SizingForm({ values, onChange }: SizingFormProps) {
                             value={row[col.key] ?? ''}
                             onChange={(e) => updateCell(ri, col.key, e.target.value)}
                             className="cms-input w-full text-sm"
+                            placeholder={col.label || 'Value'}
                           />
                         </td>
                       ))}

@@ -408,6 +408,7 @@ export function VariantsCard({ productId, disabled, product, skuPrefix = '', cat
                           className={`cms-input w-28 font-mono text-[11px] ${rowError ? 'border-[var(--s-danger)]' : ''}`}
                           value={r.sku}
                           onChange={e => updateRow(r.color, r.size, { sku: e.target.value })}
+                          placeholder="e.g. TSHIRT-RED-M"
                         />
                         <button
                           type="button"
@@ -424,6 +425,7 @@ export function VariantsCard({ productId, disabled, product, skuPrefix = '', cat
                         className="cms-input w-28 font-mono text-[11px]"
                         value={r.barcode}
                         onChange={e => updateRow(r.color, r.size, { barcode: e.target.value })}
+                        placeholder="Optional"
                       />
                     </td>
                     <td className="py-1.5 pr-2">
@@ -442,6 +444,7 @@ export function VariantsCard({ productId, disabled, product, skuPrefix = '', cat
                         className="cms-input w-20 text-xs"
                         value={r.quantity}
                         onChange={e => updateRow(r.color, r.size, { quantity: e.target.value })}
+                        placeholder="0"
                       />
                     </td>
                     <td className="py-1.5">
