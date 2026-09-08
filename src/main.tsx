@@ -2,7 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { configureHttp } from '@litostudio/ui-cms'
 import { App } from './app/App'
-import { getStoredToken, handleUnauthorized, handleForbidden } from '@/lib/http/auth'
+import { handleUnauthorized, handleForbidden } from '@/lib/http/auth'
+import { useAuthStore } from '@/stores/auth.store'
 import './styles/globals.css'
 
 // Wire @litostudio/ui-cms's injectable HTTP client to this app's own
@@ -11,9 +12,13 @@ import './styles/globals.css'
 // Gutenberg editor's pagesService/mediaService/themeService/aiAssistantService).
 // See packages/ui-cms/src/http/config.ts's file header for why this is
 // injected rather than imported directly.
+//
+// /senior-security Stage 1: getToken now reads the in-memory Zustand access
+// token directly instead of a JS-readable cookie — see auth.store.ts's
+// `refreshToken` field doc comment for why the cookie was removed.
 configureHttp({
   baseUrl: import.meta.env.VITE_API_URL ?? '',
-  getToken: getStoredToken,
+  getToken: () => useAuthStore.getState().token,
   onUnauthorized: handleUnauthorized,
   onForbidden: handleForbidden,
 })

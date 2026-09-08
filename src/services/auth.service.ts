@@ -105,13 +105,20 @@ export const authService = {
   },
 
   /**
-   * Exchange a Supabase refresh_token for a new access_token + refresh_token pair.
-   * Called by useTokenRefresh before the current access_token expires.
+   * Exchange a refresh_token for a new access_token + refresh_token pair.
+   * Called by useTokenRefresh before the current access_token expires, and
+   * by auth.store.ts's onRehydrateStorage right after a page reload.
+   *
+   * /senior-security Stage 1: refreshToken is now optional — when omitted,
+   * the backend falls back to its HttpOnly `cms_refresh` cookie (sent
+   * automatically via `credentials: 'include'`, already the default for
+   * every request through this http client). Still passed explicitly when
+   * the caller has it in memory, for backward compatibility.
    */
-  async refresh(refreshToken: string): Promise<{ access_token: string; refresh_token: string; expires_at: number }> {
+  async refresh(refreshToken?: string): Promise<{ access_token: string; refresh_token: string; expires_at: number }> {
     return http.post<{ success: boolean; access_token: string; refresh_token: string; expires_at: number }>(
       `${BASE}/refresh`,
-      { refresh_token: refreshToken },
+      refreshToken ? { refresh_token: refreshToken } : {},
     )
   },
 

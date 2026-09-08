@@ -3,27 +3,47 @@ import { persist } from 'zustand/middleware'
 import Cookies from 'js-cookie'
 import type { User, LoginResponse } from '@litostudio/ui-cms'
 import { SESSION_COOKIE } from '@/lib/http/auth'
+import { authService } from '@/services/auth.service'
 
 type LoginUser = LoginResponse['user']
 
 // Keys used by our persisted Zustand stores — cleared on full logout
 const PERSISTED_STORE_KEYS = ['cms-auth', 'cms-org', 'cms-website'] as const
 
-/** Hard session TTL: 6 hours in milliseconds. After this the session is evicted
- *  even if the Supabase refresh_token is still valid. */
-export const SESSION_DURATION_MS = 6 * 60 * 60 * 1_000
+/**
+ * Hard session TTL: 3 days (matches the server's absolute session ceiling —
+ * apps/backend/src/modules/auth/policy/securityPolicy.ts, CMS_SESSION_MAX_AGE_DAYS).
+ *
+ * /senior-security Stage 1: raised from 6 hours. Before this stage the 6h
+ * figure here was the ONLY thing enforcing any session ceiling at all — the
+ * backend never checked one, so this was trivially bypassed by anything
+ * that didn't go through this frontend. Now that the backend enforces its
+ * own 3-day ceiling server-side (independent of this timer), this constant
+ * exists purely for UX — proactively logging the user out with a clear
+ * message before they'd hit a bare 401 mid-action — and is kept in sync
+ * with the server's policy rather than being shorter than it.
+ */
+export const SESSION_DURATION_MS = 3 * 24 * 60 * 60 * 1_000
 
 interface AuthStore {
   user: User | null
   token: string | null
-  /** Supabase refresh_token — persisted so we can auto-refresh before expiry */
+  /** Supabase refresh_token. In-memory only as of /senior-security Stage 1 —
+   * no longer persisted to localStorage (XSS exposure fix; see
+   * sessionCookies.ts's header comment for the matching backend half). The
+   * HttpOnly `cms_refresh` cookie the backend sets is what survives a page
+   * reload now, not this field. */
   refreshToken: string | null
   /** Unix timestamp (ms) when the current access_token expires */
   expiresAt: number | null
-  /** Unix timestamp (ms) of the hard 6-hour session ceiling — set once at login */
+  /** Unix timestamp (ms) of the hard session ceiling — set once at login */
   sessionExpiresAt: number | null
   isAuthenticated: boolean
-  /** True once Zustand persist has finished rehydrating from localStorage */
+  /** True once Zustand persist has rehydrated AND (when applicable) the
+   * post-reload silent refresh has resolved — see onRehydrateStorage below.
+   * Renamed in spirit but kept as `_hasHydrated` to avoid touching every
+   * call site; it now means "safe to render protected content," not merely
+   * "localStorage read finished." */
   _hasHydrated: boolean
 
   setAuth: (user: LoginUser, token: string, expiresAt: number, refreshToken?: string | null) => void
@@ -37,7 +57,7 @@ interface AuthStore {
   logout: () => void
   /**
    * Full eviction — clears auth + org + website store persistence,
-   * removes the session cookie, and optionally redirects to /login.
+   * removes any legacy session cookie, and optionally redirects to /login.
    *
    * This MUST be called on:
    *   - User-initiated logout
@@ -62,13 +82,6 @@ export const useAuthStore = create<AuthStore>()(
       setHasHydrated: (value) => set({ _hasHydrated: value }),
 
       setAuth: (loginUser, token, expiresAt, refreshToken = null) => {
-        // Cookie lifetime = 6 hours (matches SESSION_DURATION_MS)
-        const cookieDays = SESSION_DURATION_MS / 86_400_000
-        Cookies.set(SESSION_COOKIE, token, {
-          expires:  cookieDays,
-          sameSite: 'Lax',
-          secure:   location.protocol === 'https:',
-        })
         const user: User = {
           id:         loginUser.id,
           email:      loginUser.email,
@@ -89,30 +102,26 @@ export const useAuthStore = create<AuthStore>()(
       },
 
       updateTokens: (token, refreshToken, expiresAt) => {
-        // Refresh cookie lifetime to another 6 hours from now
-        const cookieDays = SESSION_DURATION_MS / 86_400_000
-        Cookies.set(SESSION_COOKIE, token, {
-          expires:  cookieDays,
-          sameSite: 'Lax',
-          secure:   location.protocol === 'https:',
-        })
         set({
           token,
           refreshToken,
           expiresAt: expiresAt * 1_000,
-          // sessionExpiresAt intentionally NOT updated — hard 6-hour ceiling
+          // sessionExpiresAt intentionally NOT updated — hard ceiling
         })
       },
 
       setUser: (user) => set({ user }),
 
       logout: () => {
+        // Best-effort cleanup of the legacy JS-readable cookie this store
+        // used to write directly (pre-Stage-1) — harmless no-op for anyone
+        // who never had it, but clears it for browsers that still do.
         Cookies.remove(SESSION_COOKIE)
         set({ user: null, token: null, refreshToken: null, expiresAt: null, sessionExpiresAt: null, isAuthenticated: false })
       },
 
       fullLogout: (redirectTo) => {
-        // 1. Remove session cookie
+        // 1. Remove any legacy session cookie (see logout() above)
         Cookies.remove(SESSION_COOKIE)
 
         // 2. Clear ALL persisted Zustand stores from localStorage to prevent
@@ -140,14 +149,45 @@ export const useAuthStore = create<AuthStore>()(
       partialize: (state) => ({
         user:             state.user,
         isAuthenticated:  state.isAuthenticated,
-        // Persist refresh data so the token-refresh hook survives page reloads.
-        // The access_token itself is NOT persisted — it lives in the cookie.
-        refreshToken:     state.refreshToken,
         expiresAt:        state.expiresAt,
         sessionExpiresAt: state.sessionExpiresAt,
+        // refreshToken is intentionally NOT persisted as of Stage 1 (see the
+        // field's own doc comment) — readers of an OLDER persisted blob
+        // that still has one will see it once on the next rehydrate (below
+        // uses it as a one-time bridge), then it stops being written.
       }),
       onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true)
+        if (!state) return
+
+        const pastCeiling = state.sessionExpiresAt !== null && Date.now() >= state.sessionExpiresAt
+        if (state.isAuthenticated && pastCeiling) {
+          state.fullLogout('/login?reason=session_expired')
+          return
+        }
+
+        if (!state.isAuthenticated) {
+          state.setHasHydrated(true)
+          return
+        }
+
+        // The access token is never persisted (memory-only), and as of
+        // Stage 1 neither is the refresh token — a page reload always needs
+        // a fresh access token. `state.refreshToken` here is either (a)
+        // undefined for any session created after this deploy, in which
+        // case the request relies entirely on the HttpOnly `cms_refresh`
+        // cookie the backend already sends automatically, or (b) a
+        // still-present value from an OLDER persisted blob (pre-Stage-1),
+        // used here as a one-time bridge so an already-logged-in user isn't
+        // forced to re-authenticate immediately — the very next persist
+        // write drops it for good since partialize no longer includes it.
+        authService.refresh(state.refreshToken ?? undefined)
+          .then((res) => {
+            state.updateTokens(res.access_token, res.refresh_token, res.expires_at)
+            state.setHasHydrated(true)
+          })
+          .catch(() => {
+            state.fullLogout('/login?reason=session_expired')
+          })
       },
     },
   ),
