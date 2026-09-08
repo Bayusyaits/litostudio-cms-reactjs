@@ -30,6 +30,7 @@ import { ProductInformationForm } from './components/ProductInformationForm'
 import { CategorySelector } from './components/CategorySelector'
 import { BrandSelector } from './components/BrandSelector'
 import { CollectionMultiSelect } from './components/CollectionMultiSelect'
+import { CampaignMultiSelect } from './components/CampaignMultiSelect'
 import { DynamicAttributeForm } from './components/DynamicAttributeForm'
 import { ProductMediaUploader } from './components/ProductMediaUploader'
 import { InventoryEditor } from './components/InventoryEditor'
@@ -522,6 +523,17 @@ export default function ProductWizardPage() {
             <div className="cms-card p-5 space-y-1.5">
               <p className="cms-label">Collections</p>
               <CollectionMultiSelect itemId={productId} siteId={activeSite?.id ?? null} />
+            </div>
+            {/* 2026-09-08 (user request: "when i add or edit products any
+                section for add to campaign like this section but for list
+                campaign") — direct sibling of the Collections picker above:
+                links this product into Campaigns from the product's own
+                form, the mirror of the campaign-side picker
+                (CampaignItemsPanel). Same disabled-until-saved-once
+                behavior as Collections. */}
+            <div className="cms-card p-5 space-y-1.5">
+              <p className="cms-label">Campaigns</p>
+              <CampaignMultiSelect itemId={productId} siteId={activeSite?.id ?? null} />
             </div>
           </div>
         )}

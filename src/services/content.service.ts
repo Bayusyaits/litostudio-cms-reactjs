@@ -366,6 +366,27 @@ export const campaignsService     = {
   async removeItem(campaignId: string, campaignItemId: string) {
     await http.delete(`/api/v1/cms/content/campaigns/${campaignId}/items/${campaignItemId}`)
   },
+  // CampaignMultiSelect (Product/Service edit form → "which campaigns is
+  // this in") needs the same search + reverse-lookup shapes
+  // collectionsService.searchByName/getForItem provide above. Campaigns'
+  // generic list route can't do either (see campaigns.items.routes.ts's
+  // GET /search comment), so both hit that bespoke endpoint directly
+  // instead of the generic getList() above.
+  async searchByName(siteId: string, q: string) {
+    const params: Record<string, string> = { site_id: siteId, limit: '20' }
+    if (q.trim()) params.q = q.trim()
+    const data = await http.get<PaginatedResponse<Campaign>>(
+      `/api/v1/cms/content/campaigns/search?${new URLSearchParams(params).toString()}`,
+    )
+    return data
+  },
+  async getForItem(siteId: string, itemId: string, itemType = 'product') {
+    const params = new URLSearchParams({ site_id: siteId, item_id: itemId, item_type: itemType, limit: '100' })
+    const data = await http.get<PaginatedResponse<Campaign & { matched_item_id: string }>>(
+      `/api/v1/cms/content/campaigns/search?${params.toString()}`,
+    )
+    return data
+  },
 }
 
 // ── Commerce services ─────────────────────────────────────────────────────────

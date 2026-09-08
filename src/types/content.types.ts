@@ -1074,6 +1074,16 @@ export interface Campaign {
   id: string
   site_id: string
   slug: string
+  /**
+   * Flattened from the matched campaign_translations row by the backend's
+   * applyLocale() (contentRepository.ts) on every CMS/public GET — same
+   * "translation content flattened onto the row" convention as
+   * Collection.name above, but named `title` because campaign_translations
+   * uses that column name (not `name`). Only present on read responses;
+   * write requests still nest it under `translation.title` (see
+   * CampaignCreateRequest below).
+   */
+  title?: string
   cover_image: string | null
   start_date: string | null
   end_date: string | null
