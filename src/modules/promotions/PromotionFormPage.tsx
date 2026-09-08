@@ -18,9 +18,9 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Save, Loader2, Search } from 'lucide-react'
-import { FIELD_LIMITS, Select } from '@litostudio/ui-cms'
+import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Save, Loader2 } from 'lucide-react'
+import { FIELD_LIMITS, Select, MultiSelect, type MultiSelectPrimitiveOption } from '@litostudio/ui-cms'
 import { useWebsiteStore } from '@litostudio/ui-cms'
 import { promotionsService, productsService, collectionsService } from '@/services/content.service'
 import { Switch } from '@/components/atoms/Switch'
@@ -94,27 +94,39 @@ function localInputToIso(value: string): string | undefined {
 }
 
 // ── Scope picker (products or collections) ─────────────────────────────────
-interface ScopeEntity { id: string; label: string; sub: string }
+// CMS-FORM-STANDARDIZATION-2026-09-08: refactored off a bespoke checkbox
+// list onto the shared MultiSelect (@litostudio/ui-cms) — same searchable,
+// thumbnailed picker standard now used by CollectionItemsPanel/
+// CampaignItemsPanel (via Combobox) and CollectionMultiSelect (via this
+// same MultiSelect). Kept the parent's existing Set<string>-based state and
+// batched-to-Save diffing (promotionsService.addScope/removeScope only run
+// on submit, unlike Collections'/Campaigns' immediate-POST panels) —
+// Promotions scopes only make sense once the promotion row exists, and
+// rewriting that save-time reconciliation was explicitly out of scope for
+// this pass (only the picker UI was asked to be standardized).
+interface ScopeEntity { id: string; name?: string; slug: string; cover_image?: string | null }
 
 function ScopePicker({
-  siteId, kind, selectedIds, onToggle,
+  siteId, kind, selectedIds, onChange,
 }: {
   siteId: string
   kind: 'specific_products' | 'specific_collections'
   selectedIds: Set<string>
-  onToggle: (id: string) => void
+  onChange: (ids: Set<string>) => void
 }) {
   const [search, setSearch] = useState('')
+  const selectedIdsArray = useMemo(() => [...selectedIds], [selectedIds])
 
   // Branched explicitly (rather than a ternary-selected `service` variable)
   // because Product and Collection are structurally different result types —
   // TS can't unify a single queryFn's return type across both service calls
   // when the service itself is chosen dynamically. Annotating each branch's
-  // return against the same narrow shape (id/name/slug only, which both
-  // Product and Collection satisfy) resolves it without an `any` cast.
-  const { data, isLoading } = useQuery({
+  // return against the same narrow shape (id/name/slug/cover_image only,
+  // which both Product and Collection satisfy) resolves it without an `any`
+  // cast.
+  const { data, isFetching } = useQuery({
     queryKey: ['promotion-scope-options', kind, siteId, search],
-    queryFn: async (): Promise<{ data: Array<{ id: string; name?: string; slug: string }> }> => {
+    queryFn: async (): Promise<{ data: ScopeEntity[] }> => {
       if (kind === 'specific_products') {
         return productsService.getList({ site_id: siteId, search: search || undefined, page: 1, limit: 50 })
       }
@@ -124,39 +136,58 @@ function ScopePicker({
     staleTime: 30 * 1000,
   })
 
-  const entities: ScopeEntity[] = useMemo(() => {
-    return (data?.data ?? []).map((r) => ({ id: r.id, label: r.name ?? r.slug, sub: r.slug }))
-  }, [data])
+  // MultiSelect renders chips purely from `options` — an already-selected id
+  // that falls outside the current search page would otherwise vanish from
+  // the chip row (its id would still be in `value`, just unrenderable).
+  // Resolve every selected id to its own entity directly, same gap
+  // CollectionMultiSelect's `current` query closes for its use case — one
+  // getById per selected id since neither service exposes a batch lookup;
+  // acceptable at the size a promotion's scope realistically reaches.
+  const selectedEntityQueries = useQueries({
+    queries: selectedIdsArray.map((eid) => ({
+      queryKey: ['promotion-scope-entity', kind, eid],
+      queryFn: (): Promise<ScopeEntity> =>
+        kind === 'specific_products' ? productsService.getById(eid) : collectionsService.getById(eid),
+      staleTime: 5 * 60 * 1000,
+    })),
+  })
+
+  function toOption(e: ScopeEntity): MultiSelectPrimitiveOption {
+    return {
+      value: e.id,
+      label: e.name ?? e.slug,
+      ...(e.cover_image ? { avatar: <img src={e.cover_image} alt="" className="h-6 w-6 rounded object-cover" /> } : {}),
+    }
+  }
+
+  // Recomputed on every render rather than memoized — a promotion's scope
+  // list is small (dozens at most), so this isn't a hot path, and deriving
+  // a stable memo key across `data` + N independent useQueries results
+  // isn't worth the fragility.
+  const options: MultiSelectPrimitiveOption[] = (() => {
+    const byId = new Map<string, MultiSelectPrimitiveOption>()
+    // Selected entities first, so a selected id always resolves to a real
+    // chip even when the search box is empty or on a different page.
+    selectedIdsArray.forEach((eid, i) => {
+      const entity = selectedEntityQueries[i]?.data
+      byId.set(eid, entity
+        ? toOption(entity)
+        : { value: eid, label: selectedEntityQueries[i]?.isLoading ? 'Loading…' : `(deleted ${eid.slice(0, 8)})` })
+    })
+    for (const e of data?.data ?? []) if (!byId.has(e.id)) byId.set(e.id, toOption(e))
+    return [...byId.values()]
+  })()
 
   return (
     <div className="cms-card p-4">
-      <div className="relative mb-3">
-        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
-        <input
-          className="cms-input h-9 text-sm pl-8 w-full"
-          placeholder={kind === 'specific_products' ? 'Search products…' : 'Search collections…'}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-      </div>
-      <div className="max-h-64 overflow-y-auto flex flex-col gap-1">
-        {isLoading && <p className="font-body text-xs text-[var(--text-muted)] py-2">Loading…</p>}
-        {!isLoading && entities.length === 0 && (
-          <p className="font-body text-xs text-[var(--text-muted)] py-2">No results.</p>
-        )}
-        {entities.map((e) => (
-          <label key={e.id} className="flex items-center gap-2 py-1.5 px-1 rounded cursor-pointer hover:bg-[rgba(17,17,17,0.03)]">
-            <input
-              type="checkbox"
-              checked={selectedIds.has(e.id)}
-              onChange={() => onToggle(e.id)}
-              className="w-4 h-4"
-            />
-            <span className="font-body text-sm text-[var(--text-primary)]">{e.label}</span>
-            <span className="font-body text-xs text-[var(--text-muted)]">{e.sub}</span>
-          </label>
-        ))}
-      </div>
+      <MultiSelect
+        value={selectedIdsArray}
+        onChange={(ids) => onChange(new Set(ids))}
+        onSearchChange={setSearch}
+        options={options}
+        loading={isFetching}
+        placeholder={kind === 'specific_products' ? 'Search products…' : 'Search collections…'}
+      />
       <p className="font-body text-xs text-[var(--text-muted)] mt-2">
         {selectedIds.size} selected
       </p>
@@ -220,21 +251,6 @@ export default function PromotionFormPage() {
       setSelectedCollectionIds(new Set(existing.scopes.filter((s) => s.collection_id).map((s) => s.collection_id!)))
     }
   }, [existing])
-
-  function toggleProduct(id: string) {
-    setSelectedProductIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id); else next.add(id)
-      return next
-    })
-  }
-  function toggleCollection(id: string) {
-    setSelectedCollectionIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id); else next.add(id)
-      return next
-    })
-  }
 
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -563,10 +579,10 @@ export default function PromotionFormPage() {
           {errors.applies_to && <p className="mb-4 text-[11px] text-[var(--s-danger)]" role="alert">{errors.applies_to.message}</p>}
 
           {!appliesToAllSites && appliesTo === 'specific_products' && activeSite && (
-            <ScopePicker siteId={activeSite.id} kind="specific_products" selectedIds={selectedProductIds} onToggle={toggleProduct} />
+            <ScopePicker siteId={activeSite.id} kind="specific_products" selectedIds={selectedProductIds} onChange={setSelectedProductIds} />
           )}
           {!appliesToAllSites && appliesTo === 'specific_collections' && activeSite && (
-            <ScopePicker siteId={activeSite.id} kind="specific_collections" selectedIds={selectedCollectionIds} onToggle={toggleCollection} />
+            <ScopePicker siteId={activeSite.id} kind="specific_collections" selectedIds={selectedCollectionIds} onChange={setSelectedCollectionIds} />
           )}
         </div>
       </ContentEditorLayout>

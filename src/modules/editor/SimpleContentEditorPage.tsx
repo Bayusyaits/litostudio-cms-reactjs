@@ -54,6 +54,7 @@ import { PublishCard }                            from '@/components/molecules/P
 import { TagInput }                               from '@/components/molecules/TagInput'
 import { VariantsCard }                           from '@/components/molecules/VariantsCard'
 import { CollectionItemsPanel }                   from '@/components/molecules/CollectionItemsPanel'
+import { CampaignItemsPanel }                     from '@/components/molecules/CampaignItemsPanel'
 import { CollectionMultiSelect }                  from '@/modules/products/wizard/components/CollectionMultiSelect'
 import { LocaleSwitcher }                         from '@/components/molecules/LocaleSwitcher'
 import { Switch }                                 from '@/components/atoms/Switch'
@@ -1911,6 +1912,17 @@ export default function SimpleContentEditorPage() {
         <CollectionItemsPanel
           collectionId={isNew ? null : (id ?? null)}
           collectionType={(extras.collectionType as string) || 'collection'}
+          siteId={activeSite?.id ?? null}
+        />
+      )}
+
+      {/* CMS-FORM-STANDARDIZATION-2026-09-08: same pattern as Collections
+          above, backed by campaign_items instead of collection_items — see
+          CampaignItemsPanel.tsx for why Campaigns doesn't get the
+          collection_type gate or the type-locking restriction. */}
+      {module === 'campaigns' && (
+        <CampaignItemsPanel
+          campaignId={isNew ? null : (id ?? null)}
           siteId={activeSite?.id ?? null}
         />
       )}

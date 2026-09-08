@@ -351,7 +351,22 @@ export const promotionsService = {
     await http.delete(`${PROMOTIONS_BASE}/${promotionId}/scopes/${scopeId}`)
   },
 }
-export const campaignsService     = createContentService<Campaign,       CampaignCreateRequest,     CampaignUpdateRequest>(     '/api/v1/cms/content/campaigns')
+export const campaignsService     = {
+  ...createContentService<Campaign, CampaignCreateRequest, CampaignUpdateRequest>('/api/v1/cms/content/campaigns'),
+  // CMS-FORM-STANDARDIZATION-2026-09-08: campaign_items linking, mirroring
+  // collectionsService.addItem/removeItem above — same shape, same backend
+  // pattern (campaigns.items.routes.ts), so CampaignItemsPanel can reuse
+  // CollectionItemsPanel's structure directly.
+  async addItem(campaignId: string, payload: { item_id: string; item_type: string; sort_order?: number }) {
+    const data = await http.post<ApiResponse<{ id: string; item_id: string; item_type: string; sort_order: number }>>(
+      `/api/v1/cms/content/campaigns/${campaignId}/items`, payload,
+    )
+    return data.data
+  },
+  async removeItem(campaignId: string, campaignItemId: string) {
+    await http.delete(`/api/v1/cms/content/campaigns/${campaignId}/items/${campaignItemId}`)
+  },
+}
 
 // ── Commerce services ─────────────────────────────────────────────────────────
 

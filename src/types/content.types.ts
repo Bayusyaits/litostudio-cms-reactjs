@@ -1093,6 +1093,23 @@ export interface Campaign {
   // pass this straight through to the `campaigns` table — no backend
   // change needed to persist it.
   extra?: Record<string, unknown> | null
+  /**
+   * CMS-FORM-STANDARDIZATION-2026-09-08: linked products/services
+   * (campaign_items pivot table), embedded by the backend's
+   * ContentModuleConfig.embed on GET /campaigns/:id — same shape and same
+   * "only present on the single-campaign GET, not the list endpoint"
+   * caveat as Collection.items above.
+   */
+  items?: CampaignItem[]
+}
+
+/** A row from the campaign_items pivot table, as embedded on Campaign.items. */
+export interface CampaignItem {
+  /** campaign_items.id — pass this (not item_id) to campaignsService.removeItem(). */
+  id: string
+  item_id: string
+  item_type: string
+  sort_order: number
 }
 
 export interface CampaignCreateRequest {

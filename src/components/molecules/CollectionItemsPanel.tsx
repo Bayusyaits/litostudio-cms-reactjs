@@ -130,7 +130,14 @@ export function CollectionItemsPanel({ collectionId, collectionType, siteId }: R
     .map((p) => ({
       value: p.id,
       label: p.name,
-      ...(p.cover_image ? { avatar: p.cover_image } : {}),
+      // CMS-FORM-STANDARDIZATION-2026-09-08 fix: `avatar` renders as a raw
+      // ReactNode child (see Combobox.tsx's `<span>{opt.avatar}</span>`,
+      // which applies no sizing of its own) — passing the cover_image URL
+      // directly here printed the URL as visible text next to the label
+      // instead of a thumbnail. Sizing is set on the <img> itself since
+      // Combobox's avatar slot doesn't clamp it. Same latent bug also
+      // existed in BrandSelector.tsx (out of scope here, flagged separately).
+      ...(p.cover_image ? { avatar: <img src={p.cover_image} alt="" className="h-6 w-6 rounded object-cover" /> } : {}),
     }))
 
   async function handleAdd(productId: string) {
