@@ -8,7 +8,7 @@ import {
   Briefcase, Quote, DollarSign, Tv2, MessageCircle,
   ShoppingBag, Mail, Inbox, Bot, Link2, Rocket, FileSpreadsheet,
   Building2, Languages, Truck, Scale, Percent, Award, Settings2, Upload,
-  RotateCcw, Newspaper, LayoutGrid, Lock,
+  RotateCcw, Newspaper, LayoutGrid, Lock, PanelTop, PanelBottom,
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
@@ -45,6 +45,8 @@ const ICONS: Record<string, React.ElementType> = {
   ShoppingBag, Mail, Inbox, Bot, Link2, Rocket, FileSpreadsheet,
   Building2, Languages, Truck, Scale, Percent, Award, Settings2, Upload,
   RotateCcw, Newspaper, LayoutGrid,
+  // 2026-09-25: Header / Footer editors (migrations/20260925101000_cms_menu_header_footer_editor.sql)
+  PanelTop, PanelBottom,
 }
 
 // Fail-open fallback — used only while the menu tree is loading/erroring, or
@@ -87,6 +89,10 @@ const FALLBACK_NAV: NavSection[] = [
     { label: 'Team Members', icon: Users, to: '/team-members' },
     { label: 'Careers', icon: Briefcase, to: '/careers' },
     { label: 'Pages', icon: Globe, to: '/pages' },
+    // 2026-09-25: Header / Footer editors — server-driven entries seeded by
+    // migrations/20260925101000_cms_menu_header_footer_editor.sql.
+    { label: 'Header', icon: PanelTop, to: '/site-header' },
+    { label: 'Footer', icon: PanelBottom, to: '/site-footer' },
   ] },
   { section: 'Settings', items: [
     { label: 'Settings', icon: Settings, to: '/settings' },

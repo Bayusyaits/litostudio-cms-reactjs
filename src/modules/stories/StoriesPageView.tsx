@@ -7,8 +7,14 @@ import { formatDate } from '@/lib/utils'
 import { getTitle } from '@/types/content.types'
 import type { Story } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
+import { isPublishedStatus } from '@litostudio/ui-cms'
 
-type TabStatus = 'all' | ContentStatus
+// 'active' deliberately excluded: there is no separate "Active" tab --
+// the existing 'published' tab already matches 'active' records too (see
+// `filtered` below, via isPublishedStatus()), same as StatusBadge displays
+// both identically. Keeping TabStatus narrow also keeps it assignable to
+// StatusCounts, which likewise has no `active` key.
+type TabStatus = 'all' | Exclude<ContentStatus, 'active'>
 
 interface StatusCounts { all: number; published: number; draft: number; scheduled: number; archived: number }
 
@@ -37,8 +43,19 @@ const TABS: { key: TabStatus; label: string }[] = [
 ]
 
 function StatusBadge({ status }: { status: ContentStatus }) {
+  // 'active' added 2026-09-16 ("unpublish doesn't work" audit): content_items
+  // (the table this module and StatusBadge's other SimpleContentEditorPage
+  // siblings actually write to) stores the live-content value as the
+  // literal 'active', never 'published' (its CHECK constraint doesn't even
+  // allow 'published' -- migrations/003_content.sql, migrations/DB.sql).
+  // Before this entry existed, any record already stored as 'active'
+  // (which could happen already, since the DB itself allows it) fell
+  // through `map[status] ?? map.draft` and showed a "Draft" badge for a
+  // record that was actually live -- displayed identically to 'published',
+  // consistent with isPublishedStatus() treating the two as equivalent.
   const map: Record<ContentStatus, { label: string; fg: string; bg: string }> = {
     published: { label: 'Published', fg: 'var(--s-pub-fg)',   bg: 'var(--s-pub-bg)' },
+    active:    { label: 'Published', fg: 'var(--s-pub-fg)',   bg: 'var(--s-pub-bg)' },
     draft:     { label: 'Draft',     fg: 'var(--s-draft-fg)', bg: 'var(--s-draft-bg)' },
     scheduled: { label: 'Scheduled', fg: 'var(--s-sched-fg)', bg: 'var(--s-sched-bg)' },
     archived:  { label: 'Archived',  fg: 'var(--s-arch-fg)',  bg: 'var(--s-arch-bg)' },
@@ -196,7 +213,20 @@ export function StoriesPageView({
 }: Props) {
   const [activeTab, setActiveTab] = useState<TabStatus>('all')
 
-  const filtered = activeTab === 'all' ? stories : stories.filter(s => s.status === activeTab)
+  // BUG FIX (2026-09-16, same audit as handlePublish's 'published'->'active'
+  // write fix in SimpleContentEditorPage.tsx): content_items never actually
+  // stores the literal 'published' (its CHECK constraint disallows it), so
+  // filtering the "Published" tab with a strict `=== 'published'` compare
+  // hid every genuinely-live story -- clicking Publish then clicking the
+  // Published tab showed zero rows. isPublishedStatus() (same helper
+  // StatusBadge/PublishCard already rely on) treats 'active' and
+  // 'published' as equivalent "is live" states, matching what the backend
+  // actually writes and what the public site actually reads.
+  const filtered = activeTab === 'all'
+    ? stories
+    : activeTab === 'published'
+      ? stories.filter(s => isPublishedStatus(s.status))
+      : stories.filter(s => s.status === activeTab)
   const columns = buildStoryColumns({ onEdit, onOpenEditor, onDelete })
   const bulkActions: EDTBulkAction<Story>[] = [
     {

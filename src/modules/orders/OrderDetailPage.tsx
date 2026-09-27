@@ -19,7 +19,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Select } from '@litostudio/ui-cms'
+import { Select, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { ArrowLeft, Loader2, Package, CreditCard, Truck, Clock, Tag } from 'lucide-react'
 import { ordersService } from '@/services/content.service'
 import type { OrderStatus } from '@/types/commerce.types'
@@ -40,6 +40,7 @@ export default function OrderDetailPage() {
   const { id = '' } = useParams<{ id: string }>()
   const qc = useQueryClient()
   const [pendingStatus, setPendingStatus] = useState('')
+  const toast = useToast()
 
   const orderQuery = useQuery({
     queryKey: ['orders', 'detail', id],
@@ -48,12 +49,20 @@ export default function OrderDetailPage() {
   })
   const order = orderQuery.data
 
+  // 2026-09-11 (senior-qa audit fix — punch list #22, 29-file onError sweep):
+  // no onError handler — a failed order status change previously gave zero
+  // feedback, one of the specific "silent failure" bugs already named in
+  // PagesPageContainer.tsx's own comment ("orders' status update") when
+  // that file was fixed earlier.
   const statusMutation = useMutation({
     mutationFn: (status: OrderStatus) => ordersService.updateStatus(id, { status }),
     onSuccess: () => {
       setPendingStatus('')
       void qc.invalidateQueries({ queryKey: ['orders', 'detail', id] })
       void qc.invalidateQueries({ queryKey: ['orders'] })
+    },
+    onError: (err) => {
+      toast.show({ message: 'Could not update order status', description: getErrorMessage(err), variant: 'error' })
     },
   })
 

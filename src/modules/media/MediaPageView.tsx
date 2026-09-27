@@ -10,7 +10,7 @@ import { FileTypeIcon } from './mediaIcons'
 type ViewMode = 'grid' | 'list'
 
 interface MediaFilterState {
-  q: string
+  search: string
   file_type: MediaFileType | ''
   source_module: string
   page: number
@@ -252,8 +252,8 @@ export function MediaPageView({
             skin="cms"
             icon={<Search className="w-3.5 h-3.5" />}
             clearIcon={<X className="w-3.5 h-3.5" />}
-            value={filter.q}
-            onChange={(q) => setFilter({ q, page: 1 })}
+            value={filter.search}
+            onChange={(search) => setFilter({ search, page: 1 })}
             placeholder="Search media…"
             className="w-56"
           />

@@ -318,13 +318,22 @@ export interface PromotionListResponse {
 }
 
 export const promotionsService = {
-  async getList(params: { site_id?: string; page?: number; per_page?: number; type?: string; status?: string }) {
+  async getList(params: { site_id?: string; page?: number; per_page?: number; type?: string; status?: string; search?: string }) {
     const q: Record<string, string> = {}
     if (params.site_id) q.site_id = params.site_id
     if (params.page)    q.page    = String(params.page)
     if (params.per_page) q.per_page = String(params.per_page)
     if (params.type)    q.type    = params.type
     if (params.status)  q.status  = params.status
+    // BUG FIX (2026-09-09, scanner-feature audit): `search` was accepted by
+    // the backend's promotions-admin list route (`q.search` -> `.or('name.
+    // ilike...,code.ilike...')`) but never sent from here -- the Promotions
+    // search box updated `filter.search` and re-fetched, yet always got
+    // back the exact same unfiltered page, silently doing nothing. Real,
+    // pre-existing gap, not something introduced by the scanner work; found
+    // because the scanner's "multiple results" path relies on this same
+    // text search to narrow the list.
+    if (params.search)  q.search  = params.search
     const query = new URLSearchParams(q).toString()
     return http.get<PromotionListResponse>(`${PROMOTIONS_BASE}${query ? `?${query}` : ''}`)
   },

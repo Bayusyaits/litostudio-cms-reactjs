@@ -585,10 +585,18 @@ export interface Review {
   id: string
   site_id: string
   author_name: string
+  author_avatar?: string | null
   rating: number
   reviewable_type: string | null
   status: ReviewStatus
   body: string | null
+  /** 2026-09-09 (user-requested Reviews section): "show in section" flag —
+   *  the public Reviews section (all 3 templates) pulls only is_featured
+   *  reviews, capped at 6 (see SECTION_REVIEWS in @litostudio/section-schema
+   *  and apps/website/composables/useSiteReviews.ts). Independent of
+   *  `status` — a review must still be approved to be public at all;
+   *  is_featured only curates which approved reviews surface in the block. */
+  is_featured: boolean
   created_at: string
   updated_at: string
 }
@@ -596,6 +604,7 @@ export interface Review {
 export interface ReviewUpdateRequest {
   status?: ReviewStatus
   body?: string
+  is_featured?: boolean
 }
 
 // ── FAQ ───────────────────────────────────────────────────────────────────
@@ -623,6 +632,15 @@ export interface FaqCategoryUpdateRequest {
   sort_order?: number
 }
 
+// The `faqs` table has its own status set — draft/active/inactive/archived/
+// suspended (see migrations/010_missing_tables.sql) — not the generic
+// ContentStatus (published/draft/scheduled/archived) used elsewhere in this
+// file. Declaring Faq.status as ContentStatus was a type mismatch that
+// happened to compile as long as nothing compared it against a literal;
+// caught (2026-09-09) wiring up the FAQ list's enable/disable switch, which
+// does exactly that ('active' vs 'inactive').
+export type FaqStatus = 'draft' | 'active' | 'inactive' | 'archived' | 'suspended'
+
 export interface Faq {
   id: string
   site_id: string
@@ -631,7 +649,7 @@ export interface Faq {
   // type declared a fictional required `slug` field that the backend never
   // read or returned.
   sort_order: number
-  status: ContentStatus
+  status: FaqStatus
   category_id: string | null
   // Present when the backend joins faq_categories(name, slug) — absent on
   // rows fetched without that join (e.g. right after a bulk operation).
@@ -652,7 +670,7 @@ export interface Faq {
 export interface FaqCreateRequest {
   site_id?: string
   sort_order?: number
-  status?: ContentStatus
+  status?: FaqStatus
   category_id?: string | null
   tags?: string[]
   related_ids?: string[]

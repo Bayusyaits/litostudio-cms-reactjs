@@ -15,7 +15,7 @@ export default function StoriesPageContainer() {
   const navigate = useNavigate()
   const {
     stories, meta, isLoading,
-    filter, setFilter,
+    queryState,
     deleteMutation, bulkDeleteMutation,
   } = useStories()
 
@@ -23,12 +23,12 @@ export default function StoriesPageContainer() {
     <StoriesPageView
       stories={stories}
       isLoading={isLoading}
-      search={filter.search}
-      onSearchChange={(search) => setFilter({ ...filter, search, page: 1 })}
+      search={queryState.search}
+      onSearchChange={queryState.setSearch}
       total={meta?.total ?? 0}
-      limit={filter.limit}
-      offset={(filter.page - 1) * filter.limit}
-      onPageChange={(offset) => setFilter({ ...filter, page: Math.floor(offset / filter.limit) + 1 })}
+      limit={queryState.limit}
+      offset={queryState.offset}
+      onPageChange={(offset) => queryState.setPage(Math.floor(offset / queryState.limit) + 1)}
       onEdit={(id) => navigate(`/stories/${id}/edit`)}
       onOpenEditor={(id) => navigate(`/stories/${id}/edit`)}
       onDelete={(id) => deleteMutation.mutate(id)}

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { authService } from '@/services/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { orgService, useOrgStore, useWebsiteStore, Button, FormInput, BlockIcon } from '@litostudio/ui-cms'
+import { orgService, useOrgStore, useWebsiteStore, Button, FormInput, BlockIcon, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import type { Organization, Site } from '@litostudio/ui-cms'
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -108,6 +108,7 @@ function CreateOrgStep({ onComplete }: { onComplete: (org: Organization) => void
   const qc = useQueryClient()
   const { setOrg } = useOrgStore()
   const { user, setUser } = useAuthStore()
+  const toast = useToast()
 
   const form = useForm<OrgForm>({
     resolver: zodResolver(orgSchema),
@@ -117,6 +118,11 @@ function CreateOrgStep({ onComplete }: { onComplete: (org: Organization) => void
   })
   const { handleSubmit, setValue, formState: { errors } } = form
 
+  // 2026-09-11 (senior-qa audit fix — punch list #22, 29-file onError sweep):
+  // no onError handler — onSubmit below calls mutateAsync with no
+  // try/catch either, so a failed org creation previously surfaced as an
+  // unhandled promise rejection with zero user-visible feedback, on the
+  // very first screen a new user sees.
   const createMutation = useMutation({
     mutationFn: (payload: { name: string; slug: string }) =>
       orgService.createOrg(payload),
@@ -129,6 +135,9 @@ function CreateOrgStep({ onComplete }: { onComplete: (org: Organization) => void
       setOrg(newOrg)
       if (user) setUser({ ...user, org_id: newOrg.id, org_role: 'owner' })
       onComplete(newOrg)
+    },
+    onError: (err) => {
+      toast.show({ message: 'Could not create organization', description: getErrorMessage(err), variant: 'error' })
     },
   })
 
@@ -225,6 +234,7 @@ function CreateSiteStep({
   const [selectedTemplate, setSelectedTemplate] = useState('blank')
   const { setActiveSite } = useWebsiteStore()
   const qc = useQueryClient()
+  const toast = useToast()
 
   const form = useForm<SiteForm>({
     resolver: zodResolver(siteSchema),
@@ -234,6 +244,9 @@ function CreateSiteStep({
   })
   const { handleSubmit, setValue, formState: { errors } } = form
 
+  // 2026-09-11 (senior-qa audit fix — punch list #22, 29-file onError sweep):
+  // same gap as CreateOrgStep above — no onError, and onSubmit calls
+  // mutateAsync with no try/catch.
   const createMutation = useMutation({
     mutationFn: (payload: { name: string; slug: string; template_slug?: string }) =>
       orgService.createSite(payload),
@@ -244,6 +257,9 @@ function CreateSiteStep({
       qc.invalidateQueries({ queryKey: ['sites', org.id] })
       setActiveSite(newSite)
       onComplete(newSite)
+    },
+    onError: (err) => {
+      toast.show({ message: 'Could not create website', description: getErrorMessage(err), variant: 'error' })
     },
   })
 

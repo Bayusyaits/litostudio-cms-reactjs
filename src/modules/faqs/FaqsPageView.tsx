@@ -1,5 +1,5 @@
 import { HelpCircle, Trash2, Plus, PenLine, Search, X, Star } from 'lucide-react'
-import { Button, StatusBadge, Badge, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
+import { Button, StatusBadge, Badge, SearchInput, DataTable, Select, Switch, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
 import type { Faq, FaqCategory } from '@/types/content.types'
 
@@ -36,12 +36,16 @@ interface Props {
   onEdit: (id: string) => void
   onDelete: (id: string) => void
   onBulkDelete: (ids: string[]) => void
+  /** 2026-09-09 (user-requested): enable/disable a FAQ directly from the list
+   *  — controls whether it's live in any `site_faq`/`faq` section (both only
+   *  ever pull status='active' rows from the public FAQs endpoint). */
+  onToggleStatus: (id: string, checked: boolean) => void
 }
 
 export function FaqsPageView({
   faqs, categories, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
-  onNew, onEdit, onDelete, onBulkDelete,
+  onNew, onEdit, onDelete, onBulkDelete, onToggleStatus,
 }: Props) {
   const columns: Column<Faq>[] = [
     {
@@ -96,9 +100,22 @@ export function FaqsPageView({
     },
     {
       key: 'status',
-      header: 'Status',
-      width: '120px',
-      render: (faq) => <StatusBadge skin="cms" status={faq.status} />,
+      header: 'Show on site',
+      width: '150px',
+      render: (faq) => (
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={faq.status === 'active'}
+            onChange={(checked) => onToggleStatus(faq.id, checked)}
+            aria-describedby={`faq-status-${faq.id}`}
+          />
+          {faq.status !== 'active' && faq.status !== 'inactive' && (
+            <span id={`faq-status-${faq.id}`}>
+              <StatusBadge skin="cms" status={faq.status} />
+            </span>
+          )}
+        </div>
+      ),
     },
     {
       key: 'updated_at',

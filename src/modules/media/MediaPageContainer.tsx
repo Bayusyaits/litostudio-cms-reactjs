@@ -1,13 +1,13 @@
 import { useState, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { mediaService, useWebsiteStore, useToast, getErrorMessage, ConfirmDialog } from '@litostudio/ui-cms'
+import { mediaService, useWebsiteStore, useToast, getErrorMessage, ConfirmDialog, useListQueryState } from '@litostudio/ui-cms'
 import type { Media, MediaFileType } from '@litostudio/ui-cms'
 import { MediaPageView } from './MediaPageView'
 import { AddMediaModal } from './AddMediaModal'
 import { MediaLightboxModal } from './MediaLightboxModal'
 
 interface MediaFilter {
-  q: string
+  search: string
   file_type: MediaFileType | ''
   source_module: string
   page: number
@@ -18,7 +18,22 @@ export default function MediaPageContainer() {
   const { activeSite } = useWebsiteStore()
   const qc = useQueryClient()
   const toast = useToast()
-  const [filter, setFilter] = useState<MediaFilter>({ q: '', file_type: '', source_module: '', page: 1, per_page: 40 })
+  const queryState = useListQueryState({ defaultLimit: 40, filterKeys: ['file_type', 'source_module'] })
+  const filter: MediaFilter = {
+    search: queryState.search,
+    file_type: (queryState.filters.file_type as MediaFileType | undefined) ?? '',
+    source_module: queryState.filters.source_module ?? '',
+    page: queryState.page,
+    per_page: queryState.limit,
+  }
+  const setFilter = (f: Partial<MediaFilter>) => {
+    const patch: Record<string, string | undefined> = {}
+    if (f.search !== undefined) patch.search = f.search || undefined
+    if (f.file_type !== undefined) patch.file_type = f.file_type || undefined
+    if (f.source_module !== undefined) patch.source_module = f.source_module || undefined
+    if (Object.keys(patch).length > 0) queryState.setFilters(patch)
+    else if (f.page !== undefined) queryState.setPage(f.page)
+  }
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [addMediaOpen, setAddMediaOpen] = useState(false)
@@ -31,7 +46,7 @@ export default function MediaPageContainer() {
     queryKey: ['media', activeSite?.id, filter],
     queryFn: () => mediaService.getList({
       site_id: activeSite!.id,
-      q: filter.q || undefined,
+      q: filter.search || undefined,
       file_type: filter.file_type || undefined,
       source_module: filter.source_module || undefined,
       page: filter.page,
@@ -120,7 +135,7 @@ export default function MediaPageContainer() {
         isLoading={isLoading}
         uploadError={uploadError}
         filter={filter}
-        setFilter={(f) => setFilter((prev) => ({ ...prev, ...f } as MediaFilter))}
+        setFilter={setFilter}
         onOpenAddMedia={() => setAddMediaOpen(true)}
         onOpenItem={(item) => setLightboxItem(item)}
         onRequestDelete={(item) => setDeleteTarget(item)}

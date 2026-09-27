@@ -3,7 +3,7 @@ import { useState, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { labelsService } from '@/services/labels.service'
 import { languagesService } from '@/services/languages.service'
-import { useOrgStore } from '@litostudio/ui-cms'
+import { useOrgStore, useListQueryState } from '@litostudio/ui-cms'
 import { LabelsPageView } from './LabelsPageView'
 import type { LabelUpdatePayload, LabelUpsertPayload } from '@/services/labels.service'
 
@@ -11,11 +11,12 @@ export default function LabelsPageContainer() {
   const { org } = useOrgStore()
   const qc = useQueryClient()
 
-  const [filter, setFilter] = useState({
-    locale: 'id',
-    group_name: '',
-    search: '',
-  })
+  // URL-synced search/locale/group_name state (query-state/URL-state audit,
+  // 2026-09-09) — was a local useState({ locale: 'id', group_name: '',
+  // search: '' }). No pagination here (never had any).
+  const queryState = useListQueryState({ filterKeys: ['locale', 'group_name'] })
+  const locale = queryState.filters.locale ?? 'id'
+  const groupName = queryState.filters.group_name ?? ''
 
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingValue, setEditingValue] = useState('')
@@ -25,16 +26,16 @@ export default function LabelsPageContainer() {
   const [bulkError, setBulkError] = useState<string | null>(null)
   const [mutateError, setMutateError] = useState<string | null>(null)
 
-  const qKey = ['labels', org?.id, filter.locale, filter.group_name, filter.search]
+  const qKey = ['labels', org?.id, locale, groupName, queryState.search]
 
   const { data, isLoading } = useQuery({
     queryKey: qKey,
     queryFn: () =>
       labelsService.list({
         organization_id: org!.id,
-        locale: filter.locale,
-        group_name: filter.group_name || undefined,
-        search: filter.search || undefined,
+        locale,
+        group_name: groupName || undefined,
+        search: queryState.search || undefined,
       }),
     enabled: !!org,
     staleTime: 60_000,
@@ -96,7 +97,7 @@ export default function LabelsPageContainer() {
       }>
       return labelsService.bulkImport({
         organization_id: org!.id,
-        locale: filter.locale,
+        locale,
         labels: parsed,
       })
     },
@@ -132,10 +133,18 @@ export default function LabelsPageContainer() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `labels-${filter.locale}-${new Date().toISOString().split('T')[0]}.json`
+    a.download = `labels-${locale}-${new Date().toISOString().split('T')[0]}.json`
     a.click()
     URL.revokeObjectURL(url)
-  }, [data, filter.locale])
+  }, [data, locale])
+
+  const filter = { locale, group_name: groupName, search: queryState.search }
+  const setFilter = useCallback((patch: Partial<typeof filter>) => {
+    if (patch.search !== undefined) queryState.setSearch(patch.search)
+    if (patch.locale !== undefined) queryState.setFilter('locale', patch.locale || undefined)
+    if (patch.group_name !== undefined) queryState.setFilter('group_name', patch.group_name || undefined)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryState])
 
   return (
     <LabelsPageView
@@ -144,7 +153,7 @@ export default function LabelsPageContainer() {
       locales={localeOptions}
       isLoading={isLoading}
       filter={filter}
-      setFilter={(f) => setFilter((prev) => ({ ...prev, ...f }))}
+      setFilter={setFilter}
       // Inline edit
       editingId={editingId}
       editingValue={editingValue}
@@ -157,7 +166,7 @@ export default function LabelsPageContainer() {
       showCreateModal={showCreateModal}
       onOpenCreate={() => setShowCreateModal(true)}
       onCloseCreate={() => { setShowCreateModal(false); setMutateError(null) }}
-      onCreate={(payload) => createMutation.mutate({ ...payload, organization_id: org!.id, locale: filter.locale })}
+      onCreate={(payload) => createMutation.mutate({ ...payload, organization_id: org!.id, locale })}
       creating={createMutation.isPending}
       // Delete
       onDelete={(id) => deleteMutation.mutate(id)}

@@ -1,18 +1,18 @@
 // modules/loyalty/LoyaltyAccountsPageContainer.tsx
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { loyaltyService } from '@/services/loyalty.service'
-import { useOrgStore } from '@litostudio/ui-cms'
+import { useOrgStore, useListQueryState } from '@litostudio/ui-cms'
 import { LoyaltyAccountsPageView } from './LoyaltyAccountsPageView'
 
 export default function LoyaltyAccountsPageContainer() {
   const { org } = useOrgStore()
 
-  const [filter, setFilter] = useState({
-    search: '',
-    page: 1,
-    per_page: 20,
-  })
+  const queryState = useListQueryState({ defaultLimit: 20 })
+  const filter = { search: queryState.search, page: queryState.page, per_page: queryState.limit }
+  const setFilter = (f: Partial<typeof filter>) => {
+    if (f.search !== undefined) queryState.setSearch(f.search)
+    else if (f.page !== undefined) queryState.setPage(f.page)
+  }
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['loyalty-accounts', org?.id, filter],
@@ -33,7 +33,7 @@ export default function LoyaltyAccountsPageContainer() {
       isLoading={isLoading}
       error={error instanceof Error ? error.message : null}
       filter={filter}
-      setFilter={(f) => setFilter((prev) => ({ ...prev, ...f }))}
+      setFilter={setFilter}
     />
   )
 }

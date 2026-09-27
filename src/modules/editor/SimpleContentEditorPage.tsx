@@ -1748,9 +1748,38 @@ export default function SimpleContentEditorPage() {
   )
 
   const handleSave    = useCallback(() => doSave(), [doSave])
+  // BUG FIX (2026-09-16, "unpublish doesn't work" audit): this used to write
+  // the literal 'published' when toggling a record live. isPublishedStatus()
+  // treats BOTH 'active' and 'published' as "is live" for DISPLAY purposes
+  // (see its own doc comment in packages/ui-cms/src/types/api.types.ts) --
+  // but that helper was only ever meant to paper over content_items already
+  // seeded/written as 'active' by other code paths, not to license writing
+  // 'published' as if it were an equally-valid value everywhere. Every
+  // module this editor manages disagrees:
+  //   - content_items (stories/journal/blog/portfolio/news/articles/gallery/
+  //     destinations/brands/hero) and collections have a DB CHECK constraint
+  //     that does NOT include 'published' at all (migrations/003_content.sql,
+  //     migrations/DB.sql) -- every "Publish" click on any of these hit a
+  //     real Postgres constraint-violation error (or, on create, a 400 from
+  //     the POST route's own AJV schema enum, which also omits 'published').
+  //   - campaigns' DB constraint DOES allow 'published', so that write
+  //     "succeeded" with no error -- but apps/backend/src/shared/
+  //     createContentModule.ts's public list/findBySlug routes hardcode
+  //     `.eq('status', 'active')`, so a campaign "published" this way never
+  //     appeared on the website at all: silently broken, not erroring.
+  //   - products already gets this right on the READ side (LIVE_STATUSES =
+  //     new Set(['active', 'published', 'scheduled']) in products.routes.ts),
+  //     so writing 'active' here is a no-op change for products, not a
+  //     regression.
+  // Writing 'active' instead is valid for every one of these tables' CHECK
+  // constraints and is what every public read path (content_items,
+  // collections, campaigns, and products) actually filters on -- so
+  // Publish/Unpublish now takes effect on the live website (all templates,
+  // since this is the shared backend layer, not per-template code) instead
+  // of erroring or silently doing nothing.
   const handlePublish = useCallback(() => {
     setIsPublishing(true)
-    doSave(isPublishedStatus(status) ? 'draft' : 'published').finally(() => setIsPublishing(false))
+    doSave(isPublishedStatus(status) ? 'draft' : 'active').finally(() => setIsPublishing(false))
   }, [doSave, status])
 
   // ── Guards ───────────────────────────────────────────────────────────

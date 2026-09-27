@@ -50,9 +50,12 @@ interface Props {
   onNew: () => void
   onEdit: (id: string) => void
   onDelete: (id: string) => void
+  /** 2026-09-09 scanner feature: ScanButton rendered next to the table's
+   * built-in search box via EnterpriseDataTable's searchTrailingSlot. */
+  scanButton?: React.ReactNode
 }
 
-export function PromotionsPageView({ promotions, meta, isLoading, filter, setFilter, onNew, onEdit, onDelete }: Props) {
+export function PromotionsPageView({ promotions, meta, isLoading, filter, setFilter, onNew, onEdit, onDelete, scanButton }: Props) {
   const columns: EDTColumn<Promotion>[] = [
     {
       key: 'name',
@@ -237,6 +240,7 @@ export function PromotionsPageView({ promotions, meta, isLoading, filter, setFil
         columns={columns}
         data={promotions}
         server={server}
+        searchTrailingSlot={scanButton}
         onRowClick={(promo) => onEdit(promo.id)}
         emptyIcon={<Tag className="w-6 h-6 text-[var(--lito-gold)]" aria-hidden />}
         emptyTitle="No promotions yet"

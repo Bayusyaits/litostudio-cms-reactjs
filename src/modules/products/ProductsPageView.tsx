@@ -90,12 +90,18 @@ interface Props {
   onOpenEditor: (id: string) => void
   onDelete: (id: string) => void
   onBulkDelete: (ids: string[]) => void
+  /** 2026-09-09 scanner feature: the ScanButton rendered inside the search
+   * input's trailing slot (owned by the container, which has the token/
+   * site-id/navigation context the scan hook needs). Optional so this view
+   * still renders fine standalone/in tests without it. */
+  scanButton?: React.ReactNode
 }
 
 export function ProductsPageView({
   products, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
   onNew, onImport, onEdit, onOpenEditor, onDelete, onBulkDelete,
+  scanButton,
 }: Props) {
   const [tab, setTab] = useState<'products' | 'reports'>('products')
 
@@ -263,8 +269,9 @@ export function ProductsPageView({
               clearIcon={<X className="w-3.5 h-3.5" />}
               value={filter.search}
               onChange={(search) => setFilter({ search, page: 1 })}
-              placeholder="Search products…"
+              placeholder="Search products, SKU, barcode…"
               className="w-64"
+              trailingSlot={scanButton}
             />
             <Select
               className="w-44"

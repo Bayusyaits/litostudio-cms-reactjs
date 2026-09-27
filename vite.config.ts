@@ -19,13 +19,24 @@ export default defineConfig({
       // services/stores/hooks) — consumed as raw TS source, same convention
       // as the aliases above. Mirrors apps/cms-superadmin's existing alias.
       '@litostudio/ui-cms': path.resolve(__dirname, '../../packages/ui-cms/src/index.ts'),
+      '@litostudio/scanner-core': path.resolve(__dirname, '../../packages/scanner-core/src/index.ts'),
     },
   },
   server: {
     port: 3002,
     proxy: {
       '/api': {
-        target: process.env.VITE_API_URL ?? 'http://localhost:3001',
+        // Dev-only proxy target — hardcoded on purpose (2026-09-09 login-bug fix).
+        // This used to read process.env.VITE_API_URL, which meant ANY VITE_API_URL
+        // exported in the dev's shell (a leftover from another project, a global
+        // profile export, anything) would silently redirect every /api/* request
+        // here to the wrong backend -- this is exactly how a stray shell env var
+        // pointed this proxy at an unrelated app on :8080 and made CMS sign-in
+        // return that app's 404 page instead of a real auth response. This proxy
+        // block only ever runs under `vite dev` (never in production builds, which
+        // don't use Vite's dev server at all), so there is no legitimate case for
+        // overriding it via env -- hardcoding it removes that failure mode entirely.
+        target: 'http://localhost:3001',
         changeOrigin: true,
       },
     },

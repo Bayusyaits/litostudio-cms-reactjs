@@ -283,7 +283,16 @@ function SettingsPanel({ orgAddon, onClose, onSave, isSaving, error, success, wa
         </div>
       )}
 
-      {Object.entries(properties).map(([key, def]) => (
+      {Object.entries(properties)
+        // Conditional visibility (2026-09-16, book_cta addon): a field with
+        // `showIf` only renders while the CURRENT value of `showIf.key`
+        // (live form state, not the initial value) is one of `showIf.equals`.
+        // Fields with no `showIf` are unaffected — always shown, same as before.
+        .filter(([, def]) => {
+          if (!def.showIf) return true
+          return def.showIf.equals.includes(values[def.showIf.key])
+        })
+        .map(([key, def]) => (
         <div key={key} className="flex flex-col gap-1.5">
           <label className="font-body text-xs font-medium text-[var(--text-primary)]">
             {def.title ?? key}
@@ -310,6 +319,14 @@ function SettingsPanel({ orgAddon, onClose, onSave, isSaving, error, success, wa
               value={String(values[key] ?? '')}
               onChange={(v) => setValues(prev => ({ ...prev, [key]: v }))}
               options={def.enum.map((opt) => ({ value: String(opt), label: String(opt) }))}
+            />
+          ) : def.type === 'string' && def.format === 'textarea' ? (
+            <textarea
+              rows={4}
+              value={String(values[key] ?? '')}
+              placeholder={def.placeholder}
+              onChange={e => setValues(prev => ({ ...prev, [key]: e.target.value }))}
+              className="px-3 py-2 rounded-md border border-[var(--lito-border)] bg-[var(--cms-input-bg,rgba(255,255,255,0.04))] text-[var(--text-primary)] font-body text-[13px] outline-none w-full box-border resize-y"
             />
           ) : (
             <input

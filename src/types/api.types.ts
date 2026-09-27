@@ -79,8 +79,23 @@ export interface BulkDeleteResponse {
 }
 
 // ── Shared content status ──────────────────────────────────────────────────
-
-export type ContentStatus = 'published' | 'draft' | 'scheduled' | 'archived'
+//
+// PRE-EXISTING DUPLICATION (found 2026-09-16, "unpublish doesn't work"
+// audit, not introduced by this fix): this is a SEPARATE type from
+// @litostudio/ui-cms's ContentStatus (packages/ui-cms/src/types/api.types.ts)
+// despite the identical name -- this file's own header comment (line ~3)
+// says ContentStatus/OrgRole "were migrated to @litostudio/ui-cms", but
+// content.types.ts (ProductCreateRequest/ProductUpdateRequest and others)
+// still imports THIS local copy, not the ui-cms one, so it was never
+// actually dead. Left as two definitions (not collapsed into one import)
+// to keep this fix's blast radius limited to the publish/unpublish bug;
+// widened here too, identically, only so the two stay structurally
+// assignable to each other -- ProductWizardPage.tsx's `status` state is
+// typed via the ui-cms ContentStatus but flows into ProductCreateRequest/
+// ProductUpdateRequest, which are typed via this one. Both must list the
+// same members or that assignment breaks. A follow-up should point
+// content.types.ts at the ui-cms export instead and delete this copy.
+export type ContentStatus = 'published' | 'draft' | 'scheduled' | 'archived' | 'active'
 
 export type OrgRole = 'owner' | 'admin' | 'editor' | 'viewer'
 

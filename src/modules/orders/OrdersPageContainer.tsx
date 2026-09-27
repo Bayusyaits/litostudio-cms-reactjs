@@ -1,7 +1,7 @@
-import { useState, useCallback } from 'react'
+import { useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ordersService } from '@/services/content.service'
-import { useWebsiteStore, useToast, getErrorMessage } from '@litostudio/ui-cms'
+import { useWebsiteStore, useToast, getErrorMessage, useListQueryState } from '@litostudio/ui-cms'
 import { OrdersPageView } from './OrdersPageView'
 import type { OrderStatus } from '@/types/commerce.types'
 
@@ -10,22 +10,21 @@ export default function OrdersPageContainer() {
   const qc = useQueryClient()
   const toast = useToast()
 
-  const [filter, setFilter] = useState({
-    search: '',
-    status: '' as OrderStatus | '',
-    page: 1,
-    limit: 20,
-  })
+  // URL-synced search/status/page state (query-state/URL-state audit,
+  // 2026-09-09) — was a local useState({ search, status, page, limit })
+  // with zero URL sync; see packages/ui-cms/src/hooks/useListQueryState.ts.
+  const queryState = useListQueryState({ defaultLimit: 20, filterKeys: ['status'] })
+  const status = (queryState.filters.status ?? '') as OrderStatus | ''
 
   const { data, isLoading } = useQuery({
-    queryKey: ['orders', activeSite?.id, filter],
+    queryKey: ['orders', activeSite?.id, queryState.search, status, queryState.page, queryState.limit],
     queryFn: () =>
       ordersService.getList({
         site_id: activeSite!.id,
-        search:  filter.search || undefined,
-        status:  filter.status || undefined,
-        page:    filter.page,
-        limit:   filter.limit,
+        search:  queryState.search || undefined,
+        status:  status || undefined,
+        page:    queryState.page,
+        limit:   queryState.limit,
       }),
     enabled: !!activeSite,
     staleTime: 60 * 1000,
@@ -55,13 +54,22 @@ export default function OrdersPageContainer() {
     [updateStatusMutation],
   )
 
+  const filter = { search: queryState.search, status, page: queryState.page, limit: queryState.limit }
+  const setFilter = useCallback((patch: Partial<typeof filter>) => {
+    let changedFilter = false
+    if (patch.search !== undefined) { queryState.setSearch(patch.search); changedFilter = true }
+    if (patch.status !== undefined) { queryState.setFilter('status', patch.status || undefined); changedFilter = true }
+    if (!changedFilter && patch.page !== undefined) queryState.setPage(patch.page)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryState])
+
   return (
     <OrdersPageView
       orders={data?.data ?? []}
       meta={data?.meta}
       isLoading={isLoading}
       filter={filter}
-      setFilter={(f) => setFilter((prev) => ({ ...prev, ...f }))}
+      setFilter={setFilter}
       onStatusChange={handleStatusChange}
     />
   )

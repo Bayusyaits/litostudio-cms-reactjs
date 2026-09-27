@@ -20,6 +20,19 @@ export interface JSONSchemaProperty {
   default?: unknown
   enum?: unknown[]
   placeholder?: string
+  /** Additive rendering hint (2026-09-16, book_cta addon) — when
+   * type === 'string' and format === 'textarea', SettingsPanel
+   * (AddonsPageView.tsx) renders a multi-line <textarea> instead of a
+   * single-line <input>. Every existing addon's schema omits this and
+   * keeps rendering exactly as before. */
+  format?: 'textarea'
+  /** Additive conditional-visibility hint (2026-09-16, book_cta addon) —
+   * SettingsPanel only renders this field while the CURRENT (live, not just
+   * initial) value of `showIf.key` is one of `showIf.equals`. Lets one flat
+   * settings_schema express "these fields only matter for this action type"
+   * without the generic form renderer needing per-addon branching. Omitted
+   * by every pre-existing addon schema, so nothing else changes behavior. */
+  showIf?: { key: string, equals: unknown[] }
 }
 
 export interface AddonSettingsSchema {

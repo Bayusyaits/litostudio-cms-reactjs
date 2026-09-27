@@ -1,15 +1,9 @@
-import { useState, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useWebsiteStore } from '@litostudio/ui-cms'
+import { useWebsiteStore, useListQueryState } from '@litostudio/ui-cms'
 import { pagesService, type PageStatus, type Page } from '@litostudio/ui-cms'
 import { getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { PagesPageView } from './PagesPageView'
-
-interface Filter {
-  status: PageStatus | ''
-  search: string
-  offset: number
-}
 
 const LIMIT = 20
 
@@ -19,11 +13,26 @@ export default function PagesPageContainer() {
   const toast = useToast()
   const siteId = activeSite?.id ?? ''
 
-  const [filter, setFilter] = useState<Filter>({ status: '', search: '', offset: 0 })
+  // Real page-based URL state (query-state/URL-state audit, 2026-09-09) —
+  // this page used to expose only an offset-based local `filter.offset`
+  // with zero URL sync (flagged by the audit as one of two pages with no
+  // real page-number representation at all, the other being
+  // DeploymentsPageContainer.tsx). `page` (1-indexed) now lives in the URL
+  // via useListQueryState, with `offset` derived from it — the EDT
+  // `server` prop below is wired to source limit/offset FROM this hook
+  // rather than echoing back the API response's `meta.limit`/`meta.offset`.
+  const queryState = useListQueryState({ defaultLimit: LIMIT, filterKeys: ['status'] })
+  const status = (queryState.filters.status ?? '') as PageStatus | ''
 
   const query = useQuery({
-    queryKey: ['pages', siteId, filter],
-    queryFn:  () => pagesService.getList({ site_id: siteId, limit: LIMIT, ...filter }),
+    queryKey: ['pages', siteId, queryState.search, status, queryState.page, queryState.limit],
+    queryFn:  () => pagesService.getList({
+      site_id: siteId,
+      limit: queryState.limit,
+      offset: queryState.offset,
+      search: queryState.search,
+      status,
+    }),
     enabled:  !!siteId,
     staleTime: 2 * 60 * 1000,
   })
@@ -189,14 +198,24 @@ export default function PagesPageContainer() {
     })
   }
 
+  const filter = { status, search: queryState.search, offset: queryState.offset, limit: queryState.limit }
+  const setFilter = (patch: Partial<typeof filter>) => {
+    let changedFilter = false
+    if (patch.search !== undefined) { queryState.setSearch(patch.search); changedFilter = true }
+    if (patch.status !== undefined) { queryState.setFilter('status', patch.status || undefined); changedFilter = true }
+    if (!changedFilter && patch.offset !== undefined) {
+      queryState.setPage(Math.floor(patch.offset / queryState.limit) + 1)
+    }
+  }
+
   return (
     <PagesPageView
       pages={query.data?.data ?? []}
       allPages={allPagesQuery.data ?? []}
-      meta={query.data?.meta ?? { total: 0, limit: LIMIT, offset: 0 }}
+      meta={query.data?.meta ?? { total: 0, limit: queryState.limit, offset: queryState.offset }}
       isLoading={query.isLoading}
       filter={filter}
-      setFilter={(patch) => setFilter((f) => ({ ...f, ...patch }))}
+      setFilter={setFilter}
       onDelete={(id) => deleteMutation.mutate(id)}
       onToggleMenu={(id, is_in_menu) => toggleMenuMutation.mutate({ id, is_in_menu })}
       onToggleHeader={(id, is_header) => toggleHeaderMutation.mutate({ id, is_header })}

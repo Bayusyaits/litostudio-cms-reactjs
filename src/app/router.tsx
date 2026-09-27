@@ -85,6 +85,8 @@ const PromotionFormPage  = lazy(() => import('@/modules/promotions/PromotionForm
 const LoyaltyAccountsPage      = lazy(() => import('@/modules/loyalty/LoyaltyAccountsPageContainer'))
 const LoyaltyAccountDetailPage = lazy(() => import('@/modules/loyalty/LoyaltyAccountDetailPage'))
 const LoyaltySettingsPage      = lazy(() => import('@/modules/loyalty/LoyaltySettingsPage'))
+const AffiliatePartnersPage       = lazy(() => import('@/modules/affiliate/AffiliatePartnersPageContainer'))
+const AffiliatePartnerDetailPage  = lazy(() => import('@/modules/affiliate/AffiliatePartnerDetailPage'))
 const ShippingOriginsPage = lazy(() => import('@/modules/shipping/ShippingOriginsPageContainer'))
 const NewsletterPage     = lazy(() => import('@/modules/newsletter/NewsletterPageContainer'))
 const MessagesPage       = lazy(() => import('@/modules/messages/MessagesPageContainer'))
@@ -96,6 +98,9 @@ const DeploymentsPage    = lazy(() => import('@/modules/deployments/DeploymentsP
 const CsvPage            = lazy(() => import('@/modules/csv/CsvPageContainer'))
 const AiAssistantPage    = lazy(() => import('@/modules/ai-assistant/AiAssistantPageContainer'))
 const SiteContentPage    = lazy(() => import('@/modules/site-content/SiteContentPageContainer'))
+// 2026-09-25: Header / Footer editors (docs/header-footer-customization-audit-plan-2026-09-25.md)
+const SiteHeaderPage     = lazy(() => import('@/modules/site-chrome/SiteHeaderPage'))
+const SiteFooterPage     = lazy(() => import('@/modules/site-chrome/SiteFooterPage'))
 
 export const router = createBrowserRouter([
   {
@@ -179,6 +184,8 @@ export const router = createBrowserRouter([
       { path: 'tags',              element: <S><TagsPage /></S> },
       { path: 'themes',            element: <S><ThemesPage /></S> },
       { path: 'site-content',      element: <S><SiteContentPage /></S> },
+      { path: 'site-header',       element: <S><SiteHeaderPage /></S> },
+      { path: 'site-footer',       element: <S><SiteFooterPage /></S> },
       // Pages (BlockEditorPage is kept — used here only)
       { path: 'pages',             element: <S><PagesPage /></S> },
       { path: 'pages/new',         element: <S><PagesNewPage /></S> },
@@ -240,6 +247,11 @@ export const router = createBrowserRouter([
       { path: 'loyalty/accounts',      element: <S><LoyaltyAccountsPage /></S> },
       { path: 'loyalty/accounts/:id',  element: <S><LoyaltyAccountDetailPage /></S> },
       { path: 'loyalty/settings',      element: <S><LoyaltySettingsPage /></S> },
+
+      // Affiliate (partner onboarding, commission rates, payouts) — Add-ons
+      // Marketplace audit, 2026-09-08
+      { path: 'affiliate/partners',      element: <S><AffiliatePartnersPage /></S> },
+      { path: 'affiliate/partners/:id',  element: <S><AffiliatePartnerDetailPage /></S> },
 
       { path: 'shipping-origins',  element: <S><ShippingOriginsPage /></S> },
       { path: 'newsletter',        element: <S><NewsletterPage /></S> },

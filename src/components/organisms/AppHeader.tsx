@@ -216,7 +216,7 @@ export function AppHeader() {
             </>
           )}
           <span className="font-body text-[13px] font-medium text-[var(--text-muted)] truncate">
-            {pageLabel}
+            {pageLabel ? pageLabel.replace('/', '') : ''}
           </span>
         </div>
 

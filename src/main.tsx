@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { configureHttp } from '@litostudio/ui-cms'
+import { configureHttp, ScannerProvider } from '@litostudio/ui-cms'
 import { App } from './app/App'
 import { handleUnauthorized, handleForbidden } from '@/lib/http/auth'
 import { useAuthStore } from '@/stores/auth.store'
@@ -28,6 +28,8 @@ if (!root) throw new Error('Root element not found')
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <ScannerProvider skin="cms">
+      <App />
+    </ScannerProvider>
   </StrictMode>,
 )

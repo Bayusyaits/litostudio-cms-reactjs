@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useOrgStore, aiAssistantService } from '@litostudio/ui-cms'
+import { useOrgStore, aiAssistantService, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import type { AiAssistantSettings, KnowledgeEntry } from '@litostudio/ui-cms'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -56,6 +56,7 @@ export default function AiAssistantPageContainer() {
   const { org } = useOrgStore()
   const qc = useQueryClient()
   const orgId = org?.id ?? ''
+  const toast = useToast()
 
   // ── Settings ──────────────────────────────────────────────────────────────
   const settingsQuery = useQuery({
@@ -83,13 +84,22 @@ export default function AiAssistantPageContainer() {
     if (settingsQuery.data?.data) settingsForm.reset(settingsQuery.data.data)
   }, [settingsQuery.data, settingsForm])
 
+  // 2026-09-11 (senior-qa audit fix — punch list #22, 29-file onError sweep):
+  // no onError on any of this file's 3 mutations — a failed save previously
+  // gave zero feedback, so an admin editing AI assistant settings/knowledge
+  // could believe a save worked when it silently failed.
   const saveSettingsMutation = useMutation({
     mutationFn: (v: AiAssistantSettings) => aiAssistantService.updateSettings(orgId, v),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['ai-assistant-settings', orgId] }),
+    onError: (err) => {
+      toast.show({ message: 'Could not save AI assistant settings', description: getErrorMessage(err), variant: 'error' })
+    },
   })
 
   // ── Knowledge Base ────────────────────────────────────────────────────────
-  const [typeFilter, setTypeFilter] = useState('')
+  const queryState = useListQueryState({ filterKeys: ['content_type'] })
+  const typeFilter = queryState.filters.content_type ?? ''
+  const setTypeFilter = (v: string) => queryState.setFilter('content_type', v || undefined)
   const [showEntryForm, setShowEntryForm] = useState(false)
   const [editEntry, setEditEntry] = useState<KnowledgeEntry | null>(null)
 
@@ -120,11 +130,17 @@ export default function AiAssistantPageContainer() {
       setShowEntryForm(false)
       setEditEntry(null)
     },
+    onError: (err) => {
+      toast.show({ message: 'Could not save knowledge entry', description: getErrorMessage(err), variant: 'error' })
+    },
   })
 
   const deleteEntryMutation = useMutation({
     mutationFn: (id: string) => aiAssistantService.deleteKnowledge(orgId, id),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['ai-knowledge', orgId] }),
+    onError: (err) => {
+      toast.show({ message: 'Could not delete knowledge entry', description: getErrorMessage(err), variant: 'error' })
+    },
   })
 
   if (!orgId) {

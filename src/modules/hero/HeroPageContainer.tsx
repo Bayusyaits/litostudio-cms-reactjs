@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { heroService } from '@/services/content.service'
-import { useWebsiteStore } from '@litostudio/ui-cms'
+import { useWebsiteStore, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { HeroPageView } from './HeroPageView'
 import { HeroFormModal } from './HeroFormModal'
 import type { HeroSlide, HeroStatus } from '@/types/content.types'
@@ -9,13 +9,17 @@ import type { HeroSlide, HeroStatus } from '@/types/content.types'
 export default function HeroPageContainer() {
   const { activeSite } = useWebsiteStore()
   const qc = useQueryClient()
+  const toast = useToast()
 
-  const [filter, setFilter] = useState({
-    search: '',
-    status: '' as HeroStatus | '',
-    page: 1,
-    limit: 20,
-  })
+  const queryState = useListQueryState({ defaultLimit: 20, filterKeys: ['status'] })
+  const filter = { search: queryState.search, status: (queryState.filters.status ?? '') as HeroStatus | '', page: queryState.page, limit: queryState.limit }
+  const setFilter = (f: Partial<typeof filter>) => {
+    const patch: Record<string, string | undefined> = {}
+    if (f.search !== undefined) patch.search = f.search || undefined
+    if (f.status !== undefined) patch.status = f.status || undefined
+    if (Object.keys(patch).length > 0) queryState.setFilters(patch)
+    else if (f.page !== undefined) queryState.setPage(f.page)
+  }
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   // null = closed | undefined = create mode | HeroSlide = edit mode
@@ -40,11 +44,16 @@ export default function HeroPageContainer() {
 
   // ── Mutations ─────────────────────────────────────────────────────────────
 
+  // 2026-09-11 (senior-qa audit fix — punch list #22, 29-file onError sweep):
+  // no onError handler existed on either mutation.
   const deleteMutation = useMutation({
     mutationFn: (id: string) => heroService.remove(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['hero', activeSite?.id] })
       setSelectedIds([])
+    },
+    onError: (err) => {
+      toast.show({ message: 'Could not delete hero slide', description: getErrorMessage(err), variant: 'error' })
     },
   })
 
@@ -53,6 +62,9 @@ export default function HeroPageContainer() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['hero', activeSite?.id] })
       setSelectedIds([])
+    },
+    onError: (err) => {
+      toast.show({ message: 'Could not delete hero slides', description: getErrorMessage(err), variant: 'error' })
     },
   })
 
@@ -81,7 +93,7 @@ export default function HeroPageContainer() {
         meta={data?.meta}
         isLoading={isLoading}
         filter={filter}
-        setFilter={(f) => setFilter((prev) => ({ ...prev, ...f }))}
+        setFilter={setFilter}
         selectedIds={selectedIds}
         onSelect={handleSelect}
         onSelectAll={handleSelectAll}

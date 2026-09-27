@@ -1,5 +1,6 @@
 import { MessageSquare, Trash2, CheckCircle, XCircle, Search, X } from 'lucide-react'
 import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
+import { Switch } from '@/components/atoms/Switch'
 import { formatRelative } from '@/lib/utils'
 import type { Review, ReviewStatus } from '@/types/content.types'
 
@@ -45,12 +46,16 @@ interface Props {
   onReject: (id: string) => void
   onDelete: (id: string) => void
   onBulkDelete: (ids: string[]) => void
+  /** 2026-09-09 (user-requested Reviews section): toggles is_featured —
+   *  the flag the public Reviews block (all 3 templates) filters on,
+   *  capped at 6 featured reviews. See useSiteReviews.ts. */
+  onToggleFeatured: (id: string, featured: boolean) => void
 }
 
 export function ReviewsPageView({
   reviews, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
-  onApprove, onReject, onDelete, onBulkDelete,
+  onApprove, onReject, onDelete, onBulkDelete, onToggleFeatured,
 }: Props) {
   const columns: Column<Review>[] = [
     {
@@ -109,6 +114,20 @@ export function ReviewsPageView({
       render: (review) => <StatusBadge skin="cms" status={review.status} />,
     },
     {
+      key: 'is_featured',
+      header: 'Show in section',
+      width: '130px',
+      render: (review) => (
+        <span title={review.status !== 'approved' ? 'Approve the review first' : 'Show in the Reviews section (max 6)'}>
+          <Switch
+            checked={review.is_featured}
+            onChange={(checked) => onToggleFeatured(review.id, checked)}
+            disabled={review.status !== 'approved'}
+          />
+        </span>
+      ),
+    },
+    {
       key: 'created_at',
       header: 'Received',
       sortable: true,
@@ -162,6 +181,7 @@ export function ReviewsPageView({
           <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Reviews</h1>
           <p className="font-body text-sm text-[var(--text-muted)] mt-0.5">
             {meta ? `${meta.total} review${meta.total !== 1 ? 's' : ''}` : 'Moderate customer reviews'}
+            {' — toggle "Show in section" to feature an approved review in the Reviews block (max 6 shown).'}
           </p>
         </div>
       </div>

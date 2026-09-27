@@ -154,7 +154,14 @@ export function CampaignsPageView({
           onChange={(v) => setFilter({ status: v as ContentStatus | '', page: 1 })}
           options={[
             { value: '', label: 'All statuses' },
-            { value: 'published', label: 'Published' },
+            // 2026-09-16 ("unpublish doesn't work" audit): was 'published' --
+            // campaigns' CHECK constraint allows that literal, but
+            // SimpleContentEditorPage.tsx's handlePublish writes 'active' (the
+            // value every public read path -- createContentModule.ts,
+            // contentRepository.ts's exact-match status filter -- actually
+            // recognizes), so filtering by 'published' here found zero of the
+            // campaigns a user had just published.
+            { value: 'active', label: 'Published' },
             { value: 'draft', label: 'Draft' },
             { value: 'scheduled', label: 'Scheduled' },
             { value: 'archived', label: 'Archived' },

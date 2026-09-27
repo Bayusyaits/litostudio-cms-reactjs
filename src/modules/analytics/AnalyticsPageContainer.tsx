@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useWebsiteStore } from '@litostudio/ui-cms'
+import { useWebsiteStore, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { analyticsService, trackingService } from '@/services/analytics.service'
 import type { AnalyticsSettings, TrackingScript } from '@/services/analytics.service'
 import { useForm, useWatch } from 'react-hook-form'
@@ -44,6 +44,7 @@ export default function AnalyticsPageContainer() {
   const { activeSite } = useWebsiteStore()
   const qc = useQueryClient()
   const siteId = activeSite?.id ?? ''
+  const toast = useToast()
   const { trackAnalyticsScriptsConfigured } = useTracking()
 
   // ── Analytics settings ────────────────────────────────────────────────────
@@ -66,8 +67,13 @@ export default function AnalyticsPageContainer() {
     }
   }, [settingsQuery.data, reset])
 
+  // 2026-09-11 (senior-qa audit fix — punch list #22, 29-file onError sweep):
+  // no onError on any of this file's 3 mutations.
   const saveMutation = useMutation({
     mutationFn: (values: AnalyticsSettings) => analyticsService.updateSettings(siteId, values),
+    onError: (err) => {
+      toast.show({ message: 'Could not save analytics settings', description: getErrorMessage(err), variant: 'error' })
+    },
     onSuccess: (_, values) => {
       void qc.invalidateQueries({ queryKey: ['analytics-settings', siteId] })
       if (activeSite) {
@@ -121,11 +127,17 @@ export default function AnalyticsPageContainer() {
       setShowScriptForm(false)
       setEditScript(null)
     },
+    onError: (err) => {
+      toast.show({ message: 'Could not save tracking script', description: getErrorMessage(err), variant: 'error' })
+    },
   })
 
   const deleteScriptMutation = useMutation({
     mutationFn: (id: string) => trackingService.deleteScript(siteId, id),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['tracking-scripts', siteId] }),
+    onError: (err) => {
+      toast.show({ message: 'Could not delete tracking script', description: getErrorMessage(err), variant: 'error' })
+    },
   })
 
   if (!siteId) {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { http, EnterpriseDataTable, Select, TourLauncher, deployTour } from '@litostudio/ui-cms'
+import { http, EnterpriseDataTable, Select, TourLauncher, deployTour, useListQueryState } from '@litostudio/ui-cms'
 import type { EDTColumn } from '@litostudio/ui-cms'
 import type { ApiResponse } from '@/types/api.types'
 import { useOrgStore } from '@litostudio/ui-cms'
@@ -125,17 +125,18 @@ export default function DeploymentsPageContainer() {
   const { org } = useOrgStore()
   const { activeSite } = useWebsiteStore()
   const [siteFilter, setSiteFilter] = useState(activeSite?.id ?? '')
-  const [statusFilter, setStatusFilter] = useState('')
-  const [page, setPage] = useState(0)
-  const limit = 20
+  const queryState = useListQueryState({ defaultLimit: 20, filterKeys: ['status'] })
+  const statusFilter = queryState.filters.status ?? ''
+  const setStatusFilter = (v: string) => queryState.setFilter('status', v || undefined)
+  const limit = queryState.limit
   const [showRepublish, setShowRepublish] = useState(false)
   const [deployError, setDeployError] = useState<string | null>(null)
   const queryClient = useQueryClient()
 
   const query = useQuery({
-    queryKey: ['deployments', org?.id, siteFilter, statusFilter, page],
+    queryKey: ['deployments', org?.id, siteFilter, statusFilter, queryState.page],
     queryFn: () => {
-      const qs = new URLSearchParams({ limit: String(limit), offset: String(page * limit) })
+      const qs = new URLSearchParams({ limit: String(limit), offset: String(queryState.offset) })
       if (siteFilter) qs.set('site_id', siteFilter)
       if (statusFilter) qs.set('status', statusFilter)
       return http.get<ApiResponse<Deployment[]> & { total?: number }>(
@@ -214,7 +215,7 @@ export default function DeploymentsPageContainer() {
       <div data-tour="cms-deploy-filters" className="flex gap-3 flex-wrap">
         <Select
           value={siteFilter}
-          onChange={(v) => { setSiteFilter(v); setPage(0) }}
+          onChange={(v) => { setSiteFilter(v); queryState.setPage(1) }}
           options={[
             { value: '', label: 'All sites' },
             ...(activeSite ? [{ value: activeSite.id, label: activeSite.name ?? activeSite.id }] : []),
@@ -222,7 +223,7 @@ export default function DeploymentsPageContainer() {
         />
         <Select
           value={statusFilter}
-          onChange={(v) => { setStatusFilter(v); setPage(0) }}
+          onChange={(v) => setStatusFilter(v)}
           options={[
             { value: '', label: 'All statuses' },
             { value: 'success', label: 'Success' },
@@ -244,8 +245,8 @@ export default function DeploymentsPageContainer() {
           server={{
             total,
             limit,
-            offset: page * limit,
-            onPageChange: (offset) => setPage(Math.floor(offset / limit)),
+            offset: queryState.offset,
+            onPageChange: (offset) => queryState.setPage(Math.floor(offset / limit) + 1),
           }}
           emptyTitle="No deployments found"
         />

@@ -1,14 +1,13 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Plus, FileText, Trash2, Pencil, Globe } from 'lucide-react'
 import { Skeleton, StatusBadge, useTemplateManifest, EnterpriseDataTable, Select, TourLauncher, pagesTour } from '@litostudio/ui-cms'
 import type { Page, PageStatus, PageListMeta, EDTColumn } from '@litostudio/ui-cms'
-import { PageSectionsManager } from './PageSectionsManager'
 
 interface Filter {
   status: PageStatus | ''
   search: string
   offset: number
+  limit: number
 }
 
 interface Props {
@@ -71,7 +70,6 @@ function buildPageColumns({
   allPages, templateName, pageLabel,
   onToggleMenu, onToggleHeader, onToggleFooter, onToggleMobileMenu,
   onUpdateMenuLabel, onUpdateParentId, onUpdateSortOrder, onDelete,
-  onManageSections,
 }: {
   allPages: Page[]
   templateName: (slug: string | null | undefined) => string
@@ -84,7 +82,6 @@ function buildPageColumns({
   onUpdateParentId: (id: string, parent_id: string | null) => void
   onUpdateSortOrder: (id: string, order: number, allPages: Page[]) => void
   onDelete: (id: string) => void
-  onManageSections: (page: { id: string; title: string; slug: string }) => void
 }, templateSlug: string | null | undefined): EDTColumn<Page>[] {
   return [
     {
@@ -281,14 +278,6 @@ function buildPageColumns({
           </Link>
           <button
             type="button"
-            title="Manage sections"
-            onClick={() => onManageSections({ id: page.id, title: page.title ?? page.slug, slug: page.slug })}
-            className="flex items-center gap-1 px-2 py-1 rounded-[5px] border border-[var(--lito-border)] bg-transparent cursor-pointer font-body text-[11px] text-[var(--text-secondary)] transition-[color,border-color] duration-150 hover:text-[var(--lito-teal)] hover:border-[var(--lito-teal)]"
-          >
-            Sections
-          </button>
-          <button
-            type="button"
             onClick={() => { if (confirm(`Delete "${page.title ?? page.slug}"?`)) onDelete(page.id) }}
             className="flex items-center justify-center w-7 h-7 rounded-md border border-[var(--lito-border)] bg-transparent text-[var(--text-muted)] cursor-pointer hover:text-[#A33028] hover:border-[#A33028]"
             title="Delete"
@@ -306,7 +295,6 @@ export function PagesPageView({
   onDelete, onToggleMenu, onToggleHeader, onToggleFooter, onToggleMobileMenu,
   onUpdateMenuLabel, onUpdateParentId, onUpdateSortOrder,
 }: Props) {
-  const [sectionManagerPage, setSectionManagerPage] = useState<{ id: string; title: string; slug: string } | null>(null)
   const { templateSlug } = useTemplateManifest()
 
   // Human-readable display names keyed by template slug.
@@ -329,7 +317,6 @@ export function PagesPageView({
     allPages, templateName, pageLabel,
     onToggleMenu, onToggleHeader, onToggleFooter, onToggleMobileMenu,
     onUpdateMenuLabel, onUpdateParentId, onUpdateSortOrder, onDelete,
-    onManageSections: setSectionManagerPage,
   }, templateSlug)
 
   return (
@@ -381,24 +368,14 @@ export function PagesPageView({
             data={pages}
             server={{
               total: meta.total,
-              limit: meta.limit,
-              offset: meta.offset,
+              limit: filter.limit,
+              offset: filter.offset,
               onPageChange: (offset) => setFilter({ offset }),
             }}
             emptyIcon={<FileText className="w-6 h-6 text-[var(--lito-gold)]" aria-hidden />}
             emptyTitle="No pages found"
           />
         </div>
-      )}
-
-      {sectionManagerPage && (
-        <PageSectionsManager
-          pageId={sectionManagerPage.id}
-          pageTitle={sectionManagerPage.title}
-          pageSlug={sectionManagerPage.slug}
-          templateSlug={templateSlug ?? 'lito'}
-          onClose={() => setSectionManagerPage(null)}
-        />
       )}
     </div>
   )

@@ -2,20 +2,24 @@ import { useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { collectionsService } from '@/services/content.service'
-import { useWebsiteStore } from '@litostudio/ui-cms'
+import { useWebsiteStore, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { CollectionsPageView } from './CollectionsPageView'
 
 export default function CollectionsPageContainer() {
   const navigate = useNavigate()
   const { activeSite } = useWebsiteStore()
   const qc = useQueryClient()
+  const toast = useToast()
 
-  const [filter, setFilter] = useState({
-    search: '',
-    status: '',
-    page: 1,
-    limit: 20,
-  })
+  const queryState = useListQueryState({ defaultLimit: 20, filterKeys: ['status'] })
+  const filter = { search: queryState.search, status: queryState.filters.status ?? '', page: queryState.page, limit: queryState.limit }
+  const setFilter = (f: Partial<typeof filter>) => {
+    const patch: Record<string, string | undefined> = {}
+    if (f.search !== undefined) patch.search = f.search || undefined
+    if (f.status !== undefined) patch.status = f.status || undefined
+    if (Object.keys(patch).length > 0) queryState.setFilters(patch)
+    else if (f.page !== undefined) queryState.setPage(f.page)
+  }
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   const { data, isLoading } = useQuery({
@@ -32,11 +36,18 @@ export default function CollectionsPageContainer() {
     staleTime: 2 * 60 * 1000,
   })
 
+  // 2026-09-11 (senior-qa audit fix — punch list #22, 29-file onError sweep):
+  // same silent-failure gap as ProductsPageContainer.tsx — user-reported
+  // "content not matching" symptom includes collections, and a failed
+  // delete/bulk delete here previously gave zero feedback.
   const deleteMutation = useMutation({
     mutationFn: (id: string) => collectionsService.remove(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['collections', activeSite?.id] })
       setSelectedIds([])
+    },
+    onError: (err) => {
+      toast.show({ message: 'Could not delete collection', description: getErrorMessage(err), variant: 'error' })
     },
   })
 
@@ -45,6 +56,9 @@ export default function CollectionsPageContainer() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['collections', activeSite?.id] })
       setSelectedIds([])
+    },
+    onError: (err) => {
+      toast.show({ message: 'Could not delete collections', description: getErrorMessage(err), variant: 'error' })
     },
   })
 
@@ -65,7 +79,7 @@ export default function CollectionsPageContainer() {
       meta={data?.meta}
       isLoading={isLoading}
       filter={filter}
-      setFilter={(f) => setFilter((prev) => ({ ...prev, ...f }))}
+      setFilter={setFilter}
       selectedIds={selectedIds}
       onSelect={handleSelect}
       onSelectAll={handleSelectAll}
