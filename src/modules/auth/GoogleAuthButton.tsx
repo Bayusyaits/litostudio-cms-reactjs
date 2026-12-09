@@ -1,0 +1,94 @@
+import { useState } from 'react'
+import { Chrome } from 'lucide-react'
+import { Button, getErrorMessage, loadGoogleAccountHint } from '@litostudio/ui-cms'
+import { authService } from '@/services/auth.service'
+
+interface Props {
+  /** Label used when no Google account is remembered in this browser. */
+  label: string
+  onError: (message: string | null) => void
+  /** Called right before redirecting to Google (e.g. to persist returnTo). */
+  beforeRedirect?: () => void
+}
+
+/**
+ * Shared Google button for Login and Register.
+ * If this browser previously signed in with Google, shows "Continue as {name}"
+ * plus "Use a different Google account". Both routes use the same PKCE flow;
+ * Supabase creates the user on first sign-in, so login and signup are one path.
+ */
+export function GoogleAuthButton({ label, onError, beforeRedirect }: Props) {
+  const [loading, setLoading] = useState(false)
+  const [account] = useState(() => loadGoogleAccountHint('cms'))
+
+  const start = async (forceChooser: boolean) => {
+    setLoading(true)
+    onError(null)
+    try {
+      beforeRedirect?.()
+      await authService.loginWithGoogle(
+        account && !forceChooser
+          ? { loginHint: account.email }
+          : forceChooser ? { selectAccount: true } : undefined,
+      )
+    } catch (err) {
+      onError(getErrorMessage(err))
+      setLoading(false)
+    }
+  }
+
+  const chooserLink = (
+    <button
+      type="button"
+      onClick={() => void start(true)}
+      disabled={loading}
+      className="w-full font-body text-xs text-[var(--text-muted)] hover:underline disabled:opacity-60"
+    >
+      Use a different Google account
+    </button>
+  )
+
+  if (!account) {
+    return (
+      <div className="space-y-2">
+        <Button skin="cms"
+          variant="secondary"
+          className="w-full"
+          leftIcon={<Chrome className="w-4 h-4" />}
+          loading={loading}
+          onClick={() => void start(false)}
+        >
+          {label}
+        </Button>
+        {chooserLink}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={() => void start(false)}
+        disabled={loading}
+        className="w-full flex items-center gap-3 rounded-lg border border-[var(--lito-border)] bg-white px-3 py-2.5 text-left hover:bg-[var(--surface-2,#f6f7f8)] disabled:opacity-60"
+      >
+        {account.avatarUrl ? (
+          <img src={account.avatarUrl} alt="" referrerPolicy="no-referrer" className="w-9 h-9 rounded-full object-cover" />
+        ) : (
+          <span className="w-9 h-9 rounded-full bg-[var(--lito-teal)] text-white flex items-center justify-center font-semibold">
+            {account.name.charAt(0).toUpperCase()}
+          </span>
+        )}
+        <span className="flex-1 min-w-0">
+          <span className="block font-body text-sm font-semibold text-[var(--text-primary)] truncate">
+            {loading ? 'Redirecting…' : `Continue as ${account.name.split(/\s+/)[0]}`}
+          </span>
+          <span className="block font-body text-xs text-[var(--text-muted)] truncate">{account.email}</span>
+        </span>
+        <Chrome className="w-4 h-4 shrink-0" aria-hidden />
+      </button>
+      {chooserLink}
+    </div>
+  )
+}

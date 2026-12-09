@@ -8,7 +8,7 @@ import { authService } from '@/services/auth.service'
 type LoginUser = LoginResponse['user']
 
 // Keys used by our persisted Zustand stores — cleared on full logout
-const PERSISTED_STORE_KEYS = ['cms-auth', 'cms-org', 'cms-website'] as const
+const PERSISTED_STORE_KEYS = ['cms-auth', 'cms-org', 'cms-website', 'cms-workspace-owner'] as const
 
 /**
  * Hard session TTL: 3 days (matches the server's absolute session ceiling —

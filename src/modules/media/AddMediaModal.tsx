@@ -177,7 +177,7 @@ export function AddMediaModal({ open, onClose, uploading, onUploadFiles, onLinkU
             <p className="font-body text-[13px] text-[var(--text-muted)]">
               {uploading ? 'Uploading…' : (<>Drop files here or <span className="text-[var(--lito-gold)] underline">browse</span></>)}
             </p>
-            <p className="font-body text-[11px] text-[var(--text-faint)]">Images, PDFs, spreadsheets, videos up to 100 MB</p>
+            <p className="font-body text-[11px] text-[var(--text-faint)]">Images (incl. SVG) and videos up to 2 MB · PDFs & spreadsheets up to 100 MB</p>
             <input
               ref={fileInputRef}
               type="file"

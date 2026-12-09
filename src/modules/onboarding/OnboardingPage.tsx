@@ -4,9 +4,9 @@
  * Logic:
  *   - If user already has org + site (shouldShowOnboarding = false),
  *     this page NEVER renders — DashboardLayout redirects to /dashboard.
- *   - Step 1: Create Organization (if !user.org_id)
- *   - Step 2: Create Website   (if org exists but no site)
- *   - Step 3: Setup Checklist  (done → go to dashboard)
+ *   - Step 1: Choose a plan (Free starts immediately; paid → checkout / requested)
+ *   - Step 2: Create workspace — organization + first website in ONE request
+ *   - Step 3: Setup checklist (done → go to dashboard)
  *
  * Forms use react-hook-form + zod (schema validation). No Formik. No manual validation.
  */
@@ -14,7 +14,7 @@
 import { useState, useEffect } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { useForm, Controller } from 'react-hook-form'
+import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
@@ -23,9 +23,11 @@ import {
   ChevronRight, Palette, FileText,
 } from 'lucide-react'
 import { authService } from '@/services/auth.service'
+import { PlanStep } from './PlanStep'
+import { resolveAfterOnboarding } from './afterOnboarding'
 import { useAuthStore } from '@/stores/auth.store'
 import { orgService, useOrgStore, useWebsiteStore, Button, FormInput, BlockIcon, getErrorMessage, useToast } from '@litostudio/ui-cms'
-import type { Organization, Site } from '@litostudio/ui-cms'
+import type { Organization, Site, PlanOption } from '@litostudio/ui-cms'
 
 // ── Constants ────────────────────────────────────────────────────────────────
 // icon/preview = Lucide icon name (see blockIcons.tsx ICON_MAP) — were raw
@@ -60,116 +62,221 @@ const CHECKLIST_ITEMS = [
   { id: 'publish',    icon: <Rocket className="w-4 h-4" />,      label: 'Publish your website',     route: '/deployments' },
 ]
 
-// ── Zod schemas ───────────────────────────────────────────────────────────────
+// ── Zod schema ────────────────────────────────────────────────────────────────
 
 const orgSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters').max(80),
-  type: z.string().min(1, 'Select an organization type'),
+  name:     z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
+  type:     z.string().min(1, 'Select an organization type'),
+  domain:   z.string().trim().max(253).optional(),
+  template: z.string().min(1, 'Select a template'),
 })
 type OrgForm = z.infer<typeof orgSchema>
 
-const siteSchema = z.object({
-  name:     z.string().min(2, 'Site name must be at least 2 characters').max(60),
-  template: z.string().min(1, 'Select a template'),
-})
-type SiteForm = z.infer<typeof siteSchema>
-
 // ── Step indicator ────────────────────────────────────────────────────────────
 
-function StepIndicator({ step, total }: { step: number; total: number }) {
+function StepIndicator({ step, total, onSelect, canOpen }: { step: number; total: number; onSelect: (n: number) => void; canOpen: (n: number) => boolean }) {
   return (
     <div className="flex items-center gap-2 mb-8">
-      {Array.from({ length: total }).map((_, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <div className={[
-            'w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all',
-            i + 1 < step   ? 'bg-[var(--lito-teal)] text-white' : '',
-            i + 1 === step ? 'bg-[var(--lito-gold)] text-[var(--lito-dark)] ring-4 ring-[var(--lito-gold)]/20' : '',
-            i + 1 > step   ? 'bg-[var(--cms-surface-3)] text-[var(--text-muted)]' : '',
-          ].join(' ')}>
-            {i + 1 < step ? <CheckCircle2 className="w-4 h-4" /> : i + 1}
+      {Array.from({ length: total }).map((_, i) => {
+        const n = i + 1
+        const open = canOpen(n)
+        return (
+          <div key={i} className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={!open}
+              aria-label={`Go to step ${n}`}
+              aria-current={n === step ? 'step' : undefined}
+              onClick={() => onSelect(n)}
+              className={[
+                'w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold transition-all',
+                n < step   ? 'bg-[var(--lito-teal)] text-white' : '',
+                n === step ? 'bg-[var(--lito-gold)] text-[var(--lito-dark)] ring-4 ring-[var(--lito-gold)]/20' : '',
+                n > step   ? 'bg-[var(--cms-surface-3)] text-[var(--text-muted)]' : '',
+                open ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
+              ].join(' ')}
+            >
+              {n < step ? <CheckCircle2 className="w-4 h-4" /> : n}
+            </button>
+            {i < total - 1 && (
+              <div className={['w-12 h-0.5 transition-all', n < step ? 'bg-[var(--lito-teal)]' : 'bg-[var(--cms-surface-3)]'].join(' ')} />
+            )}
           </div>
-          {i < total - 1 && (
-            <div className={[
-              'w-12 h-0.5 transition-all',
-              i + 1 < step ? 'bg-[var(--lito-teal)]' : 'bg-[var(--cms-surface-3)]',
-            ].join(' ')} />
-          )}
-        </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
 
-// ── Step 1: Create Organization ───────────────────────────────────────────────
+// ── Step 1: Create workspace (organization + first website, one request) ─────
 
-function CreateOrgStep({ onComplete }: { onComplete: (org: Organization) => void }) {
-  const [selectedType, setSelectedType] = useState('')
+type TemplateSlug = 'lito' | 'fashion' | 'beauty' | 'blank'
+
+const WORKSPACE_FORM_ID = 'onboarding-workspace-form'
+
+function CreateWorkspaceStep({ plan, draft, onDraftChange, onValidChange, onBack, onComplete }: {
+  plan: PlanOption
+  draft: OrgForm | null
+  onDraftChange: (v: OrgForm) => void
+  onValidChange: (valid: boolean) => void
+  onBack: () => void
+  onComplete: (org: Organization, site: Site | null, template: TemplateSlug) => void
+}) {
   const qc = useQueryClient()
-  const { setOrg } = useOrgStore()
+  const { org: existingOrg, setOrg } = useOrgStore()
+  const { setActiveSite } = useWebsiteStore()
   const { user, setUser } = useAuthStore()
   const toast = useToast()
 
   const form = useForm<OrgForm>({
     resolver: zodResolver(orgSchema),
-    defaultValues: { name: '', type: '' },
+    // Priority: what the user already typed in this wizard → an organization that already exists
+    // (re-submitting UPDATES it, never duplicates) → blank.
+    defaultValues: draft ?? {
+      name: existingOrg?.name ?? '',
+      type: (existingOrg?.settings?.business_type as string | undefined) ?? '',
+      domain: '', template: 'lito',
+    },
     mode: 'onChange',
-    reValidateMode: 'onChange',
   })
-  const { handleSubmit, setValue, formState: { errors } } = form
+  const { handleSubmit, setValue, setError, watch, formState: { errors, isValid } } = form
 
-  // 2026-09-11 (senior-qa audit fix — punch list #22, 29-file onError sweep):
-  // no onError handler — onSubmit below calls mutateAsync with no
-  // try/catch either, so a failed org creation previously surfaced as an
-  // unhandled promise rejection with zero user-visible feedback, on the
-  // very first screen a new user sees.
+  // Keep the parent informed so tabs can be gated and values survive switching steps.
+  useEffect(() => { onValidChange(isValid) }, [isValid, onValidChange])
+  useEffect(() => {
+    const sub = watch((v) => onDraftChange(v as OrgForm))
+    return () => sub.unsubscribe()
+  }, [watch, onDraftChange])
+  const selectedType = watch('type')
+  const selectedTemplate = watch('template')
+  const name = watch('name')
+
+  // Optional domain: validate format + uniqueness as the user types (debounced).
+  const domain = watch('domain') ?? ''
+  const domainAllowed = (plan.limits.custom_domain ?? 1) >= 1
+  const [domainState, setDomainState] = useState<{ ok: boolean; message: string } | null>(null)
+  useEffect(() => {
+    const d = domain.trim()
+    if (!d || !domainAllowed) { setDomainState(null); return }
+    const t = setTimeout(() => {
+      orgService.checkDomain(d)
+        .then((r) => setDomainState(r.available
+          ? { ok: true, message: `${r.domain} is available` }
+          : { ok: false, message: 'That domain is already connected to another website' }))
+        .catch((err) => setDomainState({ ok: false, message: getErrorMessage(err) }))
+    }, 450)
+    return () => clearTimeout(t)
+  }, [domain, domainAllowed])
+
+  // Live preview of the workspace URL + uniqueness hint (debounced).
+  const [slugHint, setSlugHint] = useState<{ available: boolean; slug: string } | null>(null)
+  useEffect(() => {
+    const trimmed = name.trim()
+    if (trimmed.length < 2) { setSlugHint(null); return }
+    const t = setTimeout(() => {
+      orgService.checkSlug(trimmed).then(setSlugHint).catch(() => setSlugHint(null))
+    }, 350)
+    return () => clearTimeout(t)
+  }, [name])
+
   const createMutation = useMutation({
-    mutationFn: (payload: { name: string; slug: string }) =>
-      orgService.createOrg(payload),
-    onSuccess: (newOrg) => {
-      if (!newOrg) return
-      // ── Invalidate all org + site queries so stale cache is cleared ─────
+    mutationFn: (v: OrgForm) =>
+      orgService.createOrg({
+        name: v.name.trim(),
+        business_type: v.type,
+        plan: plan.key,
+        ...(domainAllowed && v.domain?.trim() ? { domain: v.domain.trim() } : {}),
+        template_slug: v.template as TemplateSlug,
+      }),
+    onSuccess: async (created) => {
+      if (!created?.id) {
+        toast.show({ message: 'Could not create organization', description: 'Unexpected server response. Please try again.', variant: 'error' })
+        return
+      }
+      const { site, ...newOrg } = created
       qc.invalidateQueries({ queryKey: ['org', 'current'] })
       qc.invalidateQueries({ queryKey: ['orgs'] })
       qc.invalidateQueries({ queryKey: ['sites'] })
-      setOrg(newOrg)
+      setOrg(newOrg as Organization)
+      if (site) setActiveSite(site)
       if (user) setUser({ ...user, org_id: newOrg.id, org_role: 'owner' })
-      onComplete(newOrg)
+      onComplete(newOrg as Organization, site ?? null, form.getValues('template') as TemplateSlug)
     },
     onError: (err) => {
-      toast.show({ message: 'Could not create organization', description: getErrorMessage(err), variant: 'error' })
+      const message = getErrorMessage(err)
+      // Uniqueness conflicts belong on the field, everything else in a toast.
+      if (/domain/i.test(message)) {
+        setError('domain', { message })
+      } else if (/already (taken|exists)/i.test(message)) {
+        setError('name', { message: 'That name is already in use. Try a different one.' })
+      } else {
+        toast.show({ message: 'Could not create organization', description: message, variant: 'error' })
+      }
     },
   })
 
-  const onSubmit = async (values: OrgForm) => {
-    const slug = values.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-    await createMutation.mutateAsync({ name: values.name, slug })
-  }
-
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+    <form id={WORKSPACE_FORM_ID} onSubmit={handleSubmit((v) => {
+      if (domainAllowed && v.domain?.trim() && domainState && !domainState.ok) {
+        setError('domain', { message: domainState.message })
+        return
+      }
+      createMutation.mutate(v)
+    })} className="space-y-6" noValidate>
       <div className="space-y-1">
-        <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
-          Create your organization
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
+            Set up your workspace
+          </h2>
+          <button type="button" onClick={onBack} className="font-body text-xs text-[var(--lito-teal)] underline">
+            {plan.name} plan · change
+          </button>
+        </div>
         <p className="font-body text-sm text-[var(--text-muted)]">
-          Your organization is your workspace. You can manage multiple websites from here.
+          We create your organization and first website together. You can change everything later.
         </p>
       </div>
 
-      <FormInput
-        name="name"
-        control={form.control}
-        label="Organization name"
-        placeholder="e.g. Lito Creative Studio"
-        required
-        autoFocus
-      />
+      <div className="space-y-1">
+        <FormInput
+          name="name"
+          control={form.control}
+          label="Organization name"
+          placeholder="e.g. Lito Creative Studio"
+          required
+          autoFocus
+        />
+        {existingOrg && (
+          <p className="text-xs font-body text-[var(--text-muted)]">
+            You already have a workspace — saving updates it instead of creating another one.
+          </p>
+        )}
+        {slugHint && !errors.name && !existingOrg && (
+          <p className="text-xs font-body text-[var(--text-muted)]">
+            Workspace URL: <span className="font-medium">{slugHint.slug}</span>
+            {!slugHint.available && ' (name already used — a unique suffix was added)'}
+          </p>
+        )}
+      </div>
 
-      {/* Org type grid (not a standard input — manual setValue) */}
+      <div className="space-y-1">
+        <FormInput
+          name="domain"
+          control={form.control}
+          label="Website domain (optional)"
+          placeholder="www.yourbrand.com"
+          disabled={!domainAllowed}
+          hint={domainAllowed
+            ? "Leave empty if you don't have one yet — you can connect a domain later. It is connected once your paid plan is active."
+            : `Custom domains aren't included in ${plan.name}. You'll get a free subdomain; upgrade anytime to connect your own.`}
+        />
+        {domainState && !errors.domain && (
+          <p className={['text-xs font-body', domainState.ok ? 'text-[var(--s-success)]' : 'text-[var(--s-danger)]'].join(' ')} role={domainState.ok ? undefined : 'alert'}>
+            {domainState.message}
+          </p>
+        )}
+      </div>
+
       <div className="space-y-2">
         <label className="cms-label">
           Organization type <span className="text-[var(--s-danger)] ml-0.5">*</span>
@@ -179,10 +286,7 @@ function CreateOrgStep({ onComplete }: { onComplete: (org: Organization) => void
             <button
               key={t.value}
               type="button"
-              onClick={() => {
-                setSelectedType(t.value)
-                setValue('type', t.value, { shouldValidate: true })
-              }}
+              onClick={() => setValue('type', t.value, { shouldValidate: true })}
               className={[
                 'p-3 rounded-xl border-2 text-center transition-all text-sm font-body',
                 selectedType === t.value
@@ -198,14 +302,35 @@ function CreateOrgStep({ onComplete }: { onComplete: (org: Organization) => void
         {errors.type && (
           <p className="text-xs text-[var(--s-danger)] font-body" role="alert">{errors.type.message}</p>
         )}
-        <Controller name="type" control={form.control} render={({ field }) => <input type="hidden" {...field} />} />
       </div>
 
-      {createMutation.error && (
-        <div className="px-3 py-2 rounded-lg bg-red-50 border border-red-200" role="alert">
-          <p className="text-xs text-red-600 font-body">{String(createMutation.error)}</p>
+      <div className="space-y-2">
+        <label className="cms-label">
+          Starting template <span className="text-[var(--s-danger)] ml-0.5">*</span>
+        </label>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {TEMPLATES.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              onClick={() => setValue('template', t.value, { shouldValidate: true })}
+              className={[
+                'p-3 rounded-xl border-2 text-left transition-all',
+                selectedTemplate === t.value
+                  ? 'border-[var(--lito-teal)] bg-[var(--lito-teal)]/10'
+                  : 'border-[var(--lito-border)] hover:border-[var(--lito-teal)]/40',
+              ].join(' ')}
+            >
+              <div className="mb-1 flex items-center justify-center text-[var(--text-secondary)]"><BlockIcon name={t.preview} size={22} /></div>
+              <div className="font-body text-sm font-semibold text-[var(--text-primary)]">{t.label}</div>
+              <div className="font-body text-[11px] text-[var(--text-muted)] mt-0.5 leading-tight">{t.description}</div>
+            </button>
+          ))}
         </div>
-      )}
+        {errors.template && (
+          <p className="text-xs text-[var(--s-danger)] font-body" role="alert">{errors.template.message}</p>
+        )}
+      </div>
 
       <Button skin="cms"
         type="submit"
@@ -214,145 +339,8 @@ function CreateOrgStep({ onComplete }: { onComplete: (org: Organization) => void
         loading={createMutation.isPending}
         disabled={createMutation.isPending}
       >
-        Create organization & continue
+        {existingOrg ? 'Save workspace & continue' : 'Create workspace & continue'}
       </Button>
-    </form>
-  )
-}
-
-// ── Step 2: Create Website ─────────────────────────────────────────────────────
-
-function CreateSiteStep({
-  org,
-  onComplete,
-  onSkip,
-}: {
-  org: Organization
-  onComplete: (site: Site) => void
-  onSkip:     () => void
-}) {
-  const [selectedTemplate, setSelectedTemplate] = useState('blank')
-  const { setActiveSite } = useWebsiteStore()
-  const qc = useQueryClient()
-  const toast = useToast()
-
-  const form = useForm<SiteForm>({
-    resolver: zodResolver(siteSchema),
-    defaultValues: { name: org.name + ' Website', template: 'blank' },
-    mode: 'onChange',
-    reValidateMode: 'onChange',
-  })
-  const { handleSubmit, setValue, formState: { errors } } = form
-
-  // 2026-09-11 (senior-qa audit fix — punch list #22, 29-file onError sweep):
-  // same gap as CreateOrgStep above — no onError, and onSubmit calls
-  // mutateAsync with no try/catch.
-  const createMutation = useMutation({
-    mutationFn: (payload: { name: string; slug: string; template_slug?: string }) =>
-      orgService.createSite(payload),
-    onSuccess: (newSite) => {
-      if (!newSite) return
-      // ── Invalidate site queries so stale cache is cleared ─────────────
-      qc.invalidateQueries({ queryKey: ['sites'] })
-      qc.invalidateQueries({ queryKey: ['sites', org.id] })
-      setActiveSite(newSite)
-      onComplete(newSite)
-    },
-    onError: (err) => {
-      toast.show({ message: 'Could not create website', description: getErrorMessage(err), variant: 'error' })
-    },
-  })
-
-  const onSubmit = async (values: SiteForm) => {
-    const slug = values.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-    // Pass selected template so the backend stores it in sites.settings.template_slug
-    await createMutation.mutateAsync({
-      name: values.name,
-      slug,
-      template_slug: selectedTemplate !== 'blank' ? selectedTemplate : undefined,
-    })
-  }
-
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
-      <div className="space-y-1">
-        <div className="flex items-center gap-2 mb-1">
-          <span className="px-2 py-0.5 rounded-full bg-[var(--lito-teal)]/10 text-[var(--lito-teal)] text-xs font-medium font-body">
-            {org.name}
-          </span>
-        </div>
-        <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
-          Create your first website
-        </h2>
-        <p className="font-body text-sm text-[var(--text-muted)]">
-          Choose a starting template. You can always change it later.
-        </p>
-      </div>
-
-      <FormInput
-        name="name"
-        control={form.control}
-        label="Website name"
-        placeholder="e.g. My Fashion Store"
-        required
-      />
-
-      {/* Template grid */}
-      <div className="space-y-2">
-        <label className="cms-label">
-          Template <span className="text-[var(--s-danger)] ml-0.5">*</span>
-        </label>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {TEMPLATES.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              onClick={() => {
-                setSelectedTemplate(t.value)
-                setValue('template', t.value, { shouldValidate: true })
-              }}
-              className={[
-                'p-4 rounded-xl border-2 text-left transition-all',
-                selectedTemplate === t.value
-                  ? 'border-[var(--lito-teal)] bg-[var(--lito-teal)]/10'
-                  : 'border-[var(--lito-border)] hover:border-[var(--lito-teal)]/40',
-              ].join(' ')}
-            >
-              <div className="mb-2 flex items-center justify-center text-[var(--text-secondary)]"><BlockIcon name={t.preview} size={24} /></div>
-              <div className="font-body text-sm font-semibold text-[var(--text-primary)]">{t.label}</div>
-              <div className="font-body text-xs text-[var(--text-muted)] mt-0.5 leading-tight">{t.description}</div>
-            </button>
-          ))}
-        </div>
-        {errors.template && (
-          <p className="text-xs text-[var(--s-danger)] font-body" role="alert">{errors.template.message}</p>
-        )}
-        <Controller name="template" control={form.control} render={({ field }) => <input type="hidden" {...field} />} />
-      </div>
-
-      {createMutation.error && (
-        <div className="px-3 py-2 rounded-lg bg-red-50 border border-red-200" role="alert">
-          <p className="text-xs text-red-600 font-body">{String(createMutation.error)}</p>
-        </div>
-      )}
-
-      <div className="flex gap-3">
-        <Button skin="cms" type="button" variant="ghost" className="flex-1" onClick={onSkip}>
-          Skip for now
-        </Button>
-        <Button skin="cms"
-          type="submit"
-          className="flex-1"
-          rightIcon={<ArrowRight className="w-4 h-4" />}
-          loading={createMutation.isPending}
-          disabled={createMutation.isPending}
-        >
-          Create website
-        </Button>
-      </div>
     </form>
   )
 }
@@ -471,76 +459,84 @@ function SetupChecklistStep({ onDone }: { onDone: () => void }) {
 
 export default function OnboardingPage() {
   const [step, setStep] = useState(1)
-  const [createdOrg, setCreatedOrg] = useState<Organization | null>(null)
-  const [createdSite, setCreatedSite] = useState<Site | null>(null)
+  const [plan, setPlan] = useState<PlanOption | null>(null)
+  const [draft, setDraft] = useState<OrgForm | null>(null)
+  const [workspaceValid, setWorkspaceValid] = useState(false)
+  const [workspaceDone, setWorkspaceDone] = useState(false)
   const navigate = useNavigate()
 
-  const handleOrgCreated = (org: Organization) => {
-    setCreatedOrg(org)
-    setStep(2)
+  /**
+   * Tab rules: going back is always allowed; going forward needs the CURRENT step complete.
+   *   1 → 2: a plan is chosen.   2 → 3: workspace saved, or (form valid → it is submitted by the click).
+   */
+  const canOpen = (n: number): boolean => {
+    if (n <= step) return true
+    if (n >= 2 && !plan) return false
+    if (n === 3 && step === 2) return workspaceDone || workspaceValid
+    if (n === 3 && step === 1) return workspaceDone
+    return true
+  }
+  const goTo = (n: number) => {
+    if (n === step || !canOpen(n)) return
+    // Forward from the workspace form without saving yet → submit it (shows field errors if any); it advances on success.
+    if (step === 2 && n === 3 && !workspaceDone) {
+      (document.getElementById(WORKSPACE_FORM_ID) as HTMLFormElement | null)?.requestSubmit()
+      return
+    }
+    setStep(n)
   }
 
-  const handleSiteCreated = (site: Site) => {
-    setCreatedSite(site)
-    // Navigate to AI content generation page if a real template was selected
-    const templateSlug = (site as Site & { settings?: { template_slug?: string } }).settings?.template_slug
-    if (templateSlug && templateSlug !== 'blank') {
-      navigate(`/onboarding/generate?siteId=${site.id}&template=${templateSlug}`)
+  const handleWorkspaceCreated = (_org: Organization, site: Site | null, template: TemplateSlug) => {
+    setWorkspaceDone(true)
+    // A real template → offer AI content generation; otherwise straight to the checklist.
+    if (site && template !== 'blank') {
+      navigate(`/onboarding/generate?siteId=${site.id}&template=${template}`)
     } else {
       setStep(3)
     }
   }
-
-  const handleSkipSite = () => setStep(3)
-  const handleDone     = () => navigate('/dashboard', { replace: true })
-
-  // createdSite retained in state for potential re-use (e.g. going back to step 3)
-  void createdSite
+  // Paid plan not active yet → payment is the LAST step; otherwise straight to the dashboard.
+  const handleDone = async () => navigate(await resolveAfterOnboarding(), { replace: true })
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--cms-main-bg)] px-4 py-12">
-      <div className="w-full max-w-xl">
-        {/* Brand */}
+    <div className="flex-1 min-h-0 h-full overflow-y-auto bg-[var(--cms-main-bg)] px-4 py-12 flex">
+      {/* m-auto centers when short, and lets the page scroll from the top when tall */}
+      <div className="w-full max-w-xl m-auto">
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-2">
             <Globe className="w-6 h-6 text-[var(--lito-gold)]" />
-            <span className="font-display text-xl font-bold text-[var(--text-primary)]">
-              Lito Studio
-            </span>
+            <span className="font-display text-xl font-bold text-[var(--text-primary)]">Lito Studio</span>
           </div>
-          <p className="font-body text-sm text-[var(--text-muted)]">
-            Let's get you set up in a few steps
-          </p>
+          <p className="font-body text-sm text-[var(--text-muted)]">Let's get you set up in a few steps</p>
         </div>
 
-        {/* Card */}
         <div className="cms-card p-8">
-          <StepIndicator step={step} total={3} />
-
-          {/* Step labels */}
-          <div className="flex gap-2 mb-6 text-xs font-body">
+          <StepIndicator step={step} total={3} onSelect={goTo} canOpen={canOpen} />
+          <div className="flex gap-2 mb-6 text-xs font-body" role="tablist" aria-label="Onboarding steps">
             {[
-              { n: 1, icon: <Building2 className="w-3 h-3" />, label: 'Organization' },
-              { n: 2, icon: <Globe className="w-3 h-3" />,     label: 'Website' },
+              { n: 1, icon: <Star className="w-3 h-3" />,      label: 'Plan' },
+              { n: 2, icon: <Building2 className="w-3 h-3" />, label: 'Workspace' },
               { n: 3, icon: <Layers className="w-3 h-3" />,    label: 'Setup' },
-            ].map(({ n, icon, label }) => (
-              <div key={n} className={[
-                'flex items-center gap-1 px-2 py-1 rounded-full transition-all',
-                step === n ? 'bg-[var(--lito-gold)]/10 text-[var(--lito-gold-deep)]' : 'text-[var(--text-muted)]',
-              ].join(' ')}>
-                {icon}<span>{label}</span>
-              </div>
-            ))}
+            ].map(({ n, icon, label }) => {
+              const open = canOpen(n)
+              return (
+                <button key={n} type="button" role="tab" aria-selected={step === n} aria-disabled={!open} disabled={!open}
+                  title={open ? undefined : 'Complete the current step first'}
+                  onClick={() => goTo(n)}
+                  className={[
+                    'flex items-center gap-1 px-2 py-1 rounded-full transition-all',
+                    step === n ? 'bg-[var(--lito-gold)]/10 text-[var(--lito-gold-deep)]' : 'text-[var(--text-muted)]',
+                    open && step !== n ? 'hover:bg-[var(--cms-surface-3)] cursor-pointer' : '',
+                    !open ? 'opacity-50 cursor-not-allowed' : '',
+                  ].join(' ')}>
+                  {icon}<span>{label}</span>
+                </button>
+              )
+            })}
           </div>
 
-          {step === 1 && <CreateOrgStep onComplete={handleOrgCreated} />}
-          {step === 2 && createdOrg && (
-            <CreateSiteStep
-              org={createdOrg}
-              onComplete={handleSiteCreated}
-              onSkip={handleSkipSite}
-            />
-          )}
+          {step === 1 && <PlanStep selected={plan} onSelect={setPlan} onContinue={() => setStep(2)} />}
+          {step === 2 && plan && <CreateWorkspaceStep plan={plan} draft={draft} onDraftChange={setDraft} onValidChange={setWorkspaceValid} onBack={() => setStep(1)} onComplete={handleWorkspaceCreated} />}
           {step === 3 && <SetupChecklistStep onDone={handleDone} />}
         </div>
       </div>

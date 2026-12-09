@@ -8,7 +8,7 @@ import {
   Briefcase, Quote, DollarSign, Tv2, MessageCircle,
   ShoppingBag, Mail, Inbox, Bot, Link2, Rocket, FileSpreadsheet,
   Building2, Languages, Truck, Scale, Percent, Award, Settings2, Upload,
-  RotateCcw, Newspaper, LayoutGrid, Lock, PanelTop, PanelBottom,
+  RotateCcw, Newspaper, LayoutGrid, Lock, PanelTop, PanelBottom, CreditCard, Plug,
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
@@ -47,6 +47,10 @@ const ICONS: Record<string, React.ElementType> = {
   RotateCcw, Newspaper, LayoutGrid,
   // 2026-09-25: Header / Footer editors (migrations/20260925101000_cms_menu_header_footer_editor.sql)
   PanelTop, PanelBottom,
+  // 2026-12-09: Settings › Billing (migrations/20261209190000_cms_menu_billing.sql)
+  CreditCard,
+  // 2026-12-09: Settings › Website connection (migrations/20261209200000_cms_menu_website_connection.sql)
+  Plug,
 }
 
 // Fail-open fallback — used only while the menu tree is loading/erroring, or

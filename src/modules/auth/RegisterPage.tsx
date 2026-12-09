@@ -3,9 +3,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { UserPlus, Chrome, CheckCircle } from 'lucide-react'
+import { UserPlus, CheckCircle } from 'lucide-react'
 import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
+import { GoogleAuthButton } from './GoogleAuthButton'
 
 const registerSchema = z.object({
   full_name: z.string().min(2, 'Full name must be at least 2 characters'),
@@ -25,7 +26,6 @@ type RegisterForm = z.infer<typeof registerSchema>
 export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
-  const [googleLoading, setGoogleLoading] = useState(false)
   const navigate = useNavigate()
 
   const {
@@ -46,17 +46,6 @@ export default function RegisterPage() {
       setTimeout(() => navigate('/login?registered=true', { replace: true }), 2500)
     } catch (err) {
       setError(getErrorMessage(err))
-    }
-  }
-
-  const handleGoogleLogin = async () => {
-    setGoogleLoading(true)
-    setError(null)
-    try {
-      await authService.loginWithGoogle()
-    } catch (err) {
-      setError(getErrorMessage(err))
-      setGoogleLoading(false)
     }
   }
 
@@ -90,15 +79,7 @@ export default function RegisterPage() {
         </p>
       </div>
 
-      <Button skin="cms"
-        variant="secondary"
-        className="w-full"
-        leftIcon={<Chrome className="w-4 h-4" />}
-        loading={googleLoading}
-        onClick={handleGoogleLogin}
-      >
-        Sign up with Google
-      </Button>
+      <GoogleAuthButton label="Sign up with Google" onError={setError} beforeRedirect={() => sessionStorage.removeItem('oauth_return_to')} />
 
       <div className="relative flex items-center gap-3">
         <div className="flex-1 h-px bg-[var(--lito-border)]" />

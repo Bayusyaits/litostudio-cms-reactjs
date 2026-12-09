@@ -48,7 +48,7 @@ import { useWebsiteStore } from '@litostudio/ui-cms'
 import { formatRelative }                    from '@/lib/utils'
 
 import { ContentEditorLayout }                   from '@/components/organisms/ContentEditorLayout'
-import { RichTextEditor, encodeBody, decodeBody, ImageUploader, FIELD_LIMITS, DashboardSkeleton, FormField, TextAreaField, Select, isPublishedStatus } from '@litostudio/ui-cms'
+import { draftMediaStore, RichTextEditor, encodeBody, decodeBody, ImageUploader, FIELD_LIMITS, DashboardSkeleton, FormField, TextAreaField, Select, isPublishedStatus } from '@litostudio/ui-cms'
 import { SeoCard }                                from '@/components/molecules/SeoCard'
 import { PublishCard }                            from '@/components/molecules/PublishCard'
 import { TagInput }                               from '@/components/molecules/TagInput'
@@ -66,6 +66,29 @@ import type {
   ProductType, ProductCategory, ProductExtra,
 } from '@/types/content.types'
 import { getTitle } from '@/types/content.types'
+
+
+// ── Deferred-upload helpers ──────────────────────────────────────────────────
+// ImageUploader keeps a picked file local (blob: URL). It is uploaded to the
+// CDN — and registered in the media table — only on an explicit Save/Publish.
+function hasBlobDeep(value: unknown): boolean {
+  if (typeof value === 'string') return value.startsWith('blob:')
+  if (Array.isArray(value)) return value.some(hasBlobDeep)
+  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.values(value as Record<string, unknown>).some(hasBlobDeep)
+  }
+  return false
+}
+
+async function resolveBlobDeep(value: unknown): Promise<unknown> {
+  if (!hasBlobDeep(value)) return value // same reference → callers can skip state updates
+  if (typeof value === 'string') return draftMediaStore.resolveUrl(value)
+  if (Array.isArray(value)) return Promise.all(value.map(resolveBlobDeep))
+  const entries = await Promise.all(
+    Object.entries(value as Record<string, unknown>).map(async ([k, v]) => [k, await resolveBlobDeep(v)] as const),
+  )
+  return Object.fromEntries(entries)
+}
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -1640,7 +1663,7 @@ export default function SimpleContentEditorPage() {
     if (isNew || !hasHydrated.current || isSaving) return
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current)
     autosaveTimer.current = setTimeout(() => {
-      void doSave()
+      void doSave(undefined, { auto: true })
     }, 2_000)
     return () => {
       if (autosaveTimer.current) clearTimeout(autosaveTimer.current)
@@ -1651,8 +1674,12 @@ export default function SimpleContentEditorPage() {
   // ── Save ─────────────────────────────────────────────────────────────
 
   const doSave = useCallback(
-    async (nextStatus?: ContentStatus) => {
+    async (nextStatus?: ContentStatus, opts?: { auto?: boolean }) => {
       if (!config || !module) return
+      // Local (blob:) files are uploaded to the CDN ONLY on an explicit save.
+      // Background autosave never uploads: while any file is still pending it
+      // does nothing, so nothing half-saved (or a cleared image) reaches the API.
+      if (opts?.auto && (hasBlobDeep(coverImage) || hasBlobDeep(extras))) return
       setSaveError(null)
       setIsSaving(true)
       const effectiveStatus = nextStatus ?? status
@@ -1674,6 +1701,12 @@ export default function SimpleContentEditorPage() {
       }
 
       try {
+        // Explicit save → upload pending local files now, swap in the CDN URLs.
+        const resolvedCover = await resolveBlobDeep(coverImage) as string | null
+        const resolvedExtras = await resolveBlobDeep(extras) as Record<string, unknown>
+        if (resolvedCover !== coverImage) setCoverImage(resolvedCover)
+        if (resolvedExtras !== extras) setExtras(resolvedExtras)
+
         if (isNew) {
           if (!activeSite?.id) throw new Error('No active site selected')
           if (!title.trim())   throw new Error('Title is required')
@@ -1698,7 +1731,7 @@ export default function SimpleContentEditorPage() {
 
           const createPayload = buildCreatePayload(
             module, slug.trim(), title.trim(), excerpt, body,
-            coverImage, tags, effectiveStatus, extras, activeSite.id, locale,
+            resolvedCover, tags, effectiveStatus, resolvedExtras, activeSite.id, locale,
           )
           const newEntity = await config.service.create(createPayload) as { id: string }
 
@@ -1726,7 +1759,7 @@ export default function SimpleContentEditorPage() {
             ),
             config.service.update(
               id,
-              buildUpdatePatch(module, title, coverImage, tags, effectiveStatus, extras),
+              buildUpdatePatch(module, title, resolvedCover, tags, effectiveStatus, resolvedExtras),
             ),
           ])
 

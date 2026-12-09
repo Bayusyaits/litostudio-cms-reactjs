@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Loader } from 'lucide-react'
 import { authService } from '@/services/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
+import { saveGoogleAccountHint } from '@litostudio/ui-cms'
 
 export default function OAuthCallbackPage() {
   const [params] = useSearchParams()
@@ -58,11 +59,15 @@ export default function OAuthCallbackPage() {
           result.expires_at,
           result.refresh_token ?? null,
         )
+        // Remember this Google account so the login button can offer
+        // "Continue as {name}" next time (display data only, no tokens).
+        saveGoogleAccountHint('cms', result.user)
         // Restore the page the user was trying to reach before Google OAuth.
         // Stored in sessionStorage by LoginPage before the external redirect.
         const returnTo = sessionStorage.getItem('oauth_return_to')
         sessionStorage.removeItem('oauth_return_to')
-        const dest = returnTo?.startsWith('/') ? returnTo : '/dashboard'
+        // '//host' is protocol-relative — only accept a single-slash local path
+        const dest = returnTo && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo : '/dashboard'
         navigate(dest, { replace: true })
       } catch (err) {
         console.error('OAuth exchange failed:', err)

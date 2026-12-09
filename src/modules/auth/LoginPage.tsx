@@ -3,9 +3,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { LogIn, Chrome } from 'lucide-react'
+import { LogIn } from 'lucide-react'
 import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
+import { GoogleAuthButton } from './GoogleAuthButton'
 import { useAuthStore } from '@/stores/auth.store'
 
 const loginSchema = z.object({
@@ -16,7 +17,6 @@ type LoginForm = z.infer<typeof loginSchema>
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
-  const [googleLoading, setGoogleLoading] = useState(false)
   const { setAuth } = useAuthStore()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -52,22 +52,11 @@ export default function LoginPage() {
     }
   }
 
-  const handleGoogleLogin = async () => {
-    setGoogleLoading(true)
-    setError(null)
-    try {
-      // Persist returnTo across the OAuth redirect (external round-trip to Google)
-      // OAuthCallbackPage reads this key and navigates there after exchange.
-      if (returnToParam?.startsWith('/')) {
-        sessionStorage.setItem('oauth_return_to', returnToParam)
-      } else {
-        sessionStorage.removeItem('oauth_return_to')
-      }
-      await authService.loginWithGoogle()
-    } catch (err) {
-      setError(getErrorMessage(err))
-      setGoogleLoading(false)
-    }
+  // Persist returnTo across the OAuth redirect (external round-trip to Google).
+  // OAuthCallbackPage reads this key and navigates there after exchange.
+  const persistReturnTo = () => {
+    if (returnToParam?.startsWith('/')) sessionStorage.setItem('oauth_return_to', returnToParam)
+    else sessionStorage.removeItem('oauth_return_to')
   }
 
   return (
@@ -97,16 +86,7 @@ export default function LoginPage() {
         </div>
       )}
 
-      {/* Google OAuth — primary */}
-      <Button skin="cms"
-        variant="secondary"
-        className="w-full"
-        leftIcon={<Chrome className="w-4 h-4" />}
-        loading={googleLoading}
-        onClick={handleGoogleLogin}
-      >
-        Continue with Google
-      </Button>
+      <GoogleAuthButton label="Continue with Google" onError={setError} beforeRedirect={persistReturnTo} />
 
       {/* Divider */}
       <div className="relative flex items-center gap-3">

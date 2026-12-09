@@ -232,7 +232,10 @@ export default function ProductWizardPage() {
   const hasVariants = (product?.variants ?? []).some((v) => v.status !== 'archived')
 
   // ── Save (create or patch core product fields) ───────────────────────
-  const doSave = useCallback(async (nextStatus?: ContentStatus) => {
+  // `auto` = background autosave: it must NEVER upload pending local files to the
+  // CDN — uploads only happen on an explicit Save draft / Publish.
+  const doSave = useCallback(async (nextStatus?: ContentStatus, opts?: { auto?: boolean }) => {
+    const auto = opts?.auto === true
     const effectiveStatus = nextStatus ?? status
     if (isPublishedStatus(effectiveStatus)) {
       const priceNum = price ? Number(price) : 0
@@ -281,8 +284,20 @@ export default function ProductWizardPage() {
     setIsSaving(true)
     setSaveError(null)
     try {
-      const resolvedCover = coverImage ? await draftMediaStore.resolveUrl(coverImage) : null
-      const resolvedImages = images.length > 0 ? await draftMediaStore.resolveUrls(images) : []
+      const isLocal = (u: string | null | undefined) => !!u && u.startsWith('blob:')
+      const hasLocalMedia = isLocal(coverImage) || images.some(isLocal) || isLocal(videoUrl)
+      // Autosave with pending local files: skip the upload and leave the media
+      // fields out of the payload (unchanged server-side) until the user submits.
+      const skipMedia = auto && hasLocalMedia
+      const resolvedCover = auto
+        ? coverImage
+        : (coverImage ? await draftMediaStore.resolveUrl(coverImage) : null)
+      const resolvedImages = auto
+        ? images
+        : (images.length > 0 ? await draftMediaStore.resolveUrls(images) : [])
+      const resolvedVideo = auto
+        ? videoUrl
+        : (videoUrl ? await draftMediaStore.resolveUrl(videoUrl) : null)
       // BUG FIX (2026-08-24, CMS/website image-mismatch audit): resolveUrl()
       // uploads the blob and REVOKES the blob: URL (URL.revokeObjectURL) —
       // but this local `coverImage`/`images` state was never updated to the
@@ -304,6 +319,7 @@ export default function ProductWizardPage() {
       // real https:// URL (not blob:) and pass it through unchanged.
       if (resolvedCover !== coverImage) setCoverImage(resolvedCover)
       if (JSON.stringify(resolvedImages) !== JSON.stringify(images)) setImages(resolvedImages)
+      if (resolvedVideo !== videoUrl) setVideoUrl(resolvedVideo)
       const existingExtra = product?.extra && typeof product.extra === 'object' ? product.extra : undefined
       const nextExtra: Record<string, unknown> = existingExtra ? { ...existingExtra } : {}
       nextExtra.pre_order = preOrder
@@ -336,13 +352,9 @@ export default function ProductWizardPage() {
         tags,
         category_id: categoryId,
         brand_id: brandId,
-        cover_image: resolvedCover,
-        images: resolvedImages,
-        // Not deferred like cover/gallery above — mediaService.upload()
-        // (called directly from ProductVideoField, not through
-        // draftMediaStore) already returns a real CDN URL at upload time,
-        // so there's nothing left to resolve here.
-        video_url: videoUrl,
+        ...(skipMedia
+          ? {}
+          : { cover_image: resolvedCover, images: resolvedImages, video_url: resolvedVideo }),
         price: price !== '' ? Number(price) : undefined,
         compare_at_price: compareAtPrice !== '' ? Number(compareAtPrice) : undefined,
         is_featured: isFeatured,
@@ -408,7 +420,7 @@ export default function ProductWizardPage() {
   useEffect(() => {
     if (!productId || !hasHydrated.current || isSaving) return
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current)
-    autosaveTimer.current = setTimeout(() => { void doSave() }, 2_000)
+    autosaveTimer.current = setTimeout(() => { void doSave(undefined, { auto: true }) }, 2_000)
     return () => { if (autosaveTimer.current) clearTimeout(autosaveTimer.current) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, slug, sku, description, tags, categoryId, brandId, coverImage, images, videoUrl, price, compareAtPrice, isFeatured, preOrder, daysToShip, isDigital, digitalFileUrl, weightGrams, lengthCm, widthCm, heightCm, biteshipCategory, sortOrder, minStock, inventoryQuantity, inventoryTrackStock, hasSizeGuide, sizeGuideColumns, sizeGuideRows])

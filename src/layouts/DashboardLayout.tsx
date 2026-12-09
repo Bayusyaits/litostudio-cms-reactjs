@@ -6,6 +6,7 @@ import { useOrgStore } from '@litostudio/ui-cms'
 import { useThemeStore } from '@/stores/theme.store'
 import { AppSidebar } from '@/components/organisms/AppSidebar'
 import { AppHeader } from '@/components/organisms/AppHeader'
+import { SubscriptionBanner } from '@/components/organisms/SubscriptionBanner'
 import { DashboardSkeleton } from '@litostudio/ui-cms'
 import { useWorkspaceHydration } from '@/hooks/useWorkspaceHydration'
 import { useTokenRefresh } from '@/hooks/useTokenRefresh'
@@ -166,6 +167,7 @@ export function DashboardLayout() {
       {/* Main column */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <AppHeader />
+        <SubscriptionBanner />
 
         {/* No-site banner — only when org is known but no active site has been selected */}
         {wsState === 'no-site' && location.pathname !== '/organizations' && location.pathname !== '/onboarding' && (

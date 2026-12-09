@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { useThemeStore } from '@/stores/theme.store'
 import { useAuthStore } from '@/stores/auth.store'
-import { useWebsiteStore, SearchDialog, type SearchDialogResult, NotificationsPanel, useUnreadCount } from '@litostudio/ui-cms'
+import { useWebsiteStore, SearchDialog, type SearchDialogResult, NotificationsPanel, useUnreadCount, siteDomainLabel } from '@litostudio/ui-cms'
 import { searchService } from '@/services/search.service'
 
 // ── Global search: type icon/label maps + result mapping ───────────────────
@@ -108,8 +108,10 @@ export function AppHeader() {
   const pageLabel = usePageLabel()
   const unreadCount = useUnreadCount()
 
+  const [avatarFailed,      setAvatarFailed]      = useState(false)
   const [searchOpen,        setSearchOpen]        = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  useEffect(() => setAvatarFailed(false), [user?.avatar_url])
 
   // ── ⌘K / Ctrl+K global shortcut ──────────────────────────────────────────
   const openSearch = useCallback(() => {
@@ -207,10 +209,10 @@ export function AppHeader() {
 
         {/* Breadcrumb */}
         <div className="flex-1 flex items-center gap-1.5 min-w-0">
-          {activeSite?.domain && (
+          {activeSite && (
             <>
               <span className="font-body text-xs text-[var(--text-muted)] truncate">
-                {activeSite.domain}
+                {siteDomainLabel(activeSite)}
               </span>
               <span className="text-xs text-[var(--lito-border)]">/</span>
             </>
@@ -286,9 +288,11 @@ export function AppHeader() {
           </div>
 
           {/* Avatar */}
-          {user?.avatar_url ? (
+          {user?.avatar_url && !avatarFailed ? (
             <img
               src={user.avatar_url}
+              data-no-fallback
+              onError={() => setAvatarFailed(true)}
               alt={user.full_name ?? 'User'}
               className="w-8 h-8 rounded-full object-cover border border-[var(--lito-border)] cursor-pointer"
             />

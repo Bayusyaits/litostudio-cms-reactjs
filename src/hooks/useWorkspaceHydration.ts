@@ -11,17 +11,20 @@
  * Returns isHydrating = true while any in-flight fetch is pending.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/auth.store'
 import { useOrgStore, useWebsiteStore, orgService } from '@litostudio/ui-cms'
+import type { OrgRole } from '@litostudio/ui-cms'
+
+const WORKSPACE_OWNER_KEY = 'cms-workspace-owner'
 
 export function useWorkspaceHydration(): { isHydrating: boolean } {
   const qc = useQueryClient()
 
-  const { user } = useAuthStore()
-  const { org, setOrg } = useOrgStore()
-  const { activeSite, setActiveSite } = useWebsiteStore()
+  const { user, setUser } = useAuthStore()
+  const { org, setOrg, clearOrg } = useOrgStore()
+  const { activeSite, setActiveSite, clearSites } = useWebsiteStore()
 
   // Bug fix (2026-07): lazily seed isHydrating from the CURRENT store values
   // instead of always starting `false`. Right after login/OAuth (or any
@@ -39,39 +42,112 @@ export function useWorkspaceHydration(): { isHydrating: boolean } {
   // whenever hydration is actually about to happen, closing the race.
   const [isHydrating, setIsHydrating] = useState(() => !!(user?.org_id && !org))
 
+  // ── Stale-workspace guard ──────────────────────────────────────────────────
+  // org/site are persisted in localStorage, so a different account signing in on
+  // the same browser used to inherit the previous account's workspace (seed
+  // "Lito Studio / mock.litostudio.id" showing for brand-new users). Remember
+  // which user the persisted workspace belongs to and wipe it on any mismatch.
+  // (user.org_id is NOT compared with org.id: the workspace switcher changes org
+  // without touching user.org_id.)
   useEffect(() => {
+    if (!user) return
+    const owner = localStorage.getItem(WORKSPACE_OWNER_KEY)
+    const foreign = owner !== user.id && (!!org || !!activeSite)
+    const orphan  = !user.org_id && (!!org || !!activeSite)          // account has no organization at all
+    const mismatchedSite = !!org && !!activeSite && activeSite.organization_id !== org.id
+    if (foreign || orphan) {
+      clearOrg()
+      clearSites()
+      // Cancel in-flight requests first so a pending fetch can never hang after the cache is dropped.
+      void qc.cancelQueries().then(() => qc.clear())
+    } else if (mismatchedSite) {
+      setActiveSite(null)
+    }
+    if (owner !== user.id) localStorage.setItem(WORKSPACE_OWNER_KEY, user.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.org_id, org?.id, activeSite?.id])
+
+  // ── Adopt own organization ─────────────────────────────────────────────────
+  // The persisted login can predate the organization (created via onboarding, or
+  // the login resolved a different/deleted org), so user.org_id is empty and the
+  // dashboard says "No organization yet" although the switcher lists the user's
+  // org. Ask the server which orgs this user belongs to (membership-scoped) and
+  // adopt the first one: sets org_id/org_role on the user and the org in the store.
+  useEffect(() => {
+    if (!user?.id || (user.org_id && org)) return
     let cancelled = false
+    qc.fetchQuery({ queryKey: ['orgs', 'mine', user.id], queryFn: orgService.getOrgs, staleTime: 60_000 })
+      .then((res) => {
+        if (cancelled) return
+        const mine = res?.data ?? []
+        const found = mine.find((o) => o.id === user.org_id) ?? mine[0]
+        if (!found) return
+        const target = found as typeof found & { org_role?: OrgRole }
+        if (user.org_id !== target.id || user.org_role !== target.org_role) {
+          setUser({ ...user, org_id: target.id, org_role: target.org_role ?? user.org_role })
+        }
+        if (!org || org.id !== target.id) setOrg(target)
+      })
+      .catch(() => { /* offline/403 — keep current state */ })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.org_id, org?.id])
+
+  // ── Membership reconcile ───────────────────────────────────────────────────
+  // The workspace must always be one of THIS user's memberships
+  // (organization_members.user_id = user.id). If the persisted org is not in the
+  // server's list for the signed-in user, drop it and fall back to their first org.
+  useEffect(() => {
+    if (!user?.id || !user.org_id || !org) return
+    let cancelled = false
+    qc.fetchQuery({ queryKey: ['orgs', 'mine', user.id], queryFn: orgService.getOrgs, staleTime: 60_000 })
+      .then((res) => {
+        if (cancelled) return
+        const mine = res?.data ?? []
+        if (mine.some((o) => o.id === org.id)) return
+        clearSites()
+        if (mine[0]) setOrg(mine[0])
+        else clearOrg()
+      })
+      .catch(() => { /* offline/403 — keep current state; guards above still apply */ })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, user?.org_id, org?.id])
+
+  // ── Hydrate org → site ─────────────────────────────────────────────────────
+  // Only the LATEST run may touch state, and every run ends by clearing
+  // `isHydrating` (including the no-op case). The old `cancelled` flag skipped the
+  // reset whenever deps changed mid-flight (e.g. the guards above swapping the
+  // org), which left isHydrating=true forever → DashboardLayout's full-page
+  // skeleton never went away. A watchdog guarantees it can't stay stuck.
+  const runRef = useRef(0)
+
+  useEffect(() => {
+    const run = ++runRef.current
+    const isCurrent = () => runRef.current === run
 
     async function hydrate() {
-      // Nothing to do if user not loaded
-      if (!user) return
+      if (!user) { if (isCurrent()) setIsHydrating(false); return }
 
-      // ── Step 1: Hydrate org store ─────────────────────────────────────────
-      // user.org_id is set (they have an org in the DB) but Zustand store is
-      // empty — fetch and persist.
+      // Step 1: user has an org_id but the org store is empty → fetch it.
       if (user.org_id && !org) {
         setIsHydrating(true)
         try {
           const fetched = await qc.fetchQuery({
-            queryKey: ['org', 'current'],
+            queryKey: ['org', 'current', user.id],
             queryFn: orgService.getOrg,
             staleTime: 5 * 60 * 1000,
           })
-          if (!cancelled && fetched) {
-            setOrg(fetched)
-          }
+          if (isCurrent() && fetched) setOrg(fetched)
         } catch {
-          // getOrg failed (e.g. 404 — org was deleted). Leave org null so
-          // DashboardLayout will redirect to onboarding.
+          // getOrg failed (e.g. org deleted): leave org null → DashboardLayout routes to onboarding.
         } finally {
-          if (!cancelled) setIsHydrating(false)
+          if (isCurrent()) setIsHydrating(false)
         }
-        return // site hydration will run on the next render when org is set
+        return
       }
 
-      // ── Step 2: Hydrate activeSite store ──────────────────────────────────
-      // Org is known but no active site selected — fetch sites and auto-pick
-      // the first active/published one.
+      // Step 2: org known but no active site → pick this org's first active site.
       if (org && !activeSite) {
         setIsHydrating(true)
         try {
@@ -80,27 +156,26 @@ export function useWorkspaceHydration(): { isHydrating: boolean } {
             queryFn: () => orgService.getSitesByOrg(org.id),
             staleTime: 2 * 60 * 1000,
           })
-          if (!cancelled) {
+          if (isCurrent()) {
             const sites = response?.data ?? []
-            if (sites.length > 0) {
-              // Prefer active/published; fall back to first in list
-              const preferred =
-                sites.find(s => s.status === 'active' || s.status === 'published') ??
-                sites[0]
-              setActiveSite(preferred)
-            }
+            const preferred = sites.find(s => s.status === 'active' || s.status === 'published') ?? sites[0]
+            if (preferred) setActiveSite(preferred)
           }
         } catch {
-          // Fetch failed — activeSite stays null; DashboardLayout will show
-          // the no-site banner.
+          // activeSite stays null → "no-site" state with the banner (never a blank skeleton).
         } finally {
-          if (!cancelled) setIsHydrating(false)
+          if (isCurrent()) setIsHydrating(false)
         }
+        return
       }
+
+      // Nothing to hydrate.
+      if (isCurrent()) setIsHydrating(false)
     }
 
-    hydrate()
-    return () => { cancelled = true }
+    void hydrate()
+    const watchdog = setTimeout(() => { if (isCurrent()) setIsHydrating(false) }, 10_000)
+    return () => clearTimeout(watchdog)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, user?.org_id, org?.id, activeSite?.id])
 

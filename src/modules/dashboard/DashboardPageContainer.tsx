@@ -13,28 +13,28 @@ export default function DashboardPageContainer() {
   const wsState = getWorkspaceState(user, org, activeSite, false)
 
   const { data: stats, isLoading: statsLoading } = useQuery({
-    queryKey: ['dashboard', 'stats', activeSite?.id],
+    queryKey: ['dashboard', 'stats', org?.id, activeSite?.id],
     queryFn: () => orgService.getDashboardStats(activeSite!.id),
     enabled: wsState === 'ready',
     staleTime: 2 * 60 * 1000,
   })
 
   const { data: recent, isLoading: recentLoading } = useQuery({
-    queryKey: ['dashboard', 'recent', activeSite?.id],
+    queryKey: ['dashboard', 'recent', org?.id, activeSite?.id],
     queryFn: () => orgService.getDashboardRecent(activeSite!.id),
     enabled: wsState === 'ready',
     staleTime: 2 * 60 * 1000,
   })
 
   const { data: readiness } = useQuery({
-    queryKey: ['dashboard', 'commerce-readiness'],
+    queryKey: ['dashboard', 'commerce-readiness', org?.id, activeSite?.id],
     queryFn: () => orgService.getCommerceReadiness(),
     enabled: wsState === 'ready',
     staleTime: 2 * 60 * 1000,
   })
 
   const { data: lowStock } = useQuery({
-    queryKey: ['dashboard', 'low-stock'],
+    queryKey: ['dashboard', 'low-stock', org?.id, activeSite?.id],
     queryFn: () => orgService.getLowStockProducts(),
     enabled: wsState === 'ready',
     staleTime: 2 * 60 * 1000,

@@ -4,7 +4,7 @@
 
 import { useState, useId, useRef } from 'react'
 import { useNavigate }       from 'react-router-dom'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTemplateManifest, Select } from '@litostudio/ui-cms'
 import { useWebsiteStore } from '@litostudio/ui-cms'
 import { pagesService }      from '@litostudio/ui-cms'
@@ -21,6 +21,7 @@ function slugify(s: string): string {
 
 export default function PagesNewPageContainer() {
   const navigate           = useNavigate()
+  const qc                 = useQueryClient()
   const { activeSite }     = useWebsiteStore()
   const { manifest, templateSlug } = useTemplateManifest()
   const { trackPageCreated } = useTracking()
@@ -47,7 +48,9 @@ export default function PagesNewPageContainer() {
     queryKey: ['pages-all', activeSite?.id ?? ''],
     queryFn:  () => pagesService.getAllForSite(activeSite!.id),
     enabled:  !!activeSite?.id,
-    staleTime: 5 * 60 * 1000,
+    // Always refetch on mount: this list decides which preset cards are disabled, so a stale copy
+    // lets the user pick a slug that already exists.
+    staleTime: 0,
   })
   const allPages = allPagesQuery.data ?? []
   // Bug fix (2026-07-15): preset cards used to stay fully clickable even when
@@ -75,6 +78,8 @@ export default function PagesNewPageContainer() {
       })
     },
     onSuccess: async (page) => {
+      void qc.invalidateQueries({ queryKey: ['pages-all'] })
+      void qc.invalidateQueries({ queryKey: ['pages'] })
       if (activeSite) {
         trackPageCreated({
           site_id:  activeSite.id,

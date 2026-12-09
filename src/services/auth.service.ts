@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
-import { http } from '@litostudio/ui-cms'
+import { http, startGoogleLogin } from '@litostudio/ui-cms'
+import type { GoogleLoginOptions, GoogleStartResponse } from '@litostudio/ui-cms'
 import { withIdempotencyKey } from '@litostudio/ui-cms'
 import type { LoginResponse, SessionResponse } from '@litostudio/ui-cms'
 import type { ApiResponse } from '@/types/api.types'
@@ -75,18 +76,12 @@ export const authService = {
    * 2. Persist the verifier in sessionStorage (callback page retrieves it).
    * 3. Redirect the browser to Google's OAuth URL.
    */
-  async loginWithGoogle(): Promise<void> {
-    const callbackUrl = `${window.location.origin}/auth/callback`
-    const res = await http.get<{
-      success: boolean
-      data: { url: string; code_verifier: string | null }
-    }>(`${BASE}/google`, { params: { redirect_to: callbackUrl } })
-
-    if (res.data.code_verifier) {
-      sessionStorage.setItem('oauth_code_verifier', res.data.code_verifier)
-    }
-
-    window.location.href = res.data.url
+  async loginWithGoogle(opts?: GoogleLoginOptions): Promise<void> {
+    await startGoogleLogin(
+      (path, body) => http.post<GoogleStartResponse>(`${BASE}${path}`, body),
+      { verifierStorageKey: 'oauth_code_verifier' },
+      opts,
+    )
   },
 
   /**

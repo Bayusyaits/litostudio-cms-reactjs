@@ -54,6 +54,7 @@ const JobEditorPage         = lazy(() => import('@/modules/careers/JobEditorPage
 const LegalPage        = lazy(() => import('@/modules/legal/LegalPageContainer'))
 const OnboardingPage          = lazy(() => import('@/modules/onboarding/OnboardingPage'))
 const GenerateContentPage     = lazy(() => import('@/modules/onboarding/GenerateContentPage'))
+const PaymentPage             = lazy(() => import('@/modules/onboarding/PaymentPage'))
 // Both resolve from the same @litostudio/ui-cms barrel dynamic import, so
 // they share one lazy-loaded chunk (the package has no per-component
 // subpath exports — see packages/ui-cms/package.json's "exports" field).
@@ -74,6 +75,8 @@ const CommentsPage       = lazy(() => import('@/modules/comments/CommentsPageCon
 const CampaignsPage      = lazy(() => import('@/modules/campaigns/CampaignsPageContainer'))
 const SeoPage            = lazy(() => import('@/modules/seo/SeoPageContainer'))
 const LabelsPage         = lazy(() => import('@/modules/settings/labels/LabelsPageContainer'))
+const BillingHistoryPage = lazy(() => import('@/modules/settings/billing/BillingHistoryPage'))
+const WebsiteConnectionPage = lazy(() => import('@/modules/settings/connection/WebsiteConnectionPage'))
 const LanguagesPage      = lazy(() => import('@/modules/settings/languages/LanguagesPageContainer'))
 
 // Commerce + engagement pages
@@ -179,6 +182,8 @@ export const router = createBrowserRouter([
       { path: 'team',              element: <S><TeamPage /></S> },
       { path: 'settings',               element: <S><SettingsPage /></S> },
       { path: 'settings/localization',  element: <S><LabelsPage /></S> },
+      { path: 'settings/billing',       element: <S><BillingHistoryPage /></S> },
+      { path: 'settings/website-connection', element: <S><WebsiteConnectionPage /></S> },
       { path: 'settings/languages',     element: <S><LanguagesPage /></S> },
       { path: 'categories',        element: <S><CategoriesPage /></S> },
       { path: 'tags',              element: <S><TagsPage /></S> },
@@ -220,6 +225,7 @@ export const router = createBrowserRouter([
       { path: 'legal',             element: <S><LegalPage /></S> },
       { path: 'onboarding',          element: <S><OnboardingPage /></S> },
       { path: 'onboarding/generate', element: <S><GenerateContentPage /></S> },
+      { path: 'onboarding/payment',  element: <S><PaymentPage /></S> },
       { path: 'organizations',     element: <S><OrganizationsPage /></S> },
       { path: 'addons',            element: <S><AddonsPage /></S> },
 

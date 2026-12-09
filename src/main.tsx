@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { configureHttp, ScannerProvider } from '@litostudio/ui-cms'
+import { configureHttp, ScannerProvider, installImageFallback } from '@litostudio/ui-cms'
 import { App } from './app/App'
 import { handleUnauthorized, handleForbidden } from '@/lib/http/auth'
 import { useAuthStore } from '@/stores/auth.store'
@@ -16,6 +16,8 @@ import './styles/globals.css'
 // /senior-security Stage 1: getToken now reads the in-memory Zustand access
 // token directly instead of a JS-readable cookie — see auth.store.ts's
 // `refreshToken` field doc comment for why the cookie was removed.
+installImageFallback()
+
 configureHttp({
   baseUrl: import.meta.env.VITE_API_URL ?? '',
   getToken: () => useAuthStore.getState().token,
