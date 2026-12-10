@@ -5,12 +5,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Loader } from 'lucide-react'
 import { authService } from '@/services/auth.service'
 import { useAuthStore } from '@/stores/auth.store'
-import { saveGoogleAccountHint } from '@litostudio/ui-cms'
+import { saveGoogleAccountHint, GOOGLE_LINK_FLAG, useToast } from '@litostudio/ui-cms'
 
 export default function OAuthCallbackPage() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { setAuth } = useAuthStore()
+  const toast = useToast()
   const didRun = useRef(false)
 
   useEffect(() => {
@@ -22,6 +23,14 @@ export default function OAuthCallbackPage() {
       const code = params.get('code')
       const error = params.get('error')
       const errorDescription = params.get('error_description')
+
+      // Returning from "Connect Google" on the profile page: the account is already signed in.
+      if (sessionStorage.getItem(GOOGLE_LINK_FLAG)) {
+        sessionStorage.removeItem(GOOGLE_LINK_FLAG)
+        if (error) toast.show({ message: 'Google was not connected', description: errorDescription ?? error, variant: 'error' })
+        navigate('/account', { replace: true })
+        return
+      }
 
       if (error) {
         console.error('OAuth error:', error, errorDescription)

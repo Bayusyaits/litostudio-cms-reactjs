@@ -1,4 +1,6 @@
+import { OwnListsNotice } from '@/components/molecules/OwnListsNotice'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useCanManage } from '@/hooks/useCanManage'
 import { categoryService, type CategoryCreateRequest } from '@/services/taxonomy.service'
 import { useWebsiteStore } from '@litostudio/ui-cms'
 import { getErrorMessage, useToast } from '@litostudio/ui-cms'
@@ -12,6 +14,7 @@ import { CategoriesPageView } from './CategoriesPageView'
 export default function CategoriesPageContainer() {
   const { activeSite } = useWebsiteStore()
   const qc = useQueryClient()
+  const canManage = useCanManage()
   const toast = useToast()
 
   const { data, isLoading } = useQuery({
@@ -41,17 +44,21 @@ export default function CategoriesPageContainer() {
   })
 
   return (
-    <CategoriesPageView
-      categories={data?.data ?? []}
-      total={data?.meta?.total ?? 0}
-      isLoading={isLoading}
-      onCreate={(payload) => {
-        if (!activeSite) return
-        createMutation.mutate({ ...payload, site_id: activeSite.id })
-      }}
-      creating={createMutation.isPending}
-      createError={createMutation.isError ? getErrorMessage(createMutation.error) : null}
-      onDelete={(id) => deleteMutation.mutate(id)}
-    />
+    <>
+      <OwnListsNotice />
+      <CategoriesPageView
+        canManage={canManage}
+        categories={data?.data ?? []}
+        total={data?.meta?.total ?? 0}
+        isLoading={isLoading}
+        onCreate={(payload) => {
+          if (!activeSite) return
+          createMutation.mutate({ ...payload, site_id: activeSite.id })
+        }}
+        creating={createMutation.isPending}
+        createError={createMutation.isError ? getErrorMessage(createMutation.error) : null}
+        onDelete={(id) => deleteMutation.mutate(id)}
+      />
+    </>
   )
 }

@@ -220,6 +220,8 @@ export function WelcomeBackDashboard() {
                         >
                           {activeSite.domain} <ExternalLink size={10} />
                         </a>
+                      ) : activeSite.display_domain ? (
+                        <span className="text-xs">{activeSite.display_domain} <span className="text-[var(--text-muted)]">(not connected yet)</span></span>
                       ) : (
                         <span className="text-[var(--text-muted)] text-xs">{PLACEHOLDER_DOMAIN} (not set)</span>
                       )

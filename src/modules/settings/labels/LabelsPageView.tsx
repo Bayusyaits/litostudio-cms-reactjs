@@ -220,6 +220,8 @@ interface Props {
   bulkError: string | null
   // Export
   onExport: () => void
+  /** False when the plan has no own labels: view and export only. */
+  canEdit: boolean
   mutateError: string | null
 }
 
@@ -243,7 +245,7 @@ function buildLabelColumns({
       render: (label) => (
         <div className="flex items-center gap-1.5">
           {label.is_system && (
-            <span title="System label — cannot be deleted">
+            <span title="General label — read-only">
               <Lock className="w-3 h-3 text-[var(--text-muted)] shrink-0" />
             </span>
           )}
@@ -302,7 +304,7 @@ function buildLabelColumns({
       width: 72,
       render: (label) => (
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          {editingId !== label.id && (
+          {editingId !== label.id && !label.is_system && (
             <button
               onClick={() => onStartEdit(label.id, label.value)}
               className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--border)] transition-colors"
@@ -335,7 +337,7 @@ export function LabelsPageView({
   onDelete,
   showBulkModal, onOpenBulk, onCloseBulk, bulkJson, onBulkJsonChange, onBulkImport,
   bulkImporting, bulkError,
-  onExport, mutateError,
+  onExport, mutateError, canEdit,
 }: Props) {
   // Sourced from GET /api/v1/public/languages via LabelsPageContainer — no
   // longer hardcoded (superadmin-language-management-plan-2026-07-15.md,
@@ -366,7 +368,7 @@ export function LabelsPageView({
             Labels
           </h1>
           <p className="font-body text-sm text-[var(--text-muted)] mt-0.5">
-            {labels.length} label{labels.length !== 1 ? 's' : ''} — editable UI text for your website
+            {labels.length} label{labels.length !== 1 ? 's' : ''} — UI text for your website. General labels (<Lock className="inline w-3 h-3" />) are set by the platform and read-only; add custom labels to extend them.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -374,13 +376,17 @@ export function LabelsPageView({
             <Button skin="cms" variant="secondary" size="sm" onClick={onExport}>
               <Download className="w-3.5 h-3.5 mr-1.5" />Export
             </Button>
-            <Button skin="cms" variant="secondary" size="sm" onClick={onOpenBulk}>
-              <Upload className="w-3.5 h-3.5 mr-1.5" />Bulk Import
-            </Button>
+            {canEdit && (
+              <Button skin="cms" variant="secondary" size="sm" onClick={onOpenBulk}>
+                <Upload className="w-3.5 h-3.5 mr-1.5" />Bulk Import
+              </Button>
+            )}
           </div>
-          <Button data-tour="cms-labels-new" skin="cms" size="sm" onClick={onOpenCreate}>
-            <Plus className="w-3.5 h-3.5 mr-1.5" />New Label
-          </Button>
+          {canEdit && (
+            <Button data-tour="cms-labels-new" skin="cms" size="sm" onClick={onOpenCreate}>
+              <Plus className="w-3.5 h-3.5 mr-1.5" />New Label
+            </Button>
+          )}
           <TourLauncher skin="cms" config={labelsTour} />
         </div>
       </div>

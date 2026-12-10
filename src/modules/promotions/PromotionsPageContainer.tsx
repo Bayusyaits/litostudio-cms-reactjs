@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { promotionsService } from '@/services/content.service'
+import { useEngagement } from '@/lib/useEngagement'
 import { useWebsiteStore, useToast, getErrorMessage, useBarcodeScanner, ScanButton, useListQueryState } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { StepUpConfirmDialog } from '@/components/StepUpConfirmDialog'
@@ -92,10 +93,13 @@ export default function PromotionsPageContainer() {
     if (!changedFilter && patch.page !== undefined) queryState.setPage(patch.page)
   }
 
+  const engagement = useEngagement('promotions', data?.data.map((row) => row.id) ?? [])
+
   return (
     <>
       <PromotionsPageView
         promotions={data?.data ?? []}
+        engagement={engagement}
         meta={data?.meta}
         isLoading={isLoading}
         filter={filter}

@@ -6,6 +6,8 @@ import { useOrgStore } from '@litostudio/ui-cms'
 import { useThemeStore } from '@/stores/theme.store'
 import { AppSidebar } from '@/components/organisms/AppSidebar'
 import { AppHeader } from '@/components/organisms/AppHeader'
+import { LockedFeatureGate } from '@/components/organisms/LockedFeatureGate'
+import { SupportSessionBanner } from '@/components/organisms/SupportSessionBanner'
 import { SubscriptionBanner } from '@/components/organisms/SubscriptionBanner'
 import { DashboardSkeleton } from '@litostudio/ui-cms'
 import { useWorkspaceHydration } from '@/hooks/useWorkspaceHydration'
@@ -167,6 +169,7 @@ export function DashboardLayout() {
       {/* Main column */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
         <AppHeader />
+        <SupportSessionBanner />
         <SubscriptionBanner />
 
         {/* No-site banner — only when org is known but no active site has been selected */}
@@ -179,8 +182,11 @@ export function DashboardLayout() {
         )}
 
         {/* Page */}
-        <main id="main-content" className="flex-1 overflow-hidden flex flex-col">
-          <Outlet />
+        {/* Scrolls any page taller than the screen. Pages with their own scroll area (flex-1 min-h-0) still fill it. */}
+        <main id="main-content" className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+          <LockedFeatureGate>
+            <Outlet />
+          </LockedFeatureGate>
         </main>
       </div>
     </div>

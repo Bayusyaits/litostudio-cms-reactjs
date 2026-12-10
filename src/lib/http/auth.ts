@@ -113,3 +113,14 @@ export function handleForbidden(status: number): void {
   if (typeof window === 'undefined') return
   window.location.href = '/unauthorized'
 }
+
+/**
+ * The API needs a second factor for this session: send the user to the 2FA screen (enter the code, or set it up when the
+ * organization requires it), then back to where they were. Never redirects from the 2FA screen or the auth pages.
+ */
+export function handleTwoFactorRequired(kind: 'MFA_REQUIRED' | 'MFA_ENROLL_REQUIRED'): void {
+  if (typeof window === 'undefined' || isAuthPage()) return
+  if (window.location.pathname.startsWith('/two-factor')) return
+  const returnTo = encodeURIComponent(window.location.pathname + window.location.search)
+  window.location.assign(`/two-factor?mode=${kind === 'MFA_REQUIRED' ? 'verify' : 'setup'}&returnTo=${returnTo}`)
+}

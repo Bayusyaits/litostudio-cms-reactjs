@@ -6,7 +6,7 @@ import type { Order, UpdateOrderStatusRequest, NewsletterSubscriber, UpdateNewsl
 
 // ── Generic content service factory ─────────────────────────────────────
 
-type ExtraListParams = { site_id?: string; category_id?: string; is_featured?: boolean; type?: string }
+type ExtraListParams = { site_id?: string; category_id?: string; is_featured?: boolean; type?: string; feedback_type?: 'review' | 'testimonial' }
 
 function buildParams(params: ListParams & ExtraListParams): Record<string, string> {
   const q: Record<string, string> = {}
@@ -27,6 +27,7 @@ function buildParams(params: ListParams & ExtraListParams): Record<string, strin
   // silently applied it only to the already-fetched page instead. Adding it
   // here is a harmless no-op for every other resource's route.
   if (params.type)    q.type    = params.type
+  if (params.feedback_type) q.feedback_type = params.feedback_type
   return q
 }
 
@@ -212,9 +213,9 @@ export const reviewsService       = createContentService<Review,         Record<
 export const testimonialsService  = createContentService<Testimonial,    TestimonialCreateRequest,  TestimonialUpdateRequest>(  '/api/v1/cms/content/feedbacks')
 export const feedbacksService     = createContentService<Feedback,       FeedbackCreateRequest,     FeedbackUpdateRequest>(     '/api/v1/cms/content/feedbacks')
 
-// Services & Pricing → products table (product_type='service'/'package')
+// Services → products table (product_type='service'); Pricing → pricing_packages
 export const servicesService      = createContentService<Service,        ServiceCreateRequest,      ServiceUpdateRequest>(      '/api/v1/cms/content/products')
-export const pricingService       = createContentService<PricingPackage, PricingCreateRequest,      PricingUpdateRequest>(      '/api/v1/cms/content/products')
+export const pricingService       = createContentService<PricingPackage, PricingCreateRequest,      PricingUpdateRequest>(      '/api/v1/cms/content/pricing/packages')
 
 // Dedicated routes
 export const productsService      = { ...createContentService<Product, ProductCreateRequest, ProductUpdateRequest>('/api/v1/cms/content/products'), ...createReportClient('/api/v1/cms/content/products') }

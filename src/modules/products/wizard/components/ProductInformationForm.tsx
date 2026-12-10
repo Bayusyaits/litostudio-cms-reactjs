@@ -100,7 +100,7 @@ export function ProductInformationForm({ values, onChange, categoryId, brandId }
 
       <div className="space-y-1.5">
         <label className="cms-label">Tags</label>
-        <TagInput value={values.tags} onChange={(tags) => onChange('tags', tags)} placeholder="Add tag…" />
+        <TagInput value={values.tags} onChange={(tags) => onChange('tags', tags)} placeholder="Add tag…" suggestTags />
       </div>
     </div>
   )

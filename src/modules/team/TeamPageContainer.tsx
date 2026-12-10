@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { teamService, type InvitePayload } from '@/services/team.service'
 import { TeamPageView } from './TeamPageView'
-import { getErrorMessage } from '@litostudio/ui-cms'
+import { getErrorMessage, useEntitlements } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 
 // `page`/`search` used to be tracked here and threaded through to
@@ -38,6 +38,8 @@ export default function TeamPageContainer() {
     staleTime: 2 * 60 * 1000,
   })
 
+  const { data: inviteTeam } = useEntitlements((e) => e.invite_team)
+
   const inviteMutation = useMutation({
     mutationFn: (payload: InvitePayload) => teamService.invite(payload),
     onSuccess: () => {
@@ -68,6 +70,7 @@ export default function TeamPageContainer() {
       onChangeRole={(id, role) => roleChangeMutation.mutate({ id, role })}
       onRemove={(id) => removeMutation.mutate(id)}
       currentUserIsOwner={currentUserIsOwner}
+      canInvite={inviteTeam ?? true}
     />
   )
 }

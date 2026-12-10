@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useOrgStore, orgService, useToast, getErrorMessage, ConfirmDialog } from '@litostudio/ui-cms'
+import { useOrgStore, useWebsiteStore, orgService, useToast, getErrorMessage, ConfirmDialog } from '@litostudio/ui-cms'
 import type { Site } from '@litostudio/ui-cms'
 import { domainsService } from '@/services/domains.service'
 import type { DomainRecord, DomainDnsRecord } from '@/services/domains.service'
@@ -150,6 +150,16 @@ function DomainCard({
 export default function DomainsPageContainer() {
   const { org } = useOrgStore()
   const qc = useQueryClient()
+  const { activeSite, setActiveSite } = useWebsiteStore()
+  // Domains feed the header / switcher / settings through the site's display_domain — refetch it after any change.
+  const refreshDomains = () => {
+    void qc.invalidateQueries({ queryKey: ['domains', orgId] })
+    // One request: fetchQuery shares the refetch that invalidating the mounted ['sites'] queries starts.
+    void qc.invalidateQueries({ queryKey: ['sites'] })
+      .then(() => qc.fetchQuery({ queryKey: ['sites', orgId], queryFn: () => orgService.getSitesByOrg(orgId), staleTime: 60_000 }))
+      .then((r) => { const fresh = r.data?.find((x) => x.id === activeSite?.id); if (fresh) setActiveSite(fresh) })
+      .catch(() => undefined)
+  }
   const orgId = org?.id ?? ''
   const { trackDomainConnected } = useTracking()
   const toast = useToast()
@@ -189,7 +199,7 @@ export default function DomainsPageContainer() {
     mutationFn: (v: DomainFormValues & { site_id: string }) =>
       domainsService.add(orgId, { domain: v.domain, site_id: v.site_id, redirect_to_www: v.redirect_to_www }),
     onSuccess: (_, variables) => {
-      void qc.invalidateQueries({ queryKey: ['domains', orgId] })
+      refreshDomains()
       setConnectingSiteId(null)
       setAddError(null)
       reset()
@@ -201,7 +211,7 @@ export default function DomainsPageContainer() {
   const verifyMutation = useMutation({
     mutationFn: (id: string) => domainsService.verify(orgId, id),
     onSuccess: (res) => {
-      void qc.invalidateQueries({ queryKey: ['domains', orgId] })
+      refreshDomains()
       const result = res.data
       if (result && !result.ownershipVerified) {
         toast.show({ message: 'Ownership not verified', description: result.ownershipNote ?? 'TXT record not found yet.', variant: 'error' })
@@ -218,19 +228,19 @@ export default function DomainsPageContainer() {
 
   const removeMutation = useMutation({
     mutationFn: (id: string) => domainsService.remove(orgId, id),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['domains', orgId] }),
+    onSuccess: () => refreshDomains(),
     onError: (err) => {
       toast.show({ message: 'Could not remove domain', description: getErrorMessage(err), variant: 'error' })
-      void qc.invalidateQueries({ queryKey: ['domains', orgId] })
+      refreshDomains()
     },
   })
 
   const setPrimaryMutation = useMutation({
     mutationFn: (id: string) => domainsService.update(orgId, id, { is_primary: true }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['domains', orgId] }),
+    onSuccess: () => refreshDomains(),
     onError: (err) => {
       toast.show({ message: 'Could not set primary domain', description: getErrorMessage(err), variant: 'error' })
-      void qc.invalidateQueries({ queryKey: ['domains', orgId] })
+      refreshDomains()
     },
   })
 

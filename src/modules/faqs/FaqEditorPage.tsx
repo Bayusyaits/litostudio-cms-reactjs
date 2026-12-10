@@ -227,7 +227,7 @@ export default function FaqEditorPage() {
 
           <div className="cms-card p-4 space-y-3">
             <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Tags</h3>
-            <TagInput value={tags} onChange={setTags} placeholder="Add tag…" />
+            <TagInput value={tags} onChange={setTags} placeholder="Add tag…" suggestTags />
           </div>
         </>
       }

@@ -1,5 +1,7 @@
+import { OwnListsNotice } from '@/components/molecules/OwnListsNotice'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useCanManage } from '@/hooks/useCanManage'
 import { brandsService } from '@/services/content.service'
 import { useWebsiteStore, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { BrandsPageView } from './BrandsPageView'
@@ -8,6 +10,7 @@ export default function BrandsPageContainer() {
   const navigate = useNavigate()
   const { activeSite } = useWebsiteStore()
   const qc = useQueryClient()
+  const canManage = useCanManage()
   const toast = useToast()
   const queryState = useListQueryState({ defaultLimit: 20 })
   const search = queryState.search
@@ -31,15 +34,19 @@ export default function BrandsPageContainer() {
   })
 
   return (
-    <BrandsPageView
-      brands={data?.data ?? []}
-      isLoading={isLoading}
-      search={search}
-      onSearch={setSearch}
-      onNew={() => navigate('/brands/new')}
-      onEdit={(id) => navigate(`/brands/${id}/edit`)}
-      onDelete={(id) => deleteMutation.mutate(id)}
-      onOpenEditor={(id) => navigate(`/brands/${id}/edit`)}
-    />
+    <>
+      <OwnListsNotice />
+      <BrandsPageView
+        canManage={canManage}
+        brands={data?.data ?? []}
+        isLoading={isLoading}
+        search={search}
+        onSearch={setSearch}
+        onNew={() => navigate('/brands/new')}
+        onEdit={(id) => navigate(`/brands/${id}/edit`)}
+        onDelete={(id) => deleteMutation.mutate(id)}
+        onOpenEditor={(id) => navigate(`/brands/${id}/edit`)}
+      />
+    </>
   )
 }

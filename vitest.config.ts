@@ -20,6 +20,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      '@litostudio/section-schema':   path.resolve(__dirname, '../../packages/section-schema/src/index.ts'),
       '@litostudio/templates':        path.resolve(__dirname, '../../packages/templates/src/index.ts'),
       '@litostudio/template-system':  path.resolve(__dirname, '../../packages/template-system/src/index.ts'),
     },

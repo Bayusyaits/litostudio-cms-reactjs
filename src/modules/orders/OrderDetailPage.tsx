@@ -56,8 +56,11 @@ export default function OrderDetailPage() {
   // that file was fixed earlier.
   const statusMutation = useMutation({
     mutationFn: (status: OrderStatus) => ordersService.updateStatus(id, { status }),
-    onSuccess: () => {
+    onSuccess: (res) => {
       setPendingStatus('')
+      if ((res as { data?: { shipment_booking_failed?: boolean } } | undefined)?.data?.shipment_booking_failed) {
+        toast.show({ message: 'Order packed, but the courier booking failed', description: 'Book the pickup manually or set the status again to retry.', variant: 'error' })
+      }
       void qc.invalidateQueries({ queryKey: ['orders', 'detail', id] })
       void qc.invalidateQueries({ queryKey: ['orders'] })
     },
@@ -124,7 +127,7 @@ export default function OrderDetailPage() {
               onChange={setPendingStatus}
               options={[
                 { value: '', label: 'Change status…' },
-                ...ORDER_STATUSES.filter((s) => s !== order.status).map((s) => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) })),
+                ...ORDER_STATUSES.filter((s) => (order.allowed_next_statuses ?? ORDER_STATUSES).includes(s) && s !== order.status).map((s) => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) })),
               ]}
             />
             <button

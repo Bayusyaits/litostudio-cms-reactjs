@@ -1,4 +1,5 @@
 // apps/cms/src/modules/organizations/OrganizationsPageView.tsx
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import { Plus, Building2, Pencil, Trash2, Globe, CheckCircle2, ChevronRight } from 'lucide-react'
 import { Skeleton } from '@litostudio/ui-cms'
@@ -8,6 +9,8 @@ interface Props {
   orgs: Organization[]
   isLoading: boolean
   activeOrgId: string | null
+  /** Why another organization can't be added, or null when it can. */
+  createBlocked: string | null
   onSelect: (org: Organization) => void
   onCreate: () => void
   onEdit: (org: Organization) => void
@@ -38,7 +41,7 @@ function PlanBadge({ plan }: { plan: string }) {
   )
 }
 
-export function OrganizationsPageView({ orgs, isLoading, activeOrgId, onSelect, onCreate, onEdit, onDelete, canEdit, canDelete }: Props) {
+export function OrganizationsPageView({ orgs, isLoading, activeOrgId, onSelect, onCreate, onEdit, onDelete, canEdit, canDelete, createBlocked }: Props) {
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null)
 
   function handleDeleteClick(org: Organization) {
@@ -68,9 +71,16 @@ export function OrganizationsPageView({ orgs, isLoading, activeOrgId, onSelect, 
             )}
           </p>
         </div>
-        <button type="button" onClick={onCreate} className="cms-btn cms-btn-primary">
-          <Plus size={14} /> New Organization
-        </button>
+        <div className="flex flex-col items-end gap-1">
+          <button type="button" onClick={onCreate} disabled={!!createBlocked} className="cms-btn cms-btn-primary disabled:opacity-50 disabled:cursor-not-allowed">
+            <Plus size={14} /> New Organization
+          </button>
+          {createBlocked && (
+            <p className="font-body text-xs text-[var(--text-muted)]">
+              {createBlocked} <Link to="/settings/billing" className="underline">View plan</Link>
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Empty state */}

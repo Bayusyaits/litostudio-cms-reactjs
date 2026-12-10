@@ -2,9 +2,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { configureHttp, ScannerProvider, installImageFallback } from '@litostudio/ui-cms'
 import { App } from './app/App'
-import { handleUnauthorized, handleForbidden } from '@/lib/http/auth'
+import { handleUnauthorized, handleForbidden, handleTwoFactorRequired } from '@/lib/http/auth'
 import { useAuthStore } from '@/stores/auth.store'
 import './styles/globals.css'
+import { useThemeStore } from '@/stores/theme.store'
 
 // Wire @litostudio/ui-cms's injectable HTTP client to this app's own
 // token storage and 401/403 handling — required before mounting anything
@@ -23,10 +24,14 @@ configureHttp({
   getToken: () => useAuthStore.getState().token,
   onUnauthorized: handleUnauthorized,
   onForbidden: handleForbidden,
+  onTwoFactorRequired: handleTwoFactorRequired,
 })
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Root element not found')
+
+// Sign-in screens need the saved theme too, not only the dashboard.
+useThemeStore.getState().applyTheme()
 
 createRoot(root).render(
   <StrictMode>

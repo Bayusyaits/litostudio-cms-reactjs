@@ -179,6 +179,9 @@ html, body, #root {
   overflow: hidden;
 }
 
+/* The window itself never scrolls; screens taller than it scroll inside #root. */
+#root { overflow-y: auto; }
+
 /* ── Dark mode: higher-specificity text cascade enforcement ─────────────────
    html[data-dark] = (0,1,1) beats :root (0,1,0) and html (0,0,1).
    Ensures text-[var(--text-primary)] resolves to #F0EDE7 in dark mode

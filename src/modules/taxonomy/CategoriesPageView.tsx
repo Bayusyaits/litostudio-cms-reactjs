@@ -20,9 +20,10 @@ interface Props {
   creating: boolean
   createError: string | null
   onDelete: (id: string) => void
+  canManage: boolean
 }
 
-function buildCategoryColumns(onDelete: (id: string) => void): EDTColumn<Category>[] {
+function buildCategoryColumns(onDelete: (id: string) => void, canManage: boolean): EDTColumn<Category>[] {
   return [
     {
       key: 'name',
@@ -34,6 +35,7 @@ function buildCategoryColumns(onDelete: (id: string) => void): EDTColumn<Categor
           <span className="font-body text-[13px] text-[var(--text-primary)]">
             {cat.name ?? cat.slug}
           </span>
+          {cat.is_general && <span className="text-[10px] uppercase tracking-wide text-[var(--text-muted)] border border-[var(--lito-border)] rounded px-1.5">General</span>}
         </div>
       ),
     },
@@ -69,7 +71,7 @@ function buildCategoryColumns(onDelete: (id: string) => void): EDTColumn<Categor
       key: 'actions',
       label: '',
       width: 40,
-      render: (cat) => (
+      render: (cat) => canManage && !cat.is_general && (
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onDelete(cat.id) }}
@@ -150,8 +152,8 @@ function AddCategoryForm({ onCreate, creating, error }: {
   )
 }
 
-export function CategoriesPageView({ categories, total, isLoading, onCreate, creating, createError, onDelete }: Props) {
-  const columns = buildCategoryColumns(onDelete)
+export function CategoriesPageView({ categories, total, isLoading, onCreate, creating, createError, onDelete, canManage }: Props) {
+  const columns = buildCategoryColumns(onDelete, canManage)
 
   return (
     <div className="cms-page p-8 overflow-y-auto h-full">
@@ -162,10 +164,14 @@ export function CategoriesPageView({ categories, total, isLoading, onCreate, cre
         </p>
       </div>
 
-      <div className="cms-card px-6 py-5 mb-6">
-        <h2 className="font-body text-[13px] font-medium mb-3 text-[var(--text-primary)]">Add category</h2>
-        <AddCategoryForm onCreate={onCreate} creating={creating} error={createError} />
-      </div>
+      {canManage ? (
+        <div className="cms-card px-6 py-5 mb-6">
+          <h2 className="font-body text-[13px] font-medium mb-3 text-[var(--text-primary)]">Add category</h2>
+          <AddCategoryForm onCreate={onCreate} creating={creating} error={createError} />
+        </div>
+      ) : (
+        <p className="font-body text-xs text-[var(--text-muted)] mb-4">Only an owner or admin can add or delete categories.</p>
+      )}
 
       <EnterpriseDataTable<Category>
         skin="cms"

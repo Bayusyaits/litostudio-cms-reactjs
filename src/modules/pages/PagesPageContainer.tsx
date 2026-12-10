@@ -214,6 +214,7 @@ export default function PagesPageContainer() {
       allPages={allPagesQuery.data ?? []}
       meta={query.data?.meta ?? { total: 0, limit: queryState.limit, offset: queryState.offset }}
       isLoading={query.isLoading}
+      menuLockedFrom={(query.data?.meta as { menu_locked?: string | null } | undefined)?.menu_locked ?? null}
       filter={filter}
       setFilter={setFilter}
       onDelete={(id) => deleteMutation.mutate(id)}

@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import Cookies from 'js-cookie'
 import type { User, LoginResponse } from '@litostudio/ui-cms'
 import { SESSION_COOKIE } from '@/lib/http/auth'
+import { SUPPORT_TOKEN_KEY } from '@/modules/auth/supportSession'
 import { authService } from '@/services/auth.service'
 
 type LoginUser = LoginResponse['user']
@@ -11,19 +12,19 @@ type LoginUser = LoginResponse['user']
 const PERSISTED_STORE_KEYS = ['cms-auth', 'cms-org', 'cms-website', 'cms-workspace-owner'] as const
 
 /**
- * Hard session TTL: 3 days (matches the server's absolute session ceiling —
+ * Hard session TTL: 24 hours (matches the server's absolute session ceiling —
  * apps/backend/src/modules/auth/policy/securityPolicy.ts, CMS_SESSION_MAX_AGE_DAYS).
  *
  * /senior-security Stage 1: raised from 6 hours. Before this stage the 6h
  * figure here was the ONLY thing enforcing any session ceiling at all — the
  * backend never checked one, so this was trivially bypassed by anything
  * that didn't go through this frontend. Now that the backend enforces its
- * own 3-day ceiling server-side (independent of this timer), this constant
+ * own 24-hour ceiling server-side (independent of this timer), this constant
  * exists purely for UX — proactively logging the user out with a clear
  * message before they'd hit a bare 401 mid-action — and is kept in sync
  * with the server's policy rather than being shorter than it.
  */
-export const SESSION_DURATION_MS = 3 * 24 * 60 * 60 * 1_000
+export const SESSION_DURATION_MS = 24 * 60 * 60 * 1_000
 
 interface AuthStore {
   user: User | null
@@ -48,6 +49,9 @@ interface AuthStore {
 
   setAuth: (user: LoginUser, token: string, expiresAt: number, refreshToken?: string | null) => void
   setUser: (user: User) => void
+  /** Set while a platform admin manages a customer's organization; never refreshed. */
+  support: { expiresAt: number } | null
+  startSupport: (user: LoginUser, token: string, expiresAt: number) => void
   /** Update access token + refresh token after a successful refresh call (no session reset). */
   updateTokens: (token: string, refreshToken: string, expiresAt: number) => void
   /**
@@ -78,6 +82,20 @@ export const useAuthStore = create<AuthStore>()(
       sessionExpiresAt: null,
       isAuthenticated:  false,
       _hasHydrated:     false,
+      support:          null,
+
+      startSupport: (loginUser, token, expiresAt) => {
+        sessionStorage.setItem(SUPPORT_TOKEN_KEY, token)
+        set({
+          user: loginUser as User,
+          token,
+          refreshToken:     null,
+          expiresAt,
+          sessionExpiresAt: expiresAt,
+          isAuthenticated:  true,
+          support:          { expiresAt },
+        })
+      },
 
       setHasHydrated: (value) => set({ _hasHydrated: value }),
 
@@ -98,6 +116,7 @@ export const useAuthStore = create<AuthStore>()(
           expiresAt:        expiresAt * 1_000,  // convert from Unix seconds to ms
           sessionExpiresAt: Date.now() + SESSION_DURATION_MS,
           isAuthenticated:  true,
+          support:          null,
         })
       },
 
@@ -117,7 +136,7 @@ export const useAuthStore = create<AuthStore>()(
         // used to write directly (pre-Stage-1) — harmless no-op for anyone
         // who never had it, but clears it for browsers that still do.
         Cookies.remove(SESSION_COOKIE)
-        set({ user: null, token: null, refreshToken: null, expiresAt: null, sessionExpiresAt: null, isAuthenticated: false })
+        set({ user: null, token: null, refreshToken: null, expiresAt: null, sessionExpiresAt: null, isAuthenticated: false, support: null })
       },
 
       fullLogout: (redirectTo) => {
@@ -132,8 +151,10 @@ export const useAuthStore = create<AuthStore>()(
           try { localStorage.removeItem(key) } catch { /* SSR / private browsing */ }
         }
 
+        try { sessionStorage.removeItem(SUPPORT_TOKEN_KEY) } catch { /* private browsing */ }
+
         // 3. Reset in-memory auth state (other stores reset on next reload)
-        set({ user: null, token: null, refreshToken: null, expiresAt: null, sessionExpiresAt: null, isAuthenticated: false })
+        set({ user: null, token: null, refreshToken: null, expiresAt: null, sessionExpiresAt: null, isAuthenticated: false, support: null })
 
         // 4. Redirect (hard reload clears all React state + query cache)
         if (typeof window !== 'undefined') {
@@ -151,6 +172,7 @@ export const useAuthStore = create<AuthStore>()(
         isAuthenticated:  state.isAuthenticated,
         expiresAt:        state.expiresAt,
         sessionExpiresAt: state.sessionExpiresAt,
+        support:          state.support,
         // refreshToken is intentionally NOT persisted as of Stage 1 (see the
         // field's own doc comment) — readers of an OLDER persisted blob
         // that still has one will see it once on the next rehydrate (below
@@ -167,6 +189,17 @@ export const useAuthStore = create<AuthStore>()(
 
         if (!state.isAuthenticated) {
           state.setHasHydrated(true)
+          return
+        }
+
+        // A support session must never fall back to the refresh cookie: that would be the admin's own account.
+        if (state.support) {
+          const supportToken = sessionStorage.getItem(SUPPORT_TOKEN_KEY)
+          if (!supportToken) {
+            state.fullLogout('/login')
+            return
+          }
+          useAuthStore.setState({ token: supportToken, _hasHydrated: true })
           return
         }
 

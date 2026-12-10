@@ -52,6 +52,8 @@ import { draftMediaStore, RichTextEditor, encodeBody, decodeBody, ImageUploader,
 import { SeoCard }                                from '@/components/molecules/SeoCard'
 import { PublishCard }                            from '@/components/molecules/PublishCard'
 import { TagInput }                               from '@/components/molecules/TagInput'
+import { CategoryInput }                          from '@/components/molecules/CategoryInput'
+import { LocationInput } from '@/components/molecules/LocationInput'
 import { VariantsCard }                           from '@/components/molecules/VariantsCard'
 import { CollectionItemsPanel }                   from '@/components/molecules/CollectionItemsPanel'
 import { CampaignItemsPanel }                     from '@/components/molecules/CampaignItemsPanel'
@@ -151,6 +153,11 @@ interface ShotEntry { url: string; title?: string; sub?: string }
 // WEB-007/CMS-012: campaigns.extra.promo_strip — 3-stat strip on the Fashion
 // Promo/Campaign detail page (reference Fashion Promo.html's .promo-strip).
 interface PromoStripItem { value: string; label: string }
+
+// 'product' (migration 085) is what makes a brand selectable in the product
+// editor's Brand picker. 'partners' and 'architects' render together under one
+// "Partners" footer section (useSiteFooter.ts's FOOTER_BRAND_GROUPS).
+const BRAND_CATEGORY_SUGGESTIONS = ['payment', 'courier', 'product', 'partners', 'architects']
 
 // ── Pure helpers ───────────────────────────────────────────────────────────
 
@@ -874,9 +881,9 @@ function renderModuleExtras(
       return (
         <div className="cms-card p-4 space-y-3">
           <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Story Details</h3>
-          <FormField label="Category" value={extras.category as string ?? ''} onChange={(e) => setExtra('category', e.target.value)} placeholder="e.g. Wedding"          maxLength={FIELD_LIMITS.CONTENT_CATEGORY} />
-          <FormField label="Location" value={extras.location as string ?? ''} onChange={(e) => setExtra('location', e.target.value)} placeholder="e.g. Bali"             maxLength={FIELD_LIMITS.LOCATION} />
-          <FormField label="Region"   value={extras.region   as string ?? ''} onChange={(e) => setExtra('region',   e.target.value)} placeholder="e.g. Ubud"             maxLength={FIELD_LIMITS.LOCATION} />
+          <CategoryInput value={extras.category as string ?? ''} onChange={(v) => setExtra('category', v)} placeholder="e.g. Wedding" />
+          <LocationInput kind="place" label="Location" value={extras.location as string ?? ''} onChange={(v) => setExtra('location', v)} placeholder="e.g. Bali" />
+          <LocationInput kind="region" label="Region" value={extras.region as string ?? ''} onChange={(v) => setExtra('region', v)} placeholder="e.g. Ubud" />
           <div className="flex items-center justify-between">
             <span className="font-body text-xs text-[var(--text-primary)]">Featured</span>
             <Switch checked={!!(extras.isFeatured)} onChange={(v) => setExtra('isFeatured', v)} />
@@ -887,7 +894,7 @@ function renderModuleExtras(
       return (
         <div className="cms-card p-4 space-y-3">
           <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Post Details</h3>
-          <FormField label="Category" value={extras.category as string ?? ''} onChange={(e) => setExtra('category', e.target.value)} placeholder="e.g. Behind the scenes" maxLength={FIELD_LIMITS.CONTENT_CATEGORY} />
+          <CategoryInput value={extras.category as string ?? ''} onChange={(v) => setExtra('category', v)} placeholder="e.g. Behind the scenes" />
           <div className="flex items-center justify-between">
             <span className="font-body text-xs text-[var(--text-primary)]">Featured</span>
             <Switch checked={!!(extras.isFeatured)} onChange={(v) => setExtra('isFeatured', v)} />
@@ -898,7 +905,7 @@ function renderModuleExtras(
       return (
         <div className="cms-card p-4 space-y-3">
           <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Blog Details</h3>
-          <FormField label="Category" value={extras.category as string ?? ''} onChange={(e) => setExtra('category', e.target.value)} placeholder="e.g. Tips" maxLength={FIELD_LIMITS.CONTENT_CATEGORY} />
+          <CategoryInput value={extras.category as string ?? ''} onChange={(v) => setExtra('category', v)} placeholder="e.g. Tips" />
           <div className="flex items-center justify-between">
             <span className="font-body text-xs text-[var(--text-primary)]">Featured</span>
             <Switch checked={!!(extras.isFeatured)} onChange={(v) => setExtra('isFeatured', v)} />
@@ -910,7 +917,7 @@ function renderModuleExtras(
         <>
           <div className="cms-card p-4 space-y-3">
             <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Portfolio Details</h3>
-            <FormField label="Category" value={extras.category as string ?? ''} onChange={(e) => setExtra('category', e.target.value)} placeholder="e.g. Photography" maxLength={FIELD_LIMITS.CONTENT_CATEGORY} />
+            <CategoryInput value={extras.category as string ?? ''} onChange={(v) => setExtra('category', v)} placeholder="e.g. Photography" />
             {/* 2026-08-22 (bug audit) — client/project date/external link
                 added: the backend's `extra` JSONB already supported
                 arbitrary case-study fields, but nothing in this editor wrote
@@ -944,7 +951,7 @@ function renderModuleExtras(
       return (
         <div className="cms-card p-4 space-y-3">
           <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">News Details</h3>
-          <FormField label="Category" value={extras.category as string ?? ''} onChange={(e) => setExtra('category', e.target.value)} placeholder="e.g. Announcement" maxLength={FIELD_LIMITS.CONTENT_CATEGORY} />
+          <CategoryInput value={extras.category as string ?? ''} onChange={(v) => setExtra('category', v)} placeholder="e.g. Announcement" />
           <div className="flex items-center justify-between">
             <span className="font-body text-xs text-[var(--text-primary)]">Featured</span>
             <Switch checked={!!(extras.isFeatured)} onChange={(v) => setExtra('isFeatured', v)} />
@@ -955,7 +962,7 @@ function renderModuleExtras(
       return (
         <div className="cms-card p-4 space-y-3">
           <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Article Details</h3>
-          <FormField label="Category" value={extras.category as string ?? ''} onChange={(e) => setExtra('category', e.target.value)} placeholder="e.g. Guide" maxLength={FIELD_LIMITS.CONTENT_CATEGORY} />
+          <CategoryInput value={extras.category as string ?? ''} onChange={(v) => setExtra('category', v)} placeholder="e.g. Guide" />
           <div className="flex items-center justify-between">
             <span className="font-body text-xs text-[var(--text-primary)]">Featured</span>
             <Switch checked={!!(extras.isFeatured)} onChange={(v) => setExtra('isFeatured', v)} />
@@ -967,9 +974,9 @@ function renderModuleExtras(
         <>
           <div className="cms-card p-4 space-y-3">
             <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Gallery Item Details</h3>
-            <FormField label="Category"     value={extras.category     as string ?? ''} onChange={(e) => setExtra('category',     e.target.value)} placeholder="e.g. Landscape"        maxLength={FIELD_LIMITS.CONTENT_CATEGORY} />
-            <FormField label="Location"     value={extras.location     as string ?? ''} onChange={(e) => setExtra('location',     e.target.value)} placeholder="e.g. Bali"             maxLength={FIELD_LIMITS.LOCATION} />
-            <FormField label="Region"       value={extras.region       as string ?? ''} onChange={(e) => setExtra('region',       e.target.value)} placeholder="e.g. Ubud"             maxLength={FIELD_LIMITS.LOCATION} />
+            <CategoryInput value={extras.category as string ?? ''} onChange={(v) => setExtra('category', v)} placeholder="e.g. Landscape" />
+            <LocationInput kind="place" label="Location" value={extras.location as string ?? ''} onChange={(v) => setExtra('location', v)} placeholder="e.g. Bali" />
+            <LocationInput kind="region" label="Region" value={extras.region as string ?? ''} onChange={(v) => setExtra('region', v)} placeholder="e.g. Ubud" />
             <FormField label="Photographer" value={extras.photographer as string ?? ''} onChange={(e) => setExtra('photographer', e.target.value)} placeholder="e.g. Karin Wijaya" />
             <FormField label="Shoot Date"   type="date" value={extras.shootDate as string ?? ''} onChange={(e) => setExtra('shootDate', e.target.value)} />
             <div className="space-y-1.5">
@@ -1011,7 +1018,7 @@ function renderModuleExtras(
       return (
         <div className="cms-card p-4 space-y-3">
           <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Service Details</h3>
-          <FormField label="Category" value={extras.category as string ?? ''} onChange={(e) => setExtra('category', e.target.value)} placeholder="e.g. Wedding"          maxLength={FIELD_LIMITS.CONTENT_CATEGORY} />
+          <CategoryInput value={extras.category as string ?? ''} onChange={(v) => setExtra('category', v)} placeholder="e.g. Wedding" />
           <div className="grid grid-cols-2 gap-2">
             <FormField label="Price"    type="number" value={String(extras.price    ?? '')} onChange={(e) => setExtra('price',    e.target.value)} placeholder="0" />
             <FormField label="Currency" value={String(extras.currency ?? 'IDR')}            onChange={(e) => setExtra('currency', e.target.value)} placeholder="IDR"       maxLength={FIELD_LIMITS.CURRENCY} />
@@ -1028,10 +1035,10 @@ function renderModuleExtras(
         <>
           <div className="cms-card p-4 space-y-3">
             <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Location Details</h3>
-            <FormField label="Island"   value={extras.island   as string ?? ''} onChange={(e) => setExtra('island',   e.target.value)} placeholder="e.g. Bali"      maxLength={FIELD_LIMITS.LOCATION} />
-            <FormField label="Region"   value={extras.region   as string ?? ''} onChange={(e) => setExtra('region',   e.target.value)} placeholder="e.g. Ubud"      maxLength={FIELD_LIMITS.LOCATION} />
-            <FormField label="Province" value={extras.province as string ?? ''} onChange={(e) => setExtra('province', e.target.value)} placeholder="e.g. Bali"      maxLength={FIELD_LIMITS.LOCATION} />
-            <FormField label="Country"  value={extras.country  as string ?? ''} onChange={(e) => setExtra('country',  e.target.value)} placeholder="Indonesia"      maxLength={FIELD_LIMITS.LOCATION} />
+            <LocationInput kind="island" label="Island" value={extras.island as string ?? ''} onChange={(v) => setExtra('island', v)} placeholder="e.g. Bali" />
+            <LocationInput kind="region" label="Region" value={extras.region as string ?? ''} onChange={(v) => setExtra('region', v)} placeholder="e.g. Ubud" />
+            <LocationInput kind="province" label="Province" value={extras.province as string ?? ''} onChange={(v) => setExtra('province', v)} placeholder="e.g. Bali" />
+            <LocationInput kind="country" label="Country" value={extras.country as string ?? ''} onChange={(v) => setExtra('country', v)} placeholder="Indonesia" />
             <div className="grid grid-cols-2 gap-2">
               <FormField label="Lat" type="number" value={String(extras.lat ?? '')} onChange={(e) => setExtra('lat', e.target.value)} placeholder="-8.409" />
               <FormField label="Lng" type="number" value={String(extras.lng ?? '')} onChange={(e) => setExtra('lng', e.target.value)} placeholder="115.188" />
@@ -1437,6 +1444,12 @@ function renderModuleExtras(
               className="cms-input w-full"
               value={extras.category as string ?? ''}
               onChange={(e) => setExtra('category', e.target.value)}
+              onKeyDown={(e) => {
+                // Tab completes the suggestion when only one matches what was typed.
+                const typed = e.currentTarget.value.trim().toLowerCase()
+                const matches = BRAND_CATEGORY_SUGGESTIONS.filter((c) => c.includes(typed))
+                if (e.key === 'Tab' && typed && matches.length === 1) setExtra('category', matches[0])
+              }}
               placeholder="e.g. payment, courier"
               maxLength={FIELD_LIMITS.CONTENT_CATEGORY}
             />
@@ -1447,14 +1460,7 @@ function renderModuleExtras(
                 is what makes a brand selectable in the product editor's
                 Brand picker (products.brand_id requires category='product'). */}
             <datalist id="brand-category-suggestions">
-              <option value="payment" />
-              <option value="courier" />
-              <option value="product" />
-              {/* partners + architects both render together under one combined
-                  "Partners" footer section — see useSiteFooter.ts's
-                  FOOTER_BRAND_GROUPS */}
-              <option value="partners" />
-              <option value="architects" />
+              {BRAND_CATEGORY_SUGGESTIONS.map((c) => <option key={c} value={c} />)}
             </datalist>
           </div>
           <FormField
@@ -1600,6 +1606,7 @@ export default function SimpleContentEditorPage() {
   const [coverImage, setCoverImage] = useState<string | null>(null)
   const [tags,       setTags]       = useState<string[]>([])
   const [status,     setStatus]     = useState<ContentStatus>('draft')
+  const [scheduledAt, setScheduledAt] = useState<string | null>(null)
   const [metaTitle,  setMetaTitle]  = useState('')
   const [metaDesc,   setMetaDesc]   = useState('')
   const [extras,     setExtras]     = useState<Record<string, unknown>>({})
@@ -1626,6 +1633,7 @@ export default function SimpleContentEditorPage() {
     setCoverImage(getCoverImage(entity) || null)
     setTags((entity as { tags?: string[] }).tags ?? [])
     setStatus((entity as { status?: ContentStatus }).status ?? 'draft')
+    setScheduledAt((entity as { publish_at?: string | null; published_at?: string | null }).publish_at ?? (entity as { published_at?: string | null }).published_at ?? null)
     setSlug(getEntitySlug(entity))
     setSlugLocked(true)
     setExtras(getModuleExtras(entity, module))
@@ -1700,6 +1708,16 @@ export default function SimpleContentEditorPage() {
         }
       }
 
+      // Scheduled items need a go-live time, otherwise they would silently never appear on the website.
+      if (effectiveStatus === 'scheduled' && !scheduledAt) {
+        setIsSaving(false)
+        setSaveError('Pick the date and time this should go live, or choose another visibility.')
+        return
+      }
+      const scheduleFields: Record<string, unknown> = effectiveStatus === 'scheduled' && scheduledAt
+        ? { [module === 'products' ? 'publish_at' : 'published_at']: scheduledAt }
+        : {}
+
       try {
         // Explicit save → upload pending local files now, swap in the CDN URLs.
         const resolvedCover = await resolveBlobDeep(coverImage) as string | null
@@ -1729,10 +1747,13 @@ export default function SimpleContentEditorPage() {
             }
           }
 
-          const createPayload = buildCreatePayload(
-            module, slug.trim(), title.trim(), excerpt, body,
-            resolvedCover, tags, effectiveStatus, resolvedExtras, activeSite.id, locale,
-          )
+          const createPayload = {
+            ...buildCreatePayload(
+              module, slug.trim(), title.trim(), excerpt, body,
+              resolvedCover, tags, effectiveStatus, resolvedExtras, activeSite.id, locale,
+            ),
+            ...scheduleFields,
+          }
           const newEntity = await config.service.create(createPayload) as { id: string }
 
           // products/collections/services: create payload omits body — upsert translation separately
@@ -1759,7 +1780,7 @@ export default function SimpleContentEditorPage() {
             ),
             config.service.update(
               id,
-              buildUpdatePatch(module, title, resolvedCover, tags, effectiveStatus, resolvedExtras),
+              { ...buildUpdatePatch(module, title, resolvedCover, tags, effectiveStatus, resolvedExtras), ...scheduleFields },
             ),
           ])
 
@@ -1777,7 +1798,7 @@ export default function SimpleContentEditorPage() {
       }
     },
     [config, module, id, isNew, title, slug, excerpt, body, metaTitle, metaDesc,
-     coverImage, tags, status, extras, activeSite, queryClient, navigate, locale],
+     coverImage, tags, status, scheduledAt, extras, activeSite, queryClient, navigate, locale],
   )
 
   const handleSave    = useCallback(() => doSave(), [doSave])
@@ -1852,6 +1873,8 @@ export default function SimpleContentEditorPage() {
           <PublishCard
             status={status}
             onStatusChange={setStatus}
+            scheduledAt={scheduledAt}
+            onScheduledAtChange={setScheduledAt}
             onSave={handleSave}
             onPublish={handlePublish}
             isSaving={isSaving}
@@ -1882,7 +1905,7 @@ export default function SimpleContentEditorPage() {
           {hasTags && (
             <div className="cms-card p-4 space-y-3">
               <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Tags</h3>
-              <TagInput value={tags} onChange={setTags} placeholder="Add tag…" />
+              <TagInput value={tags} onChange={setTags} placeholder="Add tag…" suggestTags />
             </div>
           )}
 

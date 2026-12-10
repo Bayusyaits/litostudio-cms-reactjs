@@ -15,7 +15,9 @@ import type { ApiResponse } from '@/types/api.types'
 
 export interface Category {
   id: string
-  site_id: string
+  site_id: string | null
+  /** General entry (managed by Lito Studio): visible to everyone, read-only here. */
+  is_general?: boolean
   name: string
   slug: string
   description: string | null
@@ -78,7 +80,8 @@ export const categoryService = {
 
 export interface Tag {
   id: string
-  site_id: string
+  site_id: string | null
+  is_general?: boolean
   slug: string
   name: string
   post_count: number

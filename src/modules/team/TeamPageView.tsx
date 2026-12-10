@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -28,6 +29,8 @@ interface Props {
    * remove members (backend-enforced); hide the actions menu for everyone
    * else instead of letting them attempt a request that's guaranteed a 403. */
   currentUserIsOwner: boolean
+  /** False on Free and Starter. */
+  canInvite: boolean
 }
 
 function RoleBadge({ role }: { role: OrgRole }) {
@@ -105,7 +108,7 @@ const inviteSchema = z.object({
 
 type InviteFormValues = z.infer<typeof inviteSchema>
 
-function InviteForm({ onInvite, inviting, error }: { onInvite: (p: InvitePayload) => void; inviting: boolean; error: string | null }) {
+function InviteForm({ onInvite, inviting, error, disabled }: { onInvite: (p: InvitePayload) => void; inviting: boolean; error: string | null; disabled: boolean }) {
   const { register, control, handleSubmit, reset, formState: { errors, isValid } } = useForm<InviteFormValues>({
     resolver: zodResolver(inviteSchema),
     mode: 'onChange',
@@ -118,7 +121,8 @@ function InviteForm({ onInvite, inviting, error }: { onInvite: (p: InvitePayload
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex gap-2 items-end flex-wrap">
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <fieldset disabled={disabled} className="flex gap-2 items-end flex-wrap border-0 p-0 m-0 disabled:opacity-50">
       <div className="flex-1 min-w-[220px]">
         <label className="cms-label" htmlFor="invite-email">Email address</label>
         <input
@@ -153,7 +157,7 @@ function InviteForm({ onInvite, inviting, error }: { onInvite: (p: InvitePayload
           )}
         />
       </div>
-      <button type="submit" disabled={inviting || !isValid} className="cms-btn cms-btn-primary cms-btn-sm">
+      <button type="submit" disabled={disabled || inviting || !isValid} className="cms-btn cms-btn-primary cms-btn-sm">
         <UserPlus size={13} /> {inviting ? 'Sending…' : 'Invite'}
       </button>
       {error && (
@@ -161,6 +165,7 @@ function InviteForm({ onInvite, inviting, error }: { onInvite: (p: InvitePayload
           {error}
         </div>
       )}
+      </fieldset>
     </form>
   )
 }
@@ -238,7 +243,7 @@ function buildMemberColumns(
 
 export function TeamPageView({
   members, isLoading, onInvite, inviting, inviteError,
-  onChangeRole, onRemove, currentUserIsOwner,
+  onChangeRole, onRemove, currentUserIsOwner, canInvite,
 }: Props) {
   const columns = buildMemberColumns(onChangeRole, onRemove, currentUserIsOwner)
 
@@ -255,7 +260,12 @@ export function TeamPageView({
         <h2 className="font-body text-[13px] font-medium text-[var(--text-muted)] mb-3">
           Invite a team member
         </h2>
-        <InviteForm onInvite={onInvite} inviting={inviting} error={inviteError} />
+        <InviteForm onInvite={onInvite} inviting={inviting} error={inviteError} disabled={!canInvite} />
+        {!canInvite && (
+          <p className="font-body text-xs text-[var(--text-muted)] mt-3">
+            Inviting team members is included from the Core plan. <Link to="/settings/billing" className="underline">View plan and billing</Link>
+          </p>
+        )}
       </div>
 
       <EnterpriseDataTable<TeamMember>

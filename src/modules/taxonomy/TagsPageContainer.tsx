@@ -1,4 +1,6 @@
+import { OwnListsNotice } from '@/components/molecules/OwnListsNotice'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useCanManage } from '@/hooks/useCanManage'
 import { tagService, type TagCreateRequest } from '@/services/taxonomy.service'
 import { useWebsiteStore, useListQueryState } from '@litostudio/ui-cms'
 import { getErrorMessage, useToast } from '@litostudio/ui-cms'
@@ -7,6 +9,7 @@ import { TagsPageView } from './TagsPageView'
 export default function TagsPageContainer() {
   const { activeSite } = useWebsiteStore()
   const qc = useQueryClient()
+  const canManage = useCanManage()
   const toast = useToast()
   // URL-synced search state (query-state/URL-state audit, 2026-09-09) — was
   // a local useState(''). Tags are fetched in full and filtered client-side
@@ -45,20 +48,24 @@ export default function TagsPageContainer() {
   )
 
   return (
-    <TagsPageView
-      tags={tags}
-      total={data?.total ?? 0}
-      isLoading={isLoading}
-      search={search}
-      onSearch={queryState.setSearch}
-      onCreate={(name) => {
-        if (!activeSite) return
-        const slug = name.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-')
-        createMutation.mutate({ site_id: activeSite.id, name, slug })
-      }}
-      creating={createMutation.isPending}
-      createError={createMutation.isError ? getErrorMessage(createMutation.error) : null}
-      onDelete={(id) => deleteMutation.mutate(id)}
-    />
+    <>
+      <OwnListsNotice />
+      <TagsPageView
+        canManage={canManage}
+        tags={tags}
+        total={data?.total ?? 0}
+        isLoading={isLoading}
+        search={search}
+        onSearch={queryState.setSearch}
+        onCreate={(name) => {
+          if (!activeSite) return
+          const slug = name.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-')
+          createMutation.mutate({ site_id: activeSite.id, name, slug })
+        }}
+        creating={createMutation.isPending}
+        createError={createMutation.isError ? getErrorMessage(createMutation.error) : null}
+        onDelete={(id) => deleteMutation.mutate(id)}
+      />
+    </>
   )
 }

@@ -822,6 +822,7 @@ export interface Testimonial {
   author_company: string | null
   author_avatar: string | null
   service_type: string | null
+  body: string | null
   rating: number | null
   sort_order: number
   is_featured: boolean
@@ -833,17 +834,15 @@ export interface Testimonial {
 
 export interface TestimonialCreateRequest {
   site_id?: string
-  slug: string
+  feedback_type: 'testimonial'
   author_name: string
-  author_title?: string
-  author_company?: string
-  author_avatar?: string
-  service_type?: string
-  rating?: number
-  sort_order?: number
-  is_featured?: boolean
-  status?: ContentStatus
-  translation: { locale: string; title?: string; body?: unknown }
+  author_title: string
+  author_company: string
+  body: string
+  rating: number
+  sort_order: number
+  is_featured: boolean
+  status: ContentStatus
 }
 
 export interface TestimonialUpdateRequest extends Partial<TestimonialCreateRequest> {}
@@ -925,22 +924,29 @@ export interface PricingPackage {
   status: ContentStatus
   created_at: string
   updated_at: string
-  translations: Translation[]
+  translations: PricingTranslation[]
+}
+
+export interface PricingTranslation {
+  locale: string
+  title: string
+  description: string | null
+  badge: string | null
+  cta_label: string | null
+  features: string[]
 }
 
 export interface PricingCreateRequest {
   site_id?: string
-  slug: string
-  service_id?: string
-  price?: number
-  price_max?: number
-  currency?: string
-  billing_period?: string
-  sort_order?: number
-  is_featured?: boolean
-  is_popular?: boolean
-  status?: ContentStatus
-  translation: { locale: string; title: string; excerpt?: string; body?: unknown }
+  price: number | null
+  price_max: number | null
+  currency: string
+  billing_period: string | null
+  sort_order: number
+  is_featured: boolean
+  is_popular: boolean
+  status: ContentStatus
+  translation: PricingTranslation
 }
 
 export interface PricingUpdateRequest extends Partial<PricingCreateRequest> {}

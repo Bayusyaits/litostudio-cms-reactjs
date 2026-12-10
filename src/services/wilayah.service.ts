@@ -12,6 +12,8 @@ export interface WilayahOption {
   id: number
   name: string
   code: string | number
+  /** Provinces only. */
+  island_name?: string | null
 }
 
 // One row = a fully-resolvable village → its whole province/regency/
@@ -46,6 +48,11 @@ export const wilayahService = {
   },
   async getVillages(districtId: number) {
     const data = await http.get<ApiResponse<WilayahOption[]>>(`/api/v1/cms/wilayah/villages?district_id=${districtId}`)
+    return data.data
+  },
+  /** Regency, city and district names matching `q`. */
+  async searchRegions(q: string) {
+    const data = await http.get<ApiResponse<string[]>>(`/api/v1/cms/wilayah/regions?q=${encodeURIComponent(q)}`)
     return data.data
   },
   async search(q: string) {

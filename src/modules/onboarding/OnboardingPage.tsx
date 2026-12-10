@@ -198,6 +198,10 @@ function CreateWorkspaceStep({ plan, draft, onDraftChange, onValidChange, onBack
       qc.invalidateQueries({ queryKey: ['orgs'] })
       qc.invalidateQueries({ queryKey: ['sites'] })
       setOrg(newOrg as Organization)
+      // Enterprise has no checkout: tell the super admin. The Billing page can resend if this fails.
+      if (plan.action === 'contact_sales') orgService.requestSales().catch(() => {
+        toast.show({ message: 'Could not send your Enterprise request', description: 'Send it again from Settings → Billing.', variant: 'error' })
+      })
       if (site) setActiveSite(site)
       if (user) setUser({ ...user, org_id: newOrg.id, org_role: 'owner' })
       onComplete(newOrg as Organization, site ?? null, form.getValues('template') as TemplateSlug)
@@ -263,12 +267,12 @@ function CreateWorkspaceStep({ plan, draft, onDraftChange, onValidChange, onBack
         <FormInput
           name="domain"
           control={form.control}
-          label="Website domain (optional)"
-          placeholder="www.yourbrand.com"
+          label={domainAllowed ? 'Website domain (optional)' : 'Website domain'}
+          placeholder={domainAllowed ? 'www.yourbrand.com' : slugHint?.slug ?? 'Generated from your organization name'}
           disabled={!domainAllowed}
           hint={domainAllowed
             ? "Leave empty if you don't have one yet — you can connect a domain later. It is connected once your paid plan is active."
-            : `Custom domains aren't included in ${plan.name}. You'll get a free subdomain; upgrade anytime to connect your own.`}
+            : `Custom domains start at the Core plan. On ${plan.name} your website name is generated from your organization name.`}
         />
         {domainState && !errors.domain && (
           <p className={['text-xs font-body', domainState.ok ? 'text-[var(--s-success)]' : 'text-[var(--s-danger)]'].join(' ')} role={domainState.ok ? undefined : 'alert'}>
@@ -501,7 +505,7 @@ export default function OnboardingPage() {
   return (
     <div className="flex-1 min-h-0 h-full overflow-y-auto bg-[var(--cms-main-bg)] px-4 py-12 flex">
       {/* m-auto centers when short, and lets the page scroll from the top when tall */}
-      <div className="w-full max-w-xl m-auto">
+      <div className={['w-full m-auto', step === 1 ? 'max-w-6xl' : 'max-w-xl'].join(' ')}>
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-2 mb-2">
             <Globe className="w-6 h-6 text-[var(--lito-gold)]" />
@@ -535,7 +539,14 @@ export default function OnboardingPage() {
             })}
           </div>
 
-          {step === 1 && <PlanStep selected={plan} onSelect={setPlan} onContinue={() => setStep(2)} />}
+          {step !== 1 && plan && !plan.is_free && (
+            <p role="status" className="mb-4 rounded-lg border border-[var(--lito-border)] bg-[var(--lito-gold)]/10 px-3 py-2 font-body text-xs text-[var(--text-secondary)]">
+              {plan.action === 'contact_sales'
+                ? `${plan.name}: waiting for sales confirmation. Your workspace uses the Free features until our team confirms it.`
+                : `${plan.name}: you pay at the last step. Your workspace uses the Free features until the payment is confirmed.`}
+            </p>
+          )}
+          {step === 1 && <PlanStep selected={plan} onSelect={(p) => { setPlan(p); setStep(2) }} />}
           {step === 2 && plan && <CreateWorkspaceStep plan={plan} draft={draft} onDraftChange={setDraft} onValidChange={setWorkspaceValid} onBack={() => setStep(1)} onComplete={handleWorkspaceCreated} />}
           {step === 3 && <SetupChecklistStep onDone={handleDone} />}
         </div>

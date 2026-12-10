@@ -5,6 +5,7 @@ import { productsService } from '@/services/content.service'
 import { useWebsiteStore, useBarcodeScanner, ScanButton, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { ProductsPageView } from './ProductsPageView'
+import { useEngagement } from '@/lib/useEngagement'
 import type { ProductType } from '@/types/content.types'
 
 export default function ProductsPageContainer() {
@@ -76,6 +77,8 @@ export default function ProductsPageContainer() {
   // the merchant zero feedback: the row(s) just silently stayed in the
   // list. Same toast + getErrorMessage pattern already used by
   // PagesPageContainer.tsx and the other reference files in this sweep.
+  const engagement = useEngagement('products', data?.data.map((p) => p.id) ?? [])
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => productsService.remove(id),
     onSuccess: () => {
@@ -130,6 +133,7 @@ export default function ProductsPageContainer() {
       products={data?.data ?? []}
       meta={data?.meta}
       isLoading={isLoading}
+      engagement={engagement}
       filter={filter}
       setFilter={setFilter}
       selectedIds={selectedIds}

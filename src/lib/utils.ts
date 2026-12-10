@@ -6,6 +6,12 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs))
 }
 
+const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })
+/** Rupiah, no decimals — e.g. "Rp 111.000". */
+export function formatIdr(n: number): string {
+  return IDR.format(n)
+}
+
 export function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return '—'
   try {
@@ -50,4 +56,13 @@ export function isImageMime(mimeType: string): boolean {
 
 export function isVideoMime(mimeType: string): boolean {
   return mimeType.startsWith('video/')
+}
+
+/** ISO timestamp → <input type="datetime-local"> value (browser's local time). */
+export function isoToLocalInput(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }

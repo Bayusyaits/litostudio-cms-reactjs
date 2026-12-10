@@ -55,6 +55,8 @@ export interface OrderPromotion {
 
 export interface Order {
   id: string
+  /** Server-provided: the statuses this order may move to next (see ORDER_STATUS_TRANSITIONS). */
+  allowed_next_statuses?: string[]
   org_id: string
   site_id: string
   customer_name: string | null

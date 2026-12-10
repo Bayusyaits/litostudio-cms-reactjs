@@ -1,3 +1,4 @@
+import type { EngagementRow } from '@litostudio/ui-cms'
 import { useState } from 'react'
 import { Package, Trash2, Plus, Pencil, LayoutTemplate, Search, X, Upload } from 'lucide-react'
 import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
@@ -95,13 +96,15 @@ interface Props {
    * site-id/navigation context the scan hook needs). Optional so this view
    * still renders fine standalone/in tests without it. */
   scanButton?: React.ReactNode
+  /** Live cart / wishlist / order counts by product id (Business+). Undefined leaves the columns out. */
+  engagement?: Map<string, EngagementRow>
 }
 
 export function ProductsPageView({
   products, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
   onNew, onImport, onEdit, onOpenEditor, onDelete, onBulkDelete,
-  scanButton,
+  scanButton, engagement,
 }: Props) {
   const [tab, setTab] = useState<'products' | 'reports'>('products')
 
@@ -187,6 +190,14 @@ export function ProductsPageView({
       width: '90px',
       render: (product) => <StockCell product={product} />,
     },
+    ...(engagement
+      ? ([['cart_count', 'In carts'], ['wishlist_count', 'Wishlists'], ['order_count', 'Orders']] as const).map(([key, header]): Column<Product> => ({
+          key,
+          header,
+          width: '90px',
+          render: (product) => <span className="font-body text-xs text-[var(--text-primary)]">{engagement.get(product.id)?.[key] ?? '—'}</span>,
+        }))
+      : []),
     {
       key: 'sort_order',
       header: 'Order',

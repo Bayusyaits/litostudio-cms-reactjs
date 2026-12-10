@@ -1,11 +1,11 @@
 /**
  * useTokenRefresh — proactively refreshes the Supabase access_token before it
- * expires, keeping the CMS session alive for up to 6 hours without the user
+ * expires, keeping the CMS session alive for the whole session without the user
  * having to log in again.
  *
  * Strategy:
  *  - Runs on mount and every CHECK_INTERVAL_MS (60 s).
- *  - If the hard 6-hour session ceiling (sessionExpiresAt) has passed → fullLogout.
+ *  - If the 24-hour session ceiling (sessionExpiresAt) has passed → fullLogout.
  *  - If the access_token expires within REFRESH_BUFFER_MS (5 min) → call
  *    POST /auth/refresh with the persisted refresh_token and store the new pair.
  *  - On refresh failure (expired/revoked refresh_token) → fullLogout.
@@ -62,7 +62,7 @@ export function useTokenRefresh(): void {
 
       const now = Date.now()
 
-      // ── Hard 6-hour session ceiling ──────────────────────────────────────
+      // ── Hard session ceiling ──────────────────────────────────────
       if (sessionExpiresAt !== null && now >= sessionExpiresAt) {
         fullLogout(sessionExpiredRedirect())
         return

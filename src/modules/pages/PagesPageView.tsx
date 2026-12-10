@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Plus, FileText, Trash2, Pencil, Globe } from 'lucide-react'
+import { Lock, Plus, FileText, Trash2, Pencil, Globe } from 'lucide-react'
 import { Skeleton, StatusBadge, useTemplateManifest, EnterpriseDataTable, Select, TourLauncher, pagesTour } from '@litostudio/ui-cms'
 import type { Page, PageStatus, PageListMeta, EDTColumn } from '@litostudio/ui-cms'
 
@@ -15,6 +15,8 @@ interface Props {
   allPages: Page[]
   meta: PageListMeta
   isLoading: boolean
+  /** Plan that unlocks the Menu, Header, Footer and Mobile switches; null when they are open. */
+  menuLockedFrom: string | null
   filter: Filter
   setFilter: (patch: Partial<Filter>) => void
   onDelete: (id: string) => void
@@ -67,13 +69,15 @@ function MenuToggle({ checked, onChange, disabled, disabledReason }: { checked: 
 }
 
 function buildPageColumns({
-  allPages, templateName, pageLabel,
+  allPages, templateName, pageLabel, menuLockedFrom,
   onToggleMenu, onToggleHeader, onToggleFooter, onToggleMobileMenu,
   onUpdateMenuLabel, onUpdateParentId, onUpdateSortOrder, onDelete,
 }: {
   allPages: Page[]
   templateName: (slug: string | null | undefined) => string
   pageLabel: (p: Page) => string
+  /** Plan that unlocks the menu switches; null when they are open. */
+  menuLockedFrom: string | null
   onToggleMenu: (id: string, is_in_menu: boolean) => void
   onToggleHeader: (id: string, is_header: boolean) => void
   onToggleFooter: (id: string, is_footer: boolean) => void
@@ -83,6 +87,11 @@ function buildPageColumns({
   onUpdateSortOrder: (id: string, order: number, allPages: Page[]) => void
   onDelete: (id: string) => void
 }, templateSlug: string | null | undefined): EDTColumn<Page>[] {
+  const lockFor = (page: Page) => {
+    const from = menuLockedFrom ?? page.locked
+    return from ? `Included from the ${from} plan` : null
+  }
+
   return [
     {
       key: 'sort_order',
@@ -205,8 +214,8 @@ function buildPageColumns({
             <MenuToggle
               checked={page.is_in_menu}
               onChange={() => onToggleMenu(page.id, !page.is_in_menu)}
-              disabled={footerOnly}
-              disabledReason="FAQ, Privacy, and Terms pages are footer-only and can't appear in the dropdown menu"
+              disabled={footerOnly || !!lockFor(page)}
+              disabledReason={lockFor(page) ?? "FAQ, Privacy, and Terms pages are footer-only and can't appear in the dropdown menu"}
             />
           </span>
         )
@@ -222,8 +231,8 @@ function buildPageColumns({
             <MenuToggle
               checked={page.is_header}
               onChange={() => onToggleHeader(page.id, !page.is_header)}
-              disabled={footerOnly}
-              disabledReason="FAQ, Privacy, and Terms pages are footer-only and can't appear in the header nav"
+              disabled={footerOnly || !!lockFor(page)}
+              disabledReason={lockFor(page) ?? "FAQ, Privacy, and Terms pages are footer-only and can't appear in the header nav"}
             />
           </span>
         )
@@ -239,8 +248,8 @@ function buildPageColumns({
             <MenuToggle
               checked={footerOnly ? true : page.is_footer}
               onChange={() => onToggleFooter(page.id, !page.is_footer)}
-              disabled={footerOnly}
-              disabledReason="FAQ, Privacy, and Terms pages must stay in the footer"
+              disabled={footerOnly || !!lockFor(page)}
+              disabledReason={lockFor(page) ?? "FAQ, Privacy, and Terms pages must stay in the footer"}
             />
           </span>
         )
@@ -256,8 +265,8 @@ function buildPageColumns({
             <MenuToggle
               checked={page.is_mobile_menu}
               onChange={() => onToggleMobileMenu(page.id, !page.is_mobile_menu)}
-              disabled={footerOnly}
-              disabledReason="FAQ, Privacy, and Terms pages are footer-only and can't appear in the mobile menu"
+              disabled={footerOnly || !!lockFor(page)}
+              disabledReason={lockFor(page) ?? "FAQ, Privacy, and Terms pages are footer-only and can't appear in the mobile menu"}
             />
           </span>
         )
@@ -270,11 +279,12 @@ function buildPageColumns({
       render: (page) => (
         <div className="flex gap-1 justify-end" onClick={(e) => e.stopPropagation()}>
           <Link
-            to={`/pages/${page.id}/edit`}
+            to={page.locked ? '/settings/billing' : `/pages/${page.id}/edit`}
             className="flex items-center justify-center w-7 h-7 rounded-md border border-[var(--lito-border)] text-[var(--text-muted)] no-underline hover:text-[var(--text-primary)] hover:border-[var(--text-muted)]"
-            title="Edit"
+            title={page.locked ? `Not on your website: included from the ${page.locked} plan` : 'Edit'}
+            aria-label={page.locked ? `Locked, included from the ${page.locked} plan` : 'Edit'}
           >
-            <Pencil size={12} />
+            {page.locked ? <Lock size={12} /> : <Pencil size={12} />}
           </Link>
           <button
             type="button"
@@ -291,7 +301,7 @@ function buildPageColumns({
 }
 
 export function PagesPageView({
-  pages, allPages, meta, isLoading, filter, setFilter,
+  pages, allPages, meta, isLoading, menuLockedFrom, filter, setFilter,
   onDelete, onToggleMenu, onToggleHeader, onToggleFooter, onToggleMobileMenu,
   onUpdateMenuLabel, onUpdateParentId, onUpdateSortOrder,
 }: Props) {
@@ -314,6 +324,7 @@ export function PagesPageView({
   const pageLabel = (p: Page) => p.title ?? p.slug
 
   const columns = buildPageColumns({
+    menuLockedFrom,
     allPages, templateName, pageLabel,
     onToggleMenu, onToggleHeader, onToggleFooter, onToggleMobileMenu,
     onUpdateMenuLabel, onUpdateParentId, onUpdateSortOrder, onDelete,
@@ -336,6 +347,26 @@ export function PagesPageView({
           <TourLauncher skin="cms" config={pagesTour} />
         </div>
       </div>
+
+      {menuLockedFrom && (
+        <div className="cms-card mb-4 flex flex-wrap items-center gap-3 p-3">
+          <Lock size={14} className="text-[var(--text-muted)]" aria-hidden />
+          <p className="font-body text-sm text-[var(--text-muted)] flex-1">
+            Changing your header and footer menus is included from the {menuLockedFrom} plan. Your current menus stay on your website.
+          </p>
+          <Link to="/settings/billing" className="cms-btn cms-btn-primary">View plan and billing</Link>
+        </div>
+      )}
+
+      {allPages.some((p) => p.locked) && (
+        <div className="cms-card mb-4 flex flex-wrap items-center gap-3 p-3">
+          <Lock size={14} className="text-[var(--text-muted)]" aria-hidden />
+          <p className="font-body text-sm text-[var(--text-muted)] flex-1">
+            Pages with a lock are kept, but are not shown on your website and cannot be edited on your current plan.
+          </p>
+          <Link to="/settings/billing" className="cms-btn cms-btn-primary">View plan and billing</Link>
+        </div>
+      )}
 
       <div data-tour="cms-pages-filters" className="flex gap-[10px] mb-4">
         <input

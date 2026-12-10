@@ -63,12 +63,16 @@ export function StepUpConfirmDialog({ open, onClose, onConfirmed, title, descrip
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const started = useRef(false)
 
   // Kick off factor lookup (+ enroll-and-challenge, or challenge-only) fresh
   // every time the dialog opens — never reuse a stale challenge_id across
   // opens, TOTP challenges expire quickly.
   useEffect(() => {
-    if (!open) return
+    // One setup per opening: a second run would replace the factor behind the QR already on screen.
+    if (!open) { started.current = false; return }
+    if (started.current) return
+    started.current = true
     setLoading(true)
     setError(null)
     setCode('')
@@ -123,7 +127,7 @@ export function StepUpConfirmDialog({ open, onClose, onConfirmed, title, descrip
       onConfirmed()
       onClose()
     } catch (err) {
-      setError(getErrorMessage(err))
+      setError(`${getErrorMessage(err)}. Wait for the next code in your app and try again, and check that your phone sets its time automatically.`)
       setCode('')
     } finally {
       setBusy(false)
@@ -185,9 +189,11 @@ export function StepUpConfirmDialog({ open, onClose, onConfirmed, title, descrip
             <>
               {enrollment && (
                 <div className="mb-4 p-4 rounded-md bg-[var(--cms-surface-2,#fff)] border border-[var(--lito-border)] text-center">
-                  <p className="font-body text-[12.5px] text-[var(--text-muted)] mb-3">
-                    This action requires an authenticator app. Scan the QR code below, or enter the key manually, then enter the 6-digit code it generates.
-                  </p>
+                  <ol className="font-body text-[12.5px] text-[var(--text-muted)] mb-3 text-left list-decimal pl-5 space-y-1">
+                    <li>Install Google Authenticator, Microsoft Authenticator, Authy or 1Password on your phone.</li>
+                    <li>In that app, choose add account and scan this QR code. It appears as <strong>Lito Studio CMS</strong>.</li>
+                    <li>Type the 6-digit code the app shows below.</li>
+                  </ol>
                   <img
                     src={svgToDataUri(enrollment.qrCodeSvg)}
                     alt="Scan with your authenticator app"
@@ -219,6 +225,21 @@ export function StepUpConfirmDialog({ open, onClose, onConfirmed, title, descrip
                     required
                   />
                 </>
+              )}
+
+              {!enrollment && factorId && (
+                <details className="mt-3 font-body text-[12.5px] text-[var(--text-muted)]">
+                  <summary className="cursor-pointer font-medium text-[var(--lito-teal)]">I don’t have a code or haven’t connected an app</summary>
+                  <div className="mt-2 space-y-2">
+                    <p>An authenticator app is already linked to this account, so a new QR code can’t be shown here. That protects you if someone else learns your password.</p>
+                    <ol className="list-decimal pl-5 space-y-1">
+                      <li>Open the authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy, 1Password).</li>
+                      <li>Look for <strong>Lito Studio CMS</strong>. Older setups may be listed under your email or a web address.</li>
+                      <li>No entry, or phone lost? Ask an owner or admin to open Settings → Security and select <strong>Reset</strong> next to your name. Then sign in again.</li>
+                      <li>If you are the owner, contact Lito Studio support to reset it.</li>
+                    </ol>
+                  </div>
+                </details>
               )}
 
               {error && (

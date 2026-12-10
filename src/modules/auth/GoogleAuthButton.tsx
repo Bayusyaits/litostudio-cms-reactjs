@@ -71,7 +71,7 @@ export function GoogleAuthButton({ label, onError, beforeRedirect }: Props) {
         type="button"
         onClick={() => void start(false)}
         disabled={loading}
-        className="w-full flex items-center gap-3 rounded-lg border border-[var(--lito-border)] bg-white px-3 py-2.5 text-left hover:bg-[var(--surface-2,#f6f7f8)] disabled:opacity-60"
+        className="w-full flex items-center gap-3 rounded-lg border border-[var(--lito-border)] bg-[var(--cms-card-bg)] text-[var(--text-primary)] px-3 py-2.5 text-left cursor-pointer hover:bg-[var(--lito-cream-alt)] disabled:opacity-60"
       >
         {account.avatarUrl ? (
           <img src={account.avatarUrl} alt="" referrerPolicy="no-referrer" className="w-9 h-9 rounded-full object-cover" />

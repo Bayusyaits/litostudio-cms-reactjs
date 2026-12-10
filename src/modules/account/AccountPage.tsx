@@ -1,0 +1,110 @@
+// /account — the signed-in person's own profile: details, appearance, password and billing.
+import { lazy, Suspense } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { AccountRow, AccountSection, AccountSettings, AvatarRow, EmailRow, GoogleRow, GOOGLE_LINK_FLAG, PhoneNumberManager, NameRow, PasswordSection, useOrgStore, type AccountTab } from '@litostudio/ui-cms'
+import { useAuthStore } from '@/stores/auth.store'
+import { useThemeStore } from '@/stores/theme.store'
+import { authService } from '@/services/auth.service'
+
+// Its own tabs use ?tab=, so the sections here are part of the path.
+const BillingHistoryPage = lazy(() => import('@/modules/settings/billing/BillingHistoryPage'))
+
+export default function AccountPage() {
+  const { section } = useParams()
+  const navigate = useNavigate()
+  const { user, setUser, fullLogout } = useAuthStore()
+  const org = useOrgStore((s) => s.org)
+  const { colorMode, setColorMode } = useThemeStore()
+  const qc = useQueryClient()
+  const profile = useQuery({ queryKey: ['account-profile', user?.id], queryFn: () => authService.getProfile(), enabled: !!user }).data
+  if (!user) return null
+
+  async function setAvatar(avatar_url: string | null) {
+    setUser({ ...user!, avatar_url })
+    await qc.invalidateQueries({ queryKey: ['account-profile'] })
+  }
+
+  async function connectGoogle() {
+    const url = await authService.linkGoogle()
+    sessionStorage.setItem(GOOGLE_LINK_FLAG, '1')
+    window.location.assign(url)
+  }
+
+  async function saveName(full_name: string) {
+    await authService.updateProfile({ full_name })
+    setUser({ ...user!, full_name })
+  }
+
+  async function changePassword(current: string, next: string) {
+    await authService.changePassword(current, next)
+    fullLogout('/login')
+  }
+
+  const tabs: AccountTab[] = [
+    {
+      key: 'account', label: 'Account',
+      content: (
+        <>
+        <AccountSection title="Account" description="Review your account details">
+          <AvatarRow
+            name={user.full_name ?? user.email}
+            src={user.avatar_url}
+            onUpload={async (image) => setAvatar(await authService.uploadAvatar(image))}
+            onRemove={async () => { await authService.removeAvatar(); await setAvatar(null) }}
+          />
+          <NameRow name={user.full_name ?? ''} onSave={saveName} />
+          <EmailRow email={user.email} verified={profile?.email_verified} onResend={() => authService.resendVerification(user.email)} />
+          <GoogleRow google={profile?.google} onConnect={connectGoogle} />
+          <AccountRow label="Role" hint="Your role in this workspace"><span className="capitalize">{user.org_role ?? 'Member'}</span></AccountRow>
+          {org && (
+            <AccountRow label="Plan" hint={`The plan of ${org.name}`}>
+              <span className="capitalize">{(org.plan ?? 'free').replace(/-/g, ' ')}</span>
+              <Link to="/account/billing" className="cms-btn">Billing</Link>
+            </AccountRow>
+          )}
+        </AccountSection>
+        <AccountSection title="Phone number" description="Verified with a code sent on WhatsApp">
+          <div className="p-5"><PhoneNumberManager /></div>
+        </AccountSection>
+        </>
+      ),
+    },
+    {
+      key: 'general', label: 'General',
+      content: (
+        <AccountSection title="General" description="Preferences for this browser">
+          <AccountRow label="Appearance" hint="Light, dark, or the same as your device">
+            <select className="cms-input" aria-label="Appearance" value={colorMode} onChange={(e) => setColorMode(e.target.value as typeof colorMode)}>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="system">System</option>
+            </select>
+          </AccountRow>
+        </AccountSection>
+      ),
+    },
+    {
+      key: 'security', label: 'Password & security',
+      content: (
+        <>
+          <PasswordSection onChange={changePassword} />
+          <AccountSection title="Sign-in protection" description="Two-factor authentication and your devices">
+            <AccountRow label="Two-factor authentication" hint="Ask for a code from an authenticator app when you sign in">
+              <Link to="/settings/security" className="cms-btn">Manage</Link>
+            </AccountRow>
+            <AccountRow label="Devices" hint="See where you are signed in and remove a device">
+              <Link to="/settings" className="cms-btn">Manage</Link>
+            </AccountRow>
+          </AccountSection>
+        </>
+      ),
+    },
+    {
+      key: 'billing', label: 'Billing',
+      content: <div className="-mx-6"><Suspense fallback={<p className="px-6 font-body text-sm text-[var(--text-muted)]">Loading…</p>}><BillingHistoryPage /></Suspense></div>,
+    },
+  ]
+
+  return <AccountSettings tabs={tabs} active={section ?? null} onTab={(key) => navigate(`/account/${key}`)} />
+}

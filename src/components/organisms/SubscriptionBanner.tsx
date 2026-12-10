@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { planPaymentService, type SubscriptionState } from '@litostudio/ui-cms'
+import { orgService, planPaymentService, type SubscriptionState } from '@litostudio/ui-cms'
 
 /** Reminder window mirrors the backend (7d monthly / 30d yearly); the API only sends days_left, so show from 30d. */
 const SHOW_REMINDER_WITHIN_DAYS = 30
@@ -24,7 +24,18 @@ export function SubscriptionBanner() {
     refetchInterval: 5 * 60_000,
     retry: false,
   })
+  const sales = useQuery({ queryKey: ['billing', 'contact-sales'], queryFn: orgService.getSalesRequest, staleTime: 60_000, retry: false })
   const msg = data ? message(data) : null
+  if (data && !msg && sales.data?.requested && data.plan !== 'enterprise') {
+    return (
+      <div role="status" className="px-5 py-[7px] border-b text-center bg-[rgba(212,168,83,0.10)] border-[rgba(212,168,83,0.20)] text-[var(--lito-gold-deep)]">
+        <p className="font-body text-xs m-0">
+          Your Enterprise request is waiting for sales confirmation. Until then your current plan applies.{' '}
+          <Link to="/settings/billing" className="underline font-semibold">View</Link>
+        </p>
+      </div>
+    )
+  }
   if (!data || !msg) return null
   const to = `/onboarding/payment?plan=${encodeURIComponent(data.open_payment?.plan_key ?? data.pending_plan ?? data.plan)}`
   const color = msg.tone === 'bad'

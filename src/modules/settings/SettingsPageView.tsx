@@ -1,3 +1,4 @@
+import { useCustomDomain } from '@/hooks/useCustomDomain'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -8,7 +9,7 @@ import {
 } from 'lucide-react'
 import type { Organization, Site } from '@litostudio/ui-cms'
 import type { Theme } from '@litostudio/ui-cms'
-import { PhoneNumberManager } from './PhoneNumberManager'
+import { PhoneNumberManager } from '@litostudio/ui-cms'
 import { ThemePreview } from '@/components/molecules/ThemePreview'
 import { ImageUploader } from '@litostudio/ui-cms'
 import type { TrustedDevice } from '@/services/devices.service'
@@ -264,6 +265,7 @@ export function SettingsPageView({
     defaultValues: { name: org?.name ?? '' },
   })
 
+  const canUseDomain = useCustomDomain()
   const siteForm = useForm<SiteValues>({
     resolver: zodResolver(siteSchema),
     mode: 'onChange',
@@ -281,7 +283,7 @@ export function SettingsPageView({
 
   function handleSaveSite(v: SiteValues) {
     const existing = (activeSite?.settings ?? {}) as Record<string, unknown>
-    onSaveSite({ name: v.name, domain: v.domain || undefined, settings: existing })
+    onSaveSite({ name: v.name, domain: canUseDomain ? v.domain || undefined : undefined, settings: existing })
   }
 
   return (
@@ -369,13 +371,17 @@ export function SettingsPageView({
                 </div>
               </FormRow>
 
-              <FormRow label="Domain" hint="The primary domain for this website">
-                <input
-                  {...siteForm.register('domain')}
-                  type="text"
-                  className="cms-input h-[34px]"
-                  placeholder="e.g. litostudio.id"
-                />
+              <FormRow label="Domain" hint={!canUseDomain ? 'Custom domains are included from the Core plan. Your website name is generated for you.' : !activeSite?.domain && activeSite?.display_domain ? `${activeSite.display_domain} is added but not connected yet — finish DNS setup in Domains.` : 'The primary domain for this website'}>
+                {canUseDomain ? (
+                  <input
+                    {...siteForm.register('domain')}
+                    type="text"
+                    className="cms-input h-[34px]"
+                    placeholder={activeSite?.display_domain ?? 'e.g. litostudio.id'}
+                  />
+                ) : (
+                  <input type="text" className="cms-input h-[34px] opacity-60 cursor-not-allowed" value={activeSite.domain ?? activeSite.slug} disabled readOnly />
+                )}
               </FormRow>
 
               <FormRow label="Site ID" hint="Read-only unique identifier">

@@ -41,6 +41,11 @@ export function useWorkspaceHydration(): { isHydrating: boolean } {
   // very first render already reports "loading" instead of "onboarding"
   // whenever hydration is actually about to happen, closing the race.
   const [isHydrating, setIsHydrating] = useState(() => !!(user?.org_id && !org))
+  // Onboarding must be shown only once the SERVER confirmed this user has no
+  // organization. A fresh login (or OAuth) can hand us a user without org_id
+  // before /organizations/mine answered; without this the layout redirected
+  // returning users to /onboarding while the adoption fetch was still in flight.
+  const [membershipCheckedFor, setMembershipCheckedFor] = useState<string | null>(null)
 
   // ── Stale-workspace guard ──────────────────────────────────────────────────
   // org/site are persisted in localStorage, so a different account signing in on
@@ -81,14 +86,15 @@ export function useWorkspaceHydration(): { isHydrating: boolean } {
         if (cancelled) return
         const mine = res?.data ?? []
         const found = mine.find((o) => o.id === user.org_id) ?? mine[0]
-        if (!found) return
+        if (!found) { setMembershipCheckedFor(user.id); return }
         const target = found as typeof found & { org_role?: OrgRole }
         if (user.org_id !== target.id || user.org_role !== target.org_role) {
           setUser({ ...user, org_id: target.id, org_role: target.org_role ?? user.org_role })
         }
         if (!org || org.id !== target.id) setOrg(target)
+        setMembershipCheckedFor(user.id)
       })
-      .catch(() => { /* offline/403 — keep current state */ })
+      .catch(() => { if (!cancelled) setMembershipCheckedFor(user.id) /* offline/403 — keep current state */ })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, user?.org_id, org?.id])
@@ -113,6 +119,23 @@ export function useWorkspaceHydration(): { isHydrating: boolean } {
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, user?.org_id, org?.id])
+
+  // ── Refresh the persisted active site ──────────────────────────────────────
+  // The active site lives in localStorage, so its domain/name can be stale (e.g. a domain added in the Domains
+  // module or at onboarding, or a rename elsewhere). Re-read the org's sites once per workspace and adopt fresh values.
+  useEffect(() => {
+    if (!org?.id || !activeSite?.id) return
+    let cancelled = false
+    qc.fetchQuery({ queryKey: ['sites', org.id], queryFn: () => orgService.getSitesByOrg(org.id), staleTime: 60_000 })
+      .then((res) => {
+        if (cancelled) return
+        const fresh = res?.data?.find((s) => s.id === activeSite.id)
+        if (fresh && (fresh.domain !== activeSite.domain || fresh.display_domain !== activeSite.display_domain || fresh.name !== activeSite.name)) setActiveSite(fresh)
+      })
+      .catch(() => { /* keep persisted copy */ })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [org?.id, activeSite?.id])
 
   // ── Hydrate org → site ─────────────────────────────────────────────────────
   // Only the LATEST run may touch state, and every run ends by clearing
@@ -179,5 +202,6 @@ export function useWorkspaceHydration(): { isHydrating: boolean } {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, user?.org_id, org?.id, activeSite?.id])
 
-  return { isHydrating }
+  const awaitingMembership = !!user?.id && !org && membershipCheckedFor !== user.id
+  return { isHydrating: isHydrating || awaitingMembership }
 }

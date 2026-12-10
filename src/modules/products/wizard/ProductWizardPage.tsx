@@ -111,6 +111,7 @@ export default function ProductWizardPage() {
   const [productType, setProductType] = useState<ProductType>('product')
   const [tags, setTags] = useState<string[]>([])
   const [status, setStatus] = useState<ContentStatus>('draft')
+  const [scheduledAt, setScheduledAt] = useState<string | null>(null)
 
   const [categoryId, setCategoryId] = useState<string | null>(null)
   const [brandId, setBrandId] = useState<string | null>(null)
@@ -166,6 +167,7 @@ export default function ProductWizardPage() {
     setSortOrder(String(product.sort_order ?? 0))
     setTags(product.tags ?? [])
     setStatus(product.status)
+    setScheduledAt((product as { publish_at?: string | null }).publish_at ?? null)
     setCategoryId(product.category_id ?? null)
     setBrandId(product.brand_id ?? null)
     setCoverImage(product.cover_image ?? null)
@@ -237,6 +239,10 @@ export default function ProductWizardPage() {
   const doSave = useCallback(async (nextStatus?: ContentStatus, opts?: { auto?: boolean }) => {
     const auto = opts?.auto === true
     const effectiveStatus = nextStatus ?? status
+    if (effectiveStatus === 'scheduled' && !scheduledAt) {
+      setSaveError('Pick the date and time this product should go live, or choose another visibility.')
+      return
+    }
     if (isPublishedStatus(effectiveStatus)) {
       const priceNum = price ? Number(price) : 0
       if (!priceNum || priceNum <= 0) {
@@ -349,6 +355,7 @@ export default function ProductWizardPage() {
         product_type: productType,
         sort_order: sortOrder !== '' ? Number(sortOrder) : 0,
         status: nextStatus ?? status,
+        publish_at: (nextStatus ?? status) === 'scheduled' ? scheduledAt : null,
         tags,
         category_id: categoryId,
         brand_id: brandId,
@@ -407,7 +414,7 @@ export default function ProductWizardPage() {
       setIsSaving(false)
     }
   }, [
-    productId, activeSite, name, slug, sku, productType, sortOrder, status, tags, categoryId, brandId,
+    productId, activeSite, name, slug, sku, productType, sortOrder, status, scheduledAt, tags, categoryId, brandId,
     coverImage, images, videoUrl, price, compareAtPrice, isFeatured, preOrder, daysToShip,
     isDigital, digitalFileUrl, weightGrams, lengthCm, widthCm, heightCm, biteshipCategory,
     description, minStock, inventoryQuantity, inventoryTrackStock, hasVariants, product?.extra, navigate, queryClient,
@@ -461,6 +468,8 @@ export default function ProductWizardPage() {
         <PublishCard
           status={status}
           onStatusChange={setStatus}
+          scheduledAt={scheduledAt}
+          onScheduledAtChange={setScheduledAt}
           onSave={() => void doSave()}
           onPublish={() => void doSave(isPublishedStatus(status) ? 'draft' : 'published')}
           isSaving={isSaving}

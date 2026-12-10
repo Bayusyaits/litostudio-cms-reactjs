@@ -1,5 +1,6 @@
 import { Building2, Trash2, LayoutTemplate, Pencil, Plus, Search, X } from 'lucide-react'
 import { Button, SearchInput, DataTable, type DataTableColumn as Column } from '@litostudio/ui-cms'
+import { GeneralBrandsList } from './GeneralBrandsList'
 import { getTitle } from '@/types/content.types'
 import type { Brand } from '@/types/content.types'
 
@@ -12,9 +13,10 @@ interface Props {
   onDelete: (id: string) => void
   onOpenEditor: (id: string) => void
   onNew: () => void
+  canManage: boolean
 }
 
-export function BrandsPageView({ brands, isLoading, search, onSearch, onEdit, onDelete, onOpenEditor, onNew }: Props) {
+export function BrandsPageView({ brands, isLoading, search, onSearch, onEdit, onDelete, onOpenEditor, onNew, canManage }: Props) {
   const columns: Column<Brand>[] = [
     {
       key: 'name',
@@ -36,7 +38,7 @@ export function BrandsPageView({ brands, isLoading, search, onSearch, onEdit, on
       key: 'actions',
       header: '',
       width: '60px',
-      render: (b) => (
+      render: (b) => canManage && (
         <div className="flex items-center gap-1 justify-end">
           <Button skin="cms" size="icon" variant="ghost" onClick={() => onEdit(b.id)} aria-label="Edit fields" title="Edit fields">
             <Pencil className="w-3.5 h-3.5" />
@@ -56,9 +58,11 @@ export function BrandsPageView({ brands, isLoading, search, onSearch, onEdit, on
     <div className="p-6 space-y-5 overflow-y-auto">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Brands</h1>
-        <Button skin="cms" onClick={onNew} leftIcon={<Plus className="w-4 h-4" />}>
-          New Brand
-        </Button>
+        {canManage && (
+          <Button skin="cms" onClick={onNew} leftIcon={<Plus className="w-4 h-4" />}>
+            New Brand
+          </Button>
+        )}
       </div>
       <SearchInput skin="cms" icon={<Search className="w-3.5 h-3.5" />} clearIcon={<X className="w-3.5 h-3.5" />} value={search} onChange={onSearch} placeholder="Search brands…" className="w-64" />
       <div className="cms-card overflow-hidden">
@@ -71,6 +75,7 @@ export function BrandsPageView({ brands, isLoading, search, onSearch, onEdit, on
           emptyIcon={<Building2 />}
         />
       </div>
+      <GeneralBrandsList search={search} />
     </div>
   )
 }

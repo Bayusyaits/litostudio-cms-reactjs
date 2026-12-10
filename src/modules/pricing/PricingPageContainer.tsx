@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { pricingService } from '@/services/content.service'
 import { useWebsiteStore, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { PricingPageView } from './PricingPageView'
+import { PricingFormDialog } from './PricingFormDialog'
+import type { PricingPackage } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
 
 export default function PricingPageContainer() {
@@ -15,6 +17,8 @@ export default function PricingPageContainer() {
   const queryState = useListQueryState({ defaultLimit: 20, filterKeys: ['status'] })
   const status = (queryState.filters.status ?? '') as ContentStatus | ''
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  // undefined = closed, null = adding a new one
+  const [editing, setEditing] = useState<PricingPackage | null | undefined>(undefined)
 
   const { data, isLoading } = useQuery({
     queryKey: ['pricing', activeSite?.id, queryState.search, status, queryState.page, queryState.limit],
@@ -75,7 +79,10 @@ export default function PricingPageContainer() {
   }, [queryState])
 
   return (
+    <>
     <PricingPageView
+      onNew={() => setEditing(null)}
+      onEdit={setEditing}
       packages={data?.data ?? []}
       meta={data?.meta}
       isLoading={isLoading}
@@ -87,5 +94,9 @@ export default function PricingPageContainer() {
       onDelete={(id) => deleteMutation.mutate(id)}
       onBulkDelete={(ids) => bulkDeleteMutation.mutate({ ids })}
     />
+    {editing !== undefined && activeSite && (
+      <PricingFormDialog item={editing ?? undefined} siteId={activeSite.id} onClose={() => setEditing(undefined)} />
+    )}
+    </>
   )
 }

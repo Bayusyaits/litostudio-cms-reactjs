@@ -1,3 +1,4 @@
+import type { EngagementRow } from '@litostudio/ui-cms'
 import { Tag, Trash2, Plus, Pencil } from 'lucide-react'
 import { EnterpriseDataTable, Select } from '@litostudio/ui-cms'
 import type { EDTColumn, EDTServerProps } from '@litostudio/ui-cms'
@@ -42,6 +43,8 @@ interface Filter {
 }
 
 interface Props {
+  /** Customers who used each promotion (Business+). */
+  engagement?: Map<string, EngagementRow>
   promotions: Promotion[]
   meta?: { total: number; page: number; per_page: number }
   isLoading: boolean
@@ -55,7 +58,7 @@ interface Props {
   scanButton?: React.ReactNode
 }
 
-export function PromotionsPageView({ promotions, meta, isLoading, filter, setFilter, onNew, onEdit, onDelete, scanButton }: Props) {
+export function PromotionsPageView({ promotions, meta, isLoading, filter, setFilter, onNew, onEdit, onDelete, scanButton, engagement }: Props) {
   const columns: EDTColumn<Promotion>[] = [
     {
       key: 'name',
@@ -144,6 +147,14 @@ export function PromotionsPageView({ promotions, meta, isLoading, filter, setFil
         </span>
       ),
     },
+    ...(engagement
+      ? [{
+          key: 'users',
+          label: 'Users',
+          width: 90,
+          render: (promo: Promotion) => <span className="font-body text-xs text-[var(--text-primary)]">{engagement.get(promo.id)?.users ?? '—'}</span>,
+        }]
+      : []),
     {
       key: 'ends_at',
       label: 'Ends',

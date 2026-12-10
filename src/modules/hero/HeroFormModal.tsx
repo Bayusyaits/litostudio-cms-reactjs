@@ -13,6 +13,7 @@
  *   cta_label   → extra.cta_label
  *   category    → extra.category
  */
+import { LocationInput } from '@/components/molecules/LocationInput'
 import { useState, useEffect, useRef } from 'react'
 import { X, Save } from 'lucide-react'
 import { Button, ImageUploader, FIELD_LIMITS, FormField, TextAreaField, Select } from '@litostudio/ui-cms'
@@ -252,14 +253,7 @@ export function HeroFormModal({ slide, siteId, onClose, onSaved }: Props) {
               value={sortOrder}
               onChange={(e) => setSortOrder(Number(e.target.value))}
             />
-            <FormField
-              label="Location"
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="e.g. Bali, Indonesia"
-              maxLength={FIELD_LIMITS.LOCATION}
-            />
+            <LocationInput kind="place" label="Location" value={location} onChange={setLocation} placeholder="e.g. Bali, Indonesia" />
             <FormField
               label="Region"
               type="text"

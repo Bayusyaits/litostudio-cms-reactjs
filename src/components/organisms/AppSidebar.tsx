@@ -1,18 +1,18 @@
-import { NavLink, Link, useLocation } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { NavLink, useLocation, Link } from 'react-router-dom'
+import { useMenuTree } from '@/hooks/useMenuTree'
 import {
   LayoutDashboard, FileText, BookOpen, Image, Film, MapPin,
   Megaphone, Globe, Settings, Users, BarChart2, Search,
   LogOut, Tag, Hash, Palette, Sliders,
   Package, Layers, MessageSquare, HelpCircle, Puzzle,
   Briefcase, Quote, DollarSign, Tv2, MessageCircle,
-  ShoppingBag, Mail, Inbox, Bot, Link2, Rocket, FileSpreadsheet,
+  Store, ShoppingBag, Mail, Inbox, Bot, Link2, Rocket, FileSpreadsheet,
   Building2, Languages, Truck, Scale, Percent, Award, Settings2, Upload,
-  RotateCcw, Newspaper, LayoutGrid, Lock, PanelTop, PanelBottom, CreditCard, Plug,
+  RotateCcw, Newspaper, LayoutGrid, Lock, PanelTop, PanelBottom, CreditCard, Plug, ShieldCheck,
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { menuService, type MenuNode } from '@/services/menu.service'
+import { type MenuNode } from '@/services/menu.service'
 import { WorkspaceSwitcher, useWebsiteStore } from '@litostudio/ui-cms'
 
 // 2026-08-10 (MARKETING-PRICING-PLAN.md, user-confirmed via AskUserQuestion —
@@ -42,7 +42,7 @@ const ICONS: Record<string, React.ElementType> = {
   Tag, Hash, Palette, Sliders,
   Package, Layers, MessageSquare, HelpCircle, Puzzle,
   Briefcase, Quote, DollarSign, Tv2, MessageCircle,
-  ShoppingBag, Mail, Inbox, Bot, Link2, Rocket, FileSpreadsheet,
+  Store, ShoppingBag, Mail, Inbox, Bot, Link2, Rocket, FileSpreadsheet,
   Building2, Languages, Truck, Scale, Percent, Award, Settings2, Upload,
   RotateCcw, Newspaper, LayoutGrid,
   // 2026-09-25: Header / Footer editors (migrations/20260925101000_cms_menu_header_footer_editor.sql)
@@ -51,6 +51,8 @@ const ICONS: Record<string, React.ElementType> = {
   CreditCard,
   // 2026-12-09: Settings › Website connection (migrations/20261209200000_cms_menu_website_connection.sql)
   Plug,
+  // 2026-12-10: Settings › Security / two-factor (migrations/20261210110000_cms_menu_security.sql)
+  ShieldCheck,
 }
 
 // Fail-open fallback — used only while the menu tree is loading/erroring, or
@@ -148,28 +150,30 @@ function UserWidget() {
 
   return (
     <div className="border-t border-[var(--cms-sidebar-div)] px-4 py-3 flex items-center gap-[10px]">
-      {/* Avatar */}
-      {user?.avatar_url ? (
-        <img
-          src={user.avatar_url}
-          alt={user.full_name ?? 'User'}
-          className="w-8 h-8 rounded-full object-cover shrink-0"
-        />
-      ) : (
-        <div className="w-8 h-8 rounded-full bg-[rgba(212,168,83,0.15)] flex items-center justify-center shrink-0 font-body text-xs font-medium text-[var(--lito-gold)]">
-          {initials}
-        </div>
-      )}
+      <Link to="/account" title="My profile" className="flex-1 min-w-0 flex items-center gap-[10px] no-underline">
+        {/* Avatar */}
+        {user?.avatar_url ? (
+          <img
+            src={user.avatar_url}
+            alt={user.full_name ?? 'User'}
+            className="w-8 h-8 rounded-full object-cover shrink-0"
+          />
+        ) : (
+          <div className="w-8 h-8 rounded-full bg-[rgba(212,168,83,0.15)] flex items-center justify-center shrink-0 font-body text-xs font-medium text-[var(--lito-gold)]">
+            {initials}
+          </div>
+        )}
 
-      {/* Name + role */}
-      <div className="flex-1 min-w-0">
-        <div className="font-body text-xs font-medium text-[rgba(247,244,238,0.80)] truncate">
-          {user?.full_name ?? user?.email ?? 'User'}
+        {/* Name + role */}
+        <div className="flex-1 min-w-0">
+          <div className="font-body text-xs font-medium text-[rgba(247,244,238,0.80)] truncate">
+            {user?.full_name ?? user?.email ?? 'User'}
+          </div>
+          <div className="font-body text-[10px] text-[var(--cms-sidebar-label)] capitalize">
+            {user?.role ?? 'Member'}
+          </div>
         </div>
-        <div className="font-body text-[10px] text-[var(--cms-sidebar-label)] capitalize">
-          {user?.role ?? 'Member'}
-        </div>
-      </div>
+      </Link>
 
       {/* Logout */}
       <button
@@ -195,12 +199,7 @@ export function AppSidebar() {
   // matches the addon system's own cache TTL (addons.routes.ts CACHE_TTL);
   // a superadmin toggle still reaches this menu within that window without
   // polling on every render.
-  const menuQuery = useQuery({
-    queryKey: ['cms', 'menu', activeSite?.id],
-    queryFn: () => menuService.getTree(activeSite!.id),
-    enabled: !!activeSite?.id,
-    staleTime: 5 * 60 * 1000,
-  })
+  const menuQuery = useMenuTree(activeSite?.id)
   // Fail open (no site selected yet, still loading, or the fetch errored):
   // fall back to a small baseline menu rather than an empty sidebar — same
   // trade-off the old addonSlug fail-open comment already accepted here,
@@ -238,28 +237,21 @@ export function AppSidebar() {
 
               {visibleItems.map(({ label, icon: Icon, to, locked, lockReason }) => (
                 locked ? (
-                  // 2026-08-10 (MARKETING-PRICING-PLAN.md, user-confirmed via
-                  // AskUserQuestion — "Show locked with 🔒 + upsell tooltip"):
-                  // addon/plan-gated items stay visible but dimmed, with a
-                  // lock icon and a native title tooltip carrying the
-                  // server-computed reason (add-on name + price, or plan
-                  // name — see cms-menu.routes.ts computeLock()). Clicking
-                  // deep-links to Settings → Add-ons (the existing
-                  // AddonsPageContainer route) instead of the item's own
-                  // (backend-blocked) path — that's the upgrade path, not a
-                  // navigation the user could actually use yet.
-                  <Link
+                  // Locked items stay visible but disabled, with the reason as a tooltip. Typing the address
+                  // still shows the upgrade notice (LockedFeatureGate).
+                  <span
                     key={to}
-                    to="/addons"
+                    role="link"
+                    aria-disabled="true"
                     title={lockReason ?? 'Requires an add-on or plan upgrade'}
-                    className="cms-nav-item flex justify-between opacity-45 hover:opacity-70"
+                    className="cms-nav-item flex justify-between opacity-45 cursor-not-allowed"
                   >
                     <span className="flex items-center gap-[9px] min-w-0">
                       <Icon size={15} className="shrink-0 opacity-85" />
                       <span className="leading-none truncate">{label}</span>
                     </span>
                     <Lock size={12} className="shrink-0 opacity-70" aria-hidden="true" />
-                  </Link>
+                  </span>
                 ) : (
                   <NavLink
                     key={to}

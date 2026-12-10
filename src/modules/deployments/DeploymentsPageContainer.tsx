@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { http, EnterpriseDataTable, Select, TourLauncher, deployTour, useListQueryState } from '@litostudio/ui-cms'
+import { http, EnterpriseDataTable, Select, TourLauncher, deployTour, useListQueryState, useToast, getErrorMessage } from '@litostudio/ui-cms'
 import type { EDTColumn } from '@litostudio/ui-cms'
 import type { ApiResponse } from '@/types/api.types'
 import { useOrgStore } from '@litostudio/ui-cms'
@@ -48,6 +48,18 @@ const STATUS_STYLE: Record<string, string> = {
   failed:   'text-[var(--cms-danger)] bg-[var(--cms-danger-bg)]',
   cancelled: 'bg-[var(--cms-surface-3,rgba(0,0,0,0.04))] text-[var(--text-muted)]',
   blocked:  'bg-[var(--cms-surface-3,rgba(0,0,0,0.04))] text-[var(--text-muted)]',
+}
+
+interface DeployStatus {
+  allowed: boolean
+  next_allowed_at: string | null
+  cooldown_minutes: number
+  plan_name: string
+  interval_label: string
+}
+
+function deployRule({ plan_name, interval_label }: DeployStatus) {
+  return `Your ${plan_name} plan can deploy once every ${interval_label}.`
 }
 
 function formatDate(d: string | null) {
@@ -130,8 +142,18 @@ export default function DeploymentsPageContainer() {
   const setStatusFilter = (v: string) => queryState.setFilter('status', v || undefined)
   const limit = queryState.limit
   const [showRepublish, setShowRepublish] = useState(false)
-  const [deployError, setDeployError] = useState<string | null>(null)
   const queryClient = useQueryClient()
+  const toast = useToast()
+
+  const deployStatusKey = ['deploy-status', org?.id, activeSite?.id]
+  const deployStatus = useQuery({
+    queryKey: deployStatusKey,
+    queryFn: () => http.get<ApiResponse<DeployStatus>>(`/api/v1/cms/sites/${activeSite!.id}/deploy-status`),
+    enabled: !!activeSite,
+    // Re-checks while waiting so the button comes back on its own.
+    refetchInterval: (q) => (q.state.data?.data?.allowed === false ? 60_000 : false),
+  }).data?.data
+  const waiting = deployStatus?.allowed === false
 
   const query = useQuery({
     queryKey: ['deployments', org?.id, siteFilter, statusFilter, queryState.page],
@@ -157,12 +179,13 @@ export default function DeploymentsPageContainer() {
       return http.post<ApiResponse<Deployment>>(`/api/v1/cms/sites/${activeSite.id}/deploy`, {})
     },
     onSuccess: () => {
-      setDeployError(null)
+      toast.show({ message: 'Deploy started', description: deployStatus && deployRule(deployStatus), variant: 'success' })
       void queryClient.invalidateQueries({ queryKey: ['deployments'] })
     },
     onError: (err: unknown) => {
-      setDeployError(err instanceof Error ? err.message : 'Deploy failed — see console for details')
+      toast.show({ message: 'Deploy not started', description: getErrorMessage(err), variant: 'error' })
     },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: deployStatusKey }),
   })
 
   const deployments = query.data?.data ?? []
@@ -183,7 +206,7 @@ export default function DeploymentsPageContainer() {
                 type="button"
                 data-tour="cms-deploy-now"
                 onClick={() => deployMutation.mutate()}
-                disabled={deployMutation.isPending}
+                disabled={deployMutation.isPending || waiting}
                 title="Triggers a new build via this site's Vercel Deploy Hook"
                 className="flex items-center gap-2 px-4 py-2 rounded-lg border border-[var(--lito-gold)] bg-[var(--lito-gold)] font-body text-[12px] text-[var(--cms-bg,#fff)] cursor-pointer hover:opacity-90 transition-opacity duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -205,9 +228,13 @@ export default function DeploymentsPageContainer() {
         </div>
       </div>
 
-      {deployError && (
-        <div className="px-4 py-2.5 rounded-lg text-[var(--cms-danger)] bg-[var(--cms-danger-bg)] text-sm" role="alert">
-          {deployError}
+      {deployStatus && (
+        <div
+          role="status"
+          className={`px-4 py-2.5 rounded-lg text-sm ${waiting ? 'text-[var(--s-sched-fg)] bg-[var(--s-sched-bg)]' : 'text-[var(--text-muted)] bg-[var(--cms-card-bg)] border border-[var(--lito-border)]'}`}
+        >
+          {deployRule(deployStatus)}{' '}
+          {waiting ? `You can deploy again on ${formatDate(deployStatus.next_allowed_at)}.` : 'You can deploy now.'}
         </div>
       )}
 

@@ -20,9 +20,10 @@ interface Props {
   creating: boolean
   createError: string | null
   onDelete: (id: string) => void
+  canManage: boolean
 }
 
-export function TagsPageView({ tags, total, isLoading, search, onSearch, onCreate, creating, createError, onDelete }: Props) {
+export function TagsPageView({ tags, total, isLoading, search, onSearch, onCreate, creating, createError, onDelete, canManage }: Props) {
   const { register, handleSubmit, reset, watch, formState: { errors, isValid } } = useForm<TagForm>({
     resolver: zodResolver(tagSchema),
     mode: 'onChange',
@@ -45,31 +46,35 @@ export function TagsPageView({ tags, total, isLoading, search, onSearch, onCreat
       </div>
 
       {/* Add tag */}
-      <div className="cms-card px-6 py-5 mb-6">
-        <h2 className="font-body text-[13px] font-medium mb-3 text-[var(--text-primary)]">Add tag</h2>
-        <form onSubmit={handleSubmit(handleAdd)} noValidate className="flex gap-2 items-start">
-          <div className="flex-1 max-w-[320px]">
-            <div className="flex items-center justify-between mb-1">
-              <span />
-              <span className={`font-body text-[11px] tabular-nums ${nameVal.length >= FIELD_LIMITS.TAG_NAME ? 'text-[var(--s-danger)]' : nameVal.length >= Math.floor(FIELD_LIMITS.TAG_NAME * 0.9) ? 'text-[var(--lito-gold-deep)]' : 'text-[var(--text-faint)]'}`}>
-                {nameVal.length}/{FIELD_LIMITS.TAG_NAME}
-              </span>
+      {canManage ? (
+        <div className="cms-card px-6 py-5 mb-6">
+          <h2 className="font-body text-[13px] font-medium mb-3 text-[var(--text-primary)]">Add tag</h2>
+          <form onSubmit={handleSubmit(handleAdd)} noValidate className="flex gap-2 items-start">
+            <div className="flex-1 max-w-[320px]">
+              <div className="flex items-center justify-between mb-1">
+                <span />
+                <span className={`font-body text-[11px] tabular-nums ${nameVal.length >= FIELD_LIMITS.TAG_NAME ? 'text-[var(--s-danger)]' : nameVal.length >= Math.floor(FIELD_LIMITS.TAG_NAME * 0.9) ? 'text-[var(--lito-gold-deep)]' : 'text-[var(--text-faint)]'}`}>
+                  {nameVal.length}/{FIELD_LIMITS.TAG_NAME}
+                </span>
+              </div>
+              <input
+                {...register('name')}
+                maxLength={FIELD_LIMITS.TAG_NAME}
+                className="cms-input h-[34px] w-full"
+                placeholder="Tag name"
+                aria-invalid={!!errors.name}
+              />
             </div>
-            <input
-              {...register('name')}
-              maxLength={FIELD_LIMITS.TAG_NAME}
-              className="cms-input h-[34px] w-full"
-              placeholder="Tag name"
-              aria-invalid={!!errors.name}
-            />
-          </div>
-          <button type="submit" disabled={creating || !isValid} className="cms-btn cms-btn-primary cms-btn-sm mt-[22px]">
-            <Plus size={13} /> {creating ? 'Adding…' : 'Add'}
-          </button>
-        </form>
-        {errors.name && <p className="mt-[6px] text-xs text-[var(--s-danger)]" role="alert">{errors.name.message}</p>}
-        {createError && <div className="mt-2 px-[10px] py-[6px] rounded bg-[var(--cms-danger-bg)] text-xs text-[var(--s-danger)]">{createError}</div>}
-      </div>
+            <button type="submit" disabled={creating || !isValid} className="cms-btn cms-btn-primary cms-btn-sm mt-[22px]">
+              <Plus size={13} /> {creating ? 'Adding…' : 'Add'}
+            </button>
+          </form>
+          {errors.name && <p className="mt-[6px] text-xs text-[var(--s-danger)]" role="alert">{errors.name.message}</p>}
+          {createError && <div className="mt-2 px-[10px] py-[6px] rounded bg-[var(--cms-danger-bg)] text-xs text-[var(--s-danger)]">{createError}</div>}
+        </div>
+      ) : (
+        <p className="font-body text-xs text-[var(--text-muted)] mb-4">Only an owner or admin can add or delete tags.</p>
+      )}
 
       <div className="flex justify-between mb-[14px]">
         <SearchInput skin="cms" icon={<Search className="w-3.5 h-3.5" />} clearIcon={<X className="w-3.5 h-3.5" />} value={search} onChange={onSearch} placeholder="Search tags…" className="w-64" />
@@ -91,19 +96,22 @@ export function TagsPageView({ tags, total, isLoading, search, onSearch, onCreat
             >
               <Hash size={11} className="text-[var(--text-muted)]" />
               {tag.name}
+              {tag.is_general && <span className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">General</span>}
               {tag.post_count > 0 && (
                 <span className="text-[10px] text-[var(--text-muted)] bg-[rgba(17,17,17,0.05)] rounded-full px-[6px] py-[1px]">
                   {tag.post_count}
                 </span>
               )}
-              <button
-                type="button"
-                onClick={() => onDelete(tag.id)}
-                aria-label={`Remove ${tag.name}`}
-                className="bg-transparent border-none cursor-pointer text-[var(--text-muted)] p-[2px] flex rounded-full ml-0.5 hover:text-[var(--cms-danger)]"
-              >
-                <Trash2 size={11} />
-              </button>
+              {canManage && !tag.is_general && (
+                <button
+                  type="button"
+                  onClick={() => onDelete(tag.id)}
+                  aria-label={`Remove ${tag.name}`}
+                  className="bg-transparent border-none cursor-pointer text-[var(--text-muted)] p-[2px] flex rounded-full ml-0.5 hover:text-[var(--cms-danger)]"
+                >
+                  <Trash2 size={11} />
+                </button>
+              )}
             </div>
           ))}
         </div>

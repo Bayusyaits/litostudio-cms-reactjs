@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth.store'
-import { orgService, useOrgStore, useWebsiteStore, useToast, getErrorMessage } from '@litostudio/ui-cms'
+import { orgService, useOrgStore, useWebsiteStore, useToast, getErrorMessage, useEntitlements } from '@litostudio/ui-cms'
 import type { Organization } from '@litostudio/ui-cms'
 import { OrganizationsPageView } from './OrganizationsPageView'
 import { OrgFormModal } from './OrgFormModal'
@@ -37,13 +37,16 @@ export default function OrganizationsPageContainer() {
   const canEdit = user?.org_role === 'admin' || user?.org_role === 'owner'
   const canDelete = user?.org_role === 'owner'
 
+  const { data: allowance } = useEntitlements((e) => e.organizations)
+
   // ── Create ───────────────────────────────────────────────────────────────
   const createMutation = useMutation({
     mutationFn: (payload: { name: string; slug: string }) =>
-      orgService.createOrg(payload),
+      orgService.createOrg({ ...payload, additional: orgs.length > 0 }),
     onSuccess: (newOrg) => {
       if (!newOrg) return
       qc.invalidateQueries({ queryKey: ['orgs'] })
+      qc.invalidateQueries({ queryKey: ['entitlements'] })
 
       // Track whether this is the user's first org (for post-create redirect)
       const isFirstOrg = !activeOrg
@@ -96,6 +99,7 @@ export default function OrganizationsPageContainer() {
     mutationFn: (id: string) => orgService.deleteOrg(id),
     onSuccess: (_v, id) => {
       qc.invalidateQueries({ queryKey: ['orgs'] })
+      qc.invalidateQueries({ queryKey: ['entitlements'] })
       if (activeOrg?.id === id) {
         setOrg(null)
         clearSites()
@@ -137,6 +141,7 @@ export default function OrganizationsPageContainer() {
         onDelete={(org) => deleteMutation.mutate(org.id)}
         canEdit={canEdit}
         canDelete={canDelete}
+        createBlocked={allowance && orgs.length > 0 && allowance.owned >= allowance.max ? `Your plan allows ${allowance.max} organization${allowance.max === 1 ? '' : 's'}.` : null}
       />
 
       {modalOrg !== undefined && (

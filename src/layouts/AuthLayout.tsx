@@ -1,4 +1,5 @@
 import { Outlet, Navigate, useLocation, useSearchParams } from 'react-router-dom'
+import { BrandLogo } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 
 export function AuthLayout() {
@@ -30,11 +31,7 @@ export function AuthLayout() {
       <div className="w-full max-w-md px-4">
         {/* Brand mark */}
         <div className="text-center mb-8">
-          <img
-            src="/logo/logo-horizontal-black.png"
-            alt="Lito Studio"
-            className="h-9 mx-auto mb-2 block"
-          />
+          <div className="mb-2"><BrandLogo className="h-9" /></div>
           <p className="font-body text-sm text-[var(--text-muted)]">
             Visual storytelling CMS
           </p>

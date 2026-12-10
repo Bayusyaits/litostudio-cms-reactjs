@@ -1,14 +1,17 @@
 // modules/settings/labels/LabelsPageContainer.tsx
+import { OwnListsNotice } from '@/components/molecules/OwnListsNotice'
 import { useState, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { labelsService } from '@/services/labels.service'
 import { languagesService } from '@/services/languages.service'
 import { useOrgStore, useListQueryState } from '@litostudio/ui-cms'
 import { LabelsPageView } from './LabelsPageView'
+import { useOwnLists } from '@/hooks/useOwnLists'
 import type { LabelUpdatePayload, LabelUpsertPayload } from '@/services/labels.service'
 
 export default function LabelsPageContainer() {
   const { org } = useOrgStore()
+  const canEdit = useOwnLists()
   const qc = useQueryClient()
 
   // URL-synced search/locale/group_name state (query-state/URL-state audit,
@@ -147,41 +150,45 @@ export default function LabelsPageContainer() {
   }, [queryState])
 
   return (
-    <LabelsPageView
-      labels={data?.data ?? []}
-      groups={groupsData?.data ?? []}
-      locales={localeOptions}
-      isLoading={isLoading}
-      filter={filter}
-      setFilter={setFilter}
-      // Inline edit
-      editingId={editingId}
-      editingValue={editingValue}
-      onStartEdit={(id, currentValue) => { setEditingId(id); setEditingValue(currentValue) }}
-      onCancelEdit={() => setEditingId(null)}
-      onSaveEdit={(id) => updateMutation.mutate({ id, payload: { value: editingValue } })}
-      onEditingValueChange={setEditingValue}
-      saving={updateMutation.isPending}
-      // Create modal
-      showCreateModal={showCreateModal}
-      onOpenCreate={() => setShowCreateModal(true)}
-      onCloseCreate={() => { setShowCreateModal(false); setMutateError(null) }}
-      onCreate={(payload) => createMutation.mutate({ ...payload, organization_id: org!.id, locale })}
-      creating={createMutation.isPending}
-      // Delete
-      onDelete={(id) => deleteMutation.mutate(id)}
-      // Bulk
-      showBulkModal={showBulkModal}
-      onOpenBulk={() => setShowBulkModal(true)}
-      onCloseBulk={() => { setShowBulkModal(false); setBulkJson(''); setBulkError(null) }}
-      bulkJson={bulkJson}
-      onBulkJsonChange={setBulkJson}
-      onBulkImport={handleBulkImport}
-      bulkImporting={bulkMutation.isPending}
-      bulkError={bulkError}
-      // Export
-      onExport={handleExport}
-      mutateError={mutateError}
-    />
+    <>
+      <OwnListsNotice />
+      <LabelsPageView
+        labels={data?.data ?? []}
+        groups={groupsData?.data ?? []}
+        locales={localeOptions}
+        isLoading={isLoading}
+        filter={filter}
+        setFilter={setFilter}
+        // Inline edit
+        editingId={editingId}
+        editingValue={editingValue}
+        onStartEdit={(id, currentValue) => { setEditingId(id); setEditingValue(currentValue) }}
+        onCancelEdit={() => setEditingId(null)}
+        onSaveEdit={(id) => updateMutation.mutate({ id, payload: { value: editingValue } })}
+        onEditingValueChange={setEditingValue}
+        saving={updateMutation.isPending}
+        // Create modal
+        showCreateModal={showCreateModal}
+        onOpenCreate={() => setShowCreateModal(true)}
+        onCloseCreate={() => { setShowCreateModal(false); setMutateError(null) }}
+        onCreate={(payload) => createMutation.mutate({ ...payload, organization_id: org!.id, locale })}
+        creating={createMutation.isPending}
+        // Delete
+        onDelete={(id) => deleteMutation.mutate(id)}
+        // Bulk
+        showBulkModal={showBulkModal}
+        onOpenBulk={() => setShowBulkModal(true)}
+        onCloseBulk={() => { setShowBulkModal(false); setBulkJson(''); setBulkError(null) }}
+        bulkJson={bulkJson}
+        onBulkJsonChange={setBulkJson}
+        onBulkImport={handleBulkImport}
+        bulkImporting={bulkMutation.isPending}
+        bulkError={bulkError}
+        // Export
+        onExport={handleExport}
+      canEdit={canEdit}
+        mutateError={mutateError}
+      />
+    </>
   )
 }

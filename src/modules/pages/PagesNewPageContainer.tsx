@@ -3,13 +3,13 @@
  */
 
 import { useState, useId, useRef } from 'react'
-import { useNavigate }       from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTemplateManifest, Select } from '@litostudio/ui-cms'
-import { useWebsiteStore } from '@litostudio/ui-cms'
+import { useWebsiteStore, http } from '@litostudio/ui-cms'
 import { pagesService }      from '@litostudio/ui-cms'
 import type { PageDefinition } from '@litostudio/templates'
-import { FileText, ChevronLeft, Plus, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { FileText, ChevronLeft, Plus, AlertCircle, CheckCircle2, Lock } from 'lucide-react'
 import { useTracking } from '@/tracking'
 import type { PageType } from '@/tracking/types'
 import { useOrgLocales } from '@/hooks/useOrgLocales'
@@ -139,6 +139,16 @@ export default function PagesNewPageContainer() {
     { slug: 'contact', label: 'Contact', required: false },
   ]
 
+  // Pages the plan does not include (the API refuses them too). 'custom' stands for any other slug.
+  const pageSlugs = [...presets.map((p) => p.slug), 'custom'].join(',')
+  const locksQuery = useQuery({
+    queryKey: ['entitlements', 'pages', pageSlugs],
+    queryFn:  () => http.get<{ data: { page_locks: Record<string, string | null> } }>('/api/v1/cms/sites/entitlements', { params: { pages: pageSlugs } }),
+    staleTime: 60 * 1000,
+  })
+  const pageLocks = locksQuery.data?.data.page_locks ?? {}
+  const customLock = pageLocks['custom'] ?? null
+
   // Parent/child restriction (2026-07-15, New Page screen fix): a manifest
   // "opts in" to this by declaring canBeParent/canHaveParent on at least one
   // of its page presets (see packages/templates/src/types.ts) — templates
@@ -244,18 +254,20 @@ export default function PagesNewPageContainer() {
           >
             {presets.map((p) => {
               const active = selectedSlug === p.slug
+              const lockedFrom = pageLocks[p.slug] ?? null
               const takenSlug = takenSlugs.has(p.slug)
+              const disabled = takenSlug || !!lockedFrom
               return (
                 <button
                   key={p.slug}
                   type="button"
-                  disabled={takenSlug}
-                  aria-disabled={takenSlug}
-                  title={takenSlug ? `/${p.slug} already exists on this site` : undefined}
-                  onClick={() => { if (!takenSlug) handleSelectPreset(p.slug, p.label) }}
+                  disabled={disabled}
+                  aria-disabled={disabled}
+                  title={lockedFrom ? `Included from the ${lockedFrom} plan` : takenSlug ? `/${p.slug} already exists on this site` : undefined}
+                  onClick={() => { if (!disabled) handleSelectPreset(p.slug, p.label) }}
                   aria-pressed={active}
-                  className={`flex flex-col items-start px-[14px] py-[10px] rounded-[10px] relative border-2 transition-[border-color,background] duration-150 ${
-                    takenSlug
+                  className={`flex flex-col items-start text-left px-[14px] py-[10px] rounded-[10px] relative border-2 transition-[border-color,background] duration-150 ${
+                    disabled
                       ? 'border-[var(--lito-border)] bg-[var(--cms-card-bg)] opacity-40 cursor-not-allowed'
                       : active && slugAvailable === false
                       ? 'border-[var(--cms-danger)] bg-transparent cursor-pointer'
@@ -272,7 +284,11 @@ export default function PagesNewPageContainer() {
                     {p.label}
                   </span>
                   <code className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5">/{p.slug}</code>
-                  {takenSlug ? (
+                  {lockedFrom ? (
+                    <span className="absolute top-[6px] right-[6px]">
+                      <Lock size={12} className="text-[var(--text-muted)]" aria-label={`Included from the ${lockedFrom} plan`} />
+                    </span>
+                  ) : takenSlug ? (
                     <span className="absolute top-[6px] right-[6px]">
                       <AlertCircle size={12} className="text-[var(--text-muted)]" />
                     </span>
@@ -289,10 +305,12 @@ export default function PagesNewPageContainer() {
             {/* Custom */}
             <button
               type="button"
+              disabled={!!customLock}
+              title={customLock ? `Included from the ${customLock} plan` : undefined}
               onClick={() => { setSelectedSlug(''); setSlugAvailable(null); setError(null) }}
-              aria-pressed={!selectedSlug}
-              className={`flex flex-col items-start px-[14px] py-[10px] rounded-[10px] border-2 cursor-pointer transition-[border-color,background] duration-150 ${
-                !selectedSlug
+              aria-pressed={!selectedSlug && !customLock}
+              className={`flex flex-col items-start text-left px-[14px] py-[10px] rounded-[10px] relative border-2 transition-[border-color,background] duration-150 ${customLock ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'} ${
+                !selectedSlug && !customLock
                   ? 'border-[var(--lito-gold)] bg-[rgba(212,168,83,0.06)]'
                   : 'border-[var(--lito-border)] bg-[var(--cms-card-bg)]'
               }`}
@@ -305,8 +323,15 @@ export default function PagesNewPageContainer() {
                 Custom
               </span>
               <span className="font-body text-[11px] text-[var(--text-muted)] mt-0.5">any slug</span>
+              {customLock && <Lock size={12} className="absolute top-[6px] right-[6px] text-[var(--text-muted)]" aria-hidden />}
             </button>
           </div>
+          {Object.values(pageLocks).some(Boolean) && (
+            <p className="font-body text-xs text-[var(--text-muted)] mt-2">
+              <Lock size={11} className="inline mr-1" aria-hidden />
+              Locked page types are not in your plan. <Link to="/settings/billing" className="underline">View plan and billing</Link>
+            </p>
+          )}
         </div>
 
         {/* Slug taken alert for preset */}
@@ -334,7 +359,7 @@ export default function PagesNewPageContainer() {
         )}
 
         {/* Custom slug input */}
-        {!selectedSlug && (
+        {!selectedSlug && !customLock && (
           <div className="flex flex-col gap-[6px]">
             <label className="font-body text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">
               Page Slug *
@@ -444,7 +469,7 @@ export default function PagesNewPageContainer() {
         <div className="flex gap-[10px] items-center">
           <button
             type="submit"
-            disabled={createMutation.isPending || slugAvailable === false}
+            disabled={createMutation.isPending || slugAvailable === false || !currentSlug}
             className="cms-btn cms-btn-primary"
           >
             {createMutation.isPending ? 'Creating…' : 'Create & Open Editor'}

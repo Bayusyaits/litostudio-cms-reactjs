@@ -10,6 +10,9 @@ const UnauthorizedPage  = lazy(() => import('@/modules/not-found/UnauthorizedPag
 
 // Auth pages
 const LoginPage             = lazy(() => import('@/modules/auth/LoginPage'))
+const TwoFactorGatePage    = lazy(() => import('@/modules/auth/TwoFactorGatePage'))
+const SecurityPage         = lazy(() => import('@/modules/settings/security/SecurityPage'))
+const AccountPage = lazy(() => import('@/modules/account/AccountPage'))
 const RegisterPage          = lazy(() => import('@/modules/auth/RegisterPage'))
 const ForgotPasswordPage    = lazy(() => import('@/modules/auth/ForgotPasswordPage'))
 const ResetPasswordPage     = lazy(() => import('@/modules/auth/ResetPasswordPage'))
@@ -76,6 +79,7 @@ const CampaignsPage      = lazy(() => import('@/modules/campaigns/CampaignsPageC
 const SeoPage            = lazy(() => import('@/modules/seo/SeoPageContainer'))
 const LabelsPage         = lazy(() => import('@/modules/settings/labels/LabelsPageContainer'))
 const BillingHistoryPage = lazy(() => import('@/modules/settings/billing/BillingHistoryPage'))
+const InvoicePage = lazy(() => import('@/modules/settings/billing/InvoicePage'))
 const WebsiteConnectionPage = lazy(() => import('@/modules/settings/connection/WebsiteConnectionPage'))
 const LanguagesPage      = lazy(() => import('@/modules/settings/languages/LanguagesPageContainer'))
 
@@ -83,6 +87,7 @@ const LanguagesPage      = lazy(() => import('@/modules/settings/languages/Langu
 const OrdersPage         = lazy(() => import('@/modules/orders/OrdersPageContainer'))
 const OrderDetailPage    = lazy(() => import('@/modules/orders/OrderDetailPage'))
 const ReturnsPage        = lazy(() => import('@/modules/returns/ReturnsPage'))
+const PosPage            = lazy(() => import('@/modules/pos/PosPage'))
 const PromotionsPage     = lazy(() => import('@/modules/promotions/PromotionsPageContainer'))
 const PromotionFormPage  = lazy(() => import('@/modules/promotions/PromotionFormPage'))
 const LoyaltyAccountsPage      = lazy(() => import('@/modules/loyalty/LoyaltyAccountsPageContainer'))
@@ -105,16 +110,21 @@ const SiteContentPage    = lazy(() => import('@/modules/site-content/SiteContent
 const SiteHeaderPage     = lazy(() => import('@/modules/site-chrome/SiteHeaderPage'))
 const SiteFooterPage     = lazy(() => import('@/modules/site-chrome/SiteFooterPage'))
 
+const ImpersonatePage    = lazy(() => import('@/modules/auth/ImpersonatePage'))
+
 export const router = createBrowserRouter([
   {
     path: '/',
     element: <Navigate to="/dashboard" replace />,
   },
   // ── Full-screen standalone routes (no DashboardLayout chrome) ──────────────
+  { path: 'impersonate', element: <S><ImpersonatePage /></S> },
   {
     path: 'pages/:pageId/preview',
     element: <S><PagePreviewPage /></S>,
   },
+  // 2FA gate: standalone (no dashboard calls), reached via HTTP 428 from the API — see lib/http/auth.ts handleTwoFactorRequired
+  { path: 'two-factor', element: <S><TwoFactorGatePage /></S> },
   {
     element: <AuthLayout />,
     children: [
@@ -183,6 +193,9 @@ export const router = createBrowserRouter([
       { path: 'settings',               element: <S><SettingsPage /></S> },
       { path: 'settings/localization',  element: <S><LabelsPage /></S> },
       { path: 'settings/billing',       element: <S><BillingHistoryPage /></S> },
+      { path: 'settings/billing/invoices/:id', element: <S><InvoicePage /></S> },
+      { path: 'settings/security', element: <S><SecurityPage /></S> },
+      { path: 'account/:section?',       element: <S><AccountPage /></S> },
       { path: 'settings/website-connection', element: <S><WebsiteConnectionPage /></S> },
       { path: 'settings/languages',     element: <S><LanguagesPage /></S> },
       { path: 'categories',        element: <S><CategoriesPage /></S> },
@@ -241,6 +254,7 @@ export const router = createBrowserRouter([
 
       // Commerce + engagement
       { path: 'orders',            element: <S><OrdersPage /></S> },
+      { path: 'pos',               element: <S><PosPage /></S> },
       { path: 'orders/:id',        element: <S><OrderDetailPage /></S> },
       { path: 'returns',           element: <S><ReturnsPage /></S> },
 

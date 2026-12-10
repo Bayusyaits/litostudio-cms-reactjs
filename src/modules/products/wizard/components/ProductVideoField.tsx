@@ -6,10 +6,10 @@
  * (and creates the `media` row) only when the user saves a draft or publishes.
  */
 import { useRef, useState } from 'react'
-import { draftMediaStore } from '@litostudio/ui-cms'
+import { draftMediaStore, MEDIA_VIDEO_MAX_BYTES } from '@litostudio/ui-cms'
 
 const ACCEPTED = ['video/mp4', 'video/webm'] // must match backend ALLOWED_MEDIA_MIME_TYPES
-const MAX_BYTES = 2 * 1024 * 1024 // 2 MB — matches backend cap for images/videos
+const MAX_BYTES = MEDIA_VIDEO_MAX_BYTES
 
 interface ProductVideoFieldProps {
   value: string | null
@@ -83,7 +83,7 @@ export function ProductVideoField({ value, onChange }: ProductVideoFieldProps) {
       />
 
       {error && <p className="font-body text-xs text-[var(--s-danger)]">{error}</p>}
-      <p className="font-body text-[11px] text-[var(--text-faint)]">MP4 or WebM — up to 2MB. Uploaded when you save the product. Shown first in the product's media carousel on the storefront.</p>
+      <p className="font-body text-[11px] text-[var(--text-faint)]">MP4 or WebM — up to {MAX_BYTES / 1024 / 1024} MB, depending on your plan. Uploaded when you save the product. Shown first in the product's media carousel on the storefront.</p>
     </div>
   )
 }

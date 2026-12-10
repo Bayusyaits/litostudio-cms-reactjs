@@ -15,6 +15,7 @@
  *
  * Routes: /careers/new and /careers/:id/edit.
  */
+import { LocationInput } from '@/components/molecules/LocationInput'
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -194,7 +195,7 @@ export default function JobEditorPage() {
             <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Position details</h3>
             <FormField label="Slug" hint="Used for the job's detail page URL" value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="e.g. sales-associate" />
             <FormField label="Department" value={department} onChange={(e) => setDepartment(e.target.value)} placeholder="e.g. Sales" />
-            <FormField label="Location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Los Angeles, CA" />
+            <LocationInput kind="place" label="Location" value={location} onChange={setLocation} placeholder="e.g. Denpasar" />
             <div className="space-y-1.5">
               <label className="cms-label">Employment type</label>
               <Select className="w-full" value={employmentType} onChange={(v) => setEmploymentType(v as EmploymentType)} options={EMPLOYMENT_TYPE_OPTIONS} />

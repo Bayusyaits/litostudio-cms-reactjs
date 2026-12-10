@@ -1,11 +1,11 @@
-import { Tag, Trash2, Star, Search, X } from 'lucide-react'
+import { Tag, Trash2, Star, Search, X, Plus, Pencil } from 'lucide-react'
 import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
 import type { PricingPackage } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
 
 function getPkgTitle(p: PricingPackage): string {
-  return p.translations?.[0]?.title ?? p.slug ?? '—'
+  return p.translations?.[0]?.title || p.slug || '—'
 }
 
 function formatPrice(price: number | null, priceMax: number | null, currency: string | null): string {
@@ -33,13 +33,15 @@ interface Props {
   onSelect: (id: string, checked: boolean) => void
   onSelectAll: (checked: boolean) => void
   onDelete: (id: string) => void
+  onNew: () => void
+  onEdit: (item: PricingPackage) => void
   onBulkDelete: (ids: string[]) => void
 }
 
 export function PricingPageView({
   packages, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
-  onDelete, onBulkDelete,
+  onDelete, onBulkDelete, onNew, onEdit,
 }: Props) {
   const columns: Column<PricingPackage>[] = [
     {
@@ -110,9 +112,12 @@ export function PricingPageView({
     {
       key: 'actions',
       header: '',
-      width: '60px',
+      width: '90px',
       render: (p) => (
         <div className="flex items-center justify-end gap-1">
+          <Button skin="cms" size="icon" variant="ghost" onClick={() => onEdit(p)} aria-label="View or edit" title="View or edit">
+            <Pencil className="w-3.5 h-3.5" />
+          </Button>
           <Button skin="cms" size="icon" variant="ghost" onClick={() => onDelete(p.id)} aria-label="Delete">
             <Trash2 className="w-3.5 h-3.5 text-[var(--s-danger)]" />
           </Button>
@@ -130,6 +135,9 @@ export function PricingPageView({
             {meta ? `${meta.total} package${meta.total !== 1 ? 's' : ''}` : 'Manage pricing packages'}
           </p>
         </div>
+        <Button skin="cms" onClick={onNew}>
+          <Plus className="w-3.5 h-3.5" /> New package
+        </Button>
       </div>
 
       <div className="flex items-center gap-3">

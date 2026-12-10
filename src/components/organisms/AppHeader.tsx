@@ -1,11 +1,12 @@
 // apps/cms/src/components/organisms/AppHeader.tsx
 import { useEffect, useCallback, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
 import {
-  Search, Bell, Moon, Sun, Menu, Plus, X, Loader2,
+  Search, Bell, Moon, Sun, Menu, X, Loader2,
   FileText, Package, FolderOpen, BookOpen, Tag, Image, Layers,
   LayoutDashboard, Map, Settings, Users,
 } from 'lucide-react'
+import { NextStepButton } from '@/components/molecules/NextStepButton'
 import { useThemeStore } from '@/stores/theme.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { useWebsiteStore, SearchDialog, type SearchDialogResult, NotificationsPanel, useUnreadCount, siteDomainLabel } from '@litostudio/ui-cms'
@@ -238,14 +239,7 @@ export function AppHeader() {
             </span>
           </button>
 
-          {/* New Story */}
-          <a
-            href="/stories/new"
-            className="cms-btn cms-btn-primary"
-          >
-            <Plus size={12} />
-            New Story
-          </a>
+          <NextStepButton />
 
           {/* Dark mode toggle */}
           <button
@@ -287,20 +281,22 @@ export function AppHeader() {
             />
           </div>
 
-          {/* Avatar */}
-          {user?.avatar_url && !avatarFailed ? (
-            <img
-              src={user.avatar_url}
-              data-no-fallback
-              onError={() => setAvatarFailed(true)}
-              alt={user.full_name ?? 'User'}
-              className="w-8 h-8 rounded-full object-cover border border-[var(--lito-border)] cursor-pointer"
-            />
-          ) : (
-            <div className="w-8 h-8 rounded-full bg-[var(--lito-gold-soft)] border border-[var(--lito-border)] flex items-center justify-center font-body text-xs font-medium text-[var(--lito-gold-deep)] cursor-pointer shrink-0">
-              {initials}
-            </div>
-          )}
+          <Link to="/account" aria-label="My profile" title="My profile" className="flex shrink-0 rounded-full no-underline">
+            {/* Avatar */}
+            {user?.avatar_url && !avatarFailed ? (
+              <img
+                src={user.avatar_url}
+                data-no-fallback
+                onError={() => setAvatarFailed(true)}
+                alt={user.full_name ?? 'User'}
+                className="w-8 h-8 rounded-full object-cover border border-[var(--lito-border)] cursor-pointer"
+              />
+            ) : (
+              <div className="w-8 h-8 rounded-full bg-[var(--lito-gold-soft)] border border-[var(--lito-border)] flex items-center justify-center font-body text-xs font-medium text-[var(--lito-gold-deep)] cursor-pointer shrink-0">
+                {initials}
+              </div>
+            )}
+          </Link>
         </div>
       </header>
 

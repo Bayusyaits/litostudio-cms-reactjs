@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { campaignsService } from '@/services/content.service'
+import { useEngagement } from '@/lib/useEngagement'
 import { useWebsiteStore, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { CampaignsPageView } from './CampaignsPageView'
 import type { ContentStatus } from '@litostudio/ui-cms'
@@ -73,9 +74,12 @@ export default function CampaignsPageContainer() {
     [data],
   )
 
+  const engagement = useEngagement('campaigns', data?.data.map((row) => row.id) ?? [])
+
   return (
     <CampaignsPageView
       campaigns={data?.data ?? []}
+      engagement={engagement}
       meta={data?.meta}
       isLoading={isLoading}
       filter={filter}

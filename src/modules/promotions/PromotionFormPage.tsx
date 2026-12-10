@@ -28,6 +28,7 @@ import { StepUpConfirmDialog } from '@/components/StepUpConfirmDialog'
 // CMS-009 (FIND-044): converge onto the shared editor chrome (sticky
 // header + back button + two-column body) — see the render section below.
 import { ContentEditorLayout } from '@/components/organisms/ContentEditorLayout'
+import { isoToLocalInput } from '@/lib/utils'
 
 const promotionSchema = z.object({
   type: z.enum(['coupon', 'campaign', 'promo']),
@@ -80,13 +81,6 @@ const DEFAULT_VALUES: FormValues = {
   applies_to_all_sites: false,
 }
 
-/** ISO timestamp <-> <input type="datetime-local"> value (local time, no seconds/zone). */
-function isoToLocalInput(iso: string | null | undefined): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
 function localInputToIso(value: string): string | undefined {
   if (!value) return undefined
   const d = new Date(value)

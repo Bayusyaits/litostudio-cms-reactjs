@@ -7,6 +7,7 @@
  * Handles every end state: pending, awaiting verification, paid, expired, cancelled, failed, rejected.
  * The workspace stays usable on Free until the payment is confirmed.
  */
+import { formatIdr } from '@/lib/utils'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -14,7 +15,6 @@ import { CheckCircle2, Clock, Copy, CreditCard, Landmark, Loader2, XCircle, Uplo
 import { Button, Input, getErrorMessage, mediaService, orgService, planPaymentService, uploadFile, useToast } from '@litostudio/ui-cms'
 import type { PlanPayment, PlanPaymentMethod } from '@litostudio/ui-cms'
 
-const idr = (n: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n)
 
 function useCountdown(iso: string | undefined) {
   const [left, setLeft] = useState(() => (iso ? new Date(iso).getTime() - Date.now() : 0))
@@ -148,6 +148,9 @@ export default function PaymentPage() {
   const toDashboard = () => navigate('/dashboard', { replace: true })
 
   const price = period === 'yearly' ? plan?.price_yearly : plan?.price_monthly
+  const taxInfo = configQ.data?.tax ?? { rate: 0, label: '' }
+  const tax = price ? Math.round(price * taxInfo.rate) : 0
+  const total = price ? price + tax : 0
   const showPicker = !live && payment?.status !== 'paid'
   const alreadyActive = !!state && !needsPayment && (!payment || payment.status === 'paid')
 
@@ -175,14 +178,14 @@ export default function PaymentPage() {
 
           {payment?.status === 'awaiting_verification' && (
             <Notice tone="info" icon={<Clock className="w-4 h-4" />} title="Waiting for verification">
-              We received your proof for {idr(payment.amount_total)}. A team member will confirm it, usually within one business day. This page updates automatically — you can safely continue to the dashboard meanwhile.
+              We received your proof for {formatIdr(payment.amount_total)}. A team member will confirm it, usually within one business day. This page updates automatically — you can safely continue to the dashboard meanwhile.
             </Notice>
           )}
 
           {payment?.status === 'pending' && payment.method === 'va' && (
             <div className="space-y-3">
               <Notice tone="warn" icon={<Clock className="w-4 h-4" />} title={countdown.expired ? 'This payment has expired' : `Pay within ${countdown.text}`}>
-                {idr(payment.amount_total)} · virtual account. Confirmed automatically after you pay.
+                {formatIdr(payment.amount_total)} · virtual account. Confirmed automatically after you pay.
               </Notice>
               {!countdown.expired && payment.gateway_payment_url && (
                 <Button skin="cms" className="w-full" leftIcon={<CreditCard className="w-4 h-4" />} onClick={() => window.open(payment.gateway_payment_url!, '_blank', 'noopener')}>Open payment page</Button>
@@ -200,7 +203,7 @@ export default function PaymentPage() {
                   <CopyRow label="Bank" value={configQ.data.bank_account.bank_name} mono={false} />
                   <CopyRow label="Account number" value={configQ.data.bank_account.account_number} />
                   <CopyRow label="Account name" value={configQ.data.bank_account.account_name} mono={false} />
-                  <CopyRow label="Amount" value={idr(payment.amount_total)} />
+                  <CopyRow label="Amount" value={formatIdr(payment.amount_total)} />
                 </div>
               )}
               {!countdown.expired && <ProofForm payment={payment} onDone={refresh} />}
@@ -227,7 +230,8 @@ export default function PaymentPage() {
                   <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setPeriod(p)}
                     className={['p-3 rounded-xl border-2 text-left', period === p ? 'border-[var(--lito-teal)] bg-[var(--lito-teal)]/10' : 'border-[var(--lito-border)]'].join(' ')}>
                     <div className="font-body text-xs text-[var(--text-muted)] capitalize">{p}</div>
-                    <div className="font-display text-base font-semibold text-[var(--text-primary)]">{plan ? (p === 'yearly' ? (plan.price_yearly ? idr(plan.price_yearly) : '—') : idr(plan.price_monthly)) : '…'}</div>
+                    <div className="font-display text-base font-semibold text-[var(--text-primary)]">{plan ? (p === 'yearly' ? (plan.price_yearly ? formatIdr(plan.price_yearly) : '—') : formatIdr(plan.price_monthly)) : '…'}</div>
+                    {taxInfo.rate > 0 && <div className="font-body text-[10px] text-[var(--text-muted)]">excl. {taxInfo.label}</div>}
                   </button>
                 ))}
               </div>
@@ -250,8 +254,17 @@ export default function PaymentPage() {
                 <Notice tone="warn" icon={<Clock className="w-4 h-4" />} title="Online payment is not available yet">Continue on Free for now — you can upgrade from Billing once it is.</Notice>
               )}
 
+              {!!price && (
+                <dl className="rounded-xl border border-[var(--lito-border)] px-4 py-3 font-body text-sm space-y-1">
+                  <div className="flex justify-between"><dt className="text-[var(--text-muted)]">{plan?.name} plan · {period}</dt><dd>{formatIdr(price)}</dd></div>
+                  {tax > 0 && <div className="flex justify-between"><dt className="text-[var(--text-muted)]">{taxInfo.label}</dt><dd>{formatIdr(tax)}</dd></div>}
+                  <div className="flex justify-between font-semibold border-t border-[var(--lito-border)] pt-1"><dt>Total</dt><dd>{formatIdr(total)}</dd></div>
+                  <p className="text-[11px] text-[var(--text-muted)] m-0">Add-ons included in the plan are covered. Bank transfers add a small unique code to the total.</p>
+                </dl>
+              )}
+
               <Button skin="cms" className="w-full" disabled={!price || create.isPending || (configQ.data ? !configQ.data.methods[method] : true)} onClick={() => create.mutate()}>
-                {create.isPending ? 'Starting…' : price ? `Pay ${idr(price)}` : 'Pay'}
+                {create.isPending ? 'Starting…' : price ? `Pay ${formatIdr(total)}` : 'Pay'}
               </Button>
             </div>
           )}

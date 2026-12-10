@@ -1,11 +1,11 @@
-import { Quote, Trash2, Star, Search, X } from 'lucide-react'
+import { Quote, Trash2, Star, Search, X, Plus, Pencil } from 'lucide-react'
 import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
 import type { Testimonial } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
 
 function getBody(t: Testimonial): string | undefined {
-  const body = t.translations?.[0]?.body
+  const body = t.translations?.[0]?.body ?? t.body
   if (typeof body === 'string') return body
   return undefined
 }
@@ -27,13 +27,15 @@ interface Props {
   onSelect: (id: string, checked: boolean) => void
   onSelectAll: (checked: boolean) => void
   onDelete: (id: string) => void
+  onNew: () => void
+  onEdit: (item: Testimonial) => void
   onBulkDelete: (ids: string[]) => void
 }
 
 export function TestimonialsPageView({
   testimonials, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
-  onDelete, onBulkDelete,
+  onDelete, onBulkDelete, onNew, onEdit,
 }: Props) {
   const columns: Column<Testimonial>[] = [
     {
@@ -123,9 +125,12 @@ export function TestimonialsPageView({
     {
       key: 'actions',
       header: '',
-      width: '60px',
+      width: '90px',
       render: (t) => (
         <div className="flex items-center justify-end gap-1">
+          <Button skin="cms" size="icon" variant="ghost" onClick={() => onEdit(t)} aria-label="View or edit" title="View or edit">
+            <Pencil className="w-3.5 h-3.5" />
+          </Button>
           <Button skin="cms" size="icon" variant="ghost" onClick={() => onDelete(t.id)} aria-label="Delete">
             <Trash2 className="w-3.5 h-3.5 text-[var(--s-danger)]" />
           </Button>
@@ -143,6 +148,9 @@ export function TestimonialsPageView({
             {meta ? `${meta.total} testimonial${meta.total !== 1 ? 's' : ''}` : 'Manage client testimonials'}
           </p>
         </div>
+        <Button skin="cms" onClick={onNew}>
+          <Plus className="w-3.5 h-3.5" /> New testimonial
+        </Button>
       </div>
 
       <div className="flex items-center gap-3">
@@ -178,7 +186,7 @@ export function TestimonialsPageView({
           onSelect={onSelect}
           onSelectAll={onSelectAll}
           emptyTitle="No testimonials yet"
-          emptyDescription="Client testimonials will appear here once added"
+          emptyDescription="Add what your clients say to show it on your website"
           emptyIcon={<Quote />}
           bulkActions={[
             {

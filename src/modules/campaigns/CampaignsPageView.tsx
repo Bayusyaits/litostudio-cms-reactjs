@@ -1,3 +1,4 @@
+import type { EngagementRow } from '@litostudio/ui-cms'
 import { Megaphone, Trash2, Pencil, Plus, LayoutTemplate, Search, X } from 'lucide-react'
 import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
@@ -16,6 +17,8 @@ interface Filter {
 }
 
 interface Props {
+  /** Customers who used each campaign's coupon code (Business+). */
+  engagement?: Map<string, EngagementRow>
   campaigns: Campaign[]
   meta?: { total: number; page: number; limit: number }
   isLoading: boolean
@@ -34,7 +37,7 @@ interface Props {
 export function CampaignsPageView({
   campaigns, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
-  onNew, onEdit, onOpenEditor, onDelete, onBulkDelete,
+  onNew, onEdit, onOpenEditor, onDelete, onBulkDelete, engagement,
 }: Props) {
   const columns: Column<Campaign>[] = [
     {
@@ -76,6 +79,15 @@ export function CampaignsPageView({
         </span>
       ),
     },
+    ...(engagement
+      ? [{
+          key: 'users',
+          header: 'Users',
+          width: '90px',
+          // Counted through the coupon code; "—" means the campaign has no code that matches a promotion.
+          render: (c: Campaign) => <span className="font-body text-xs text-[var(--text-primary)]">{engagement.get(c.id)?.users ?? '—'}</span>,
+        }]
+      : []),
     {
       key: 'cta',
       header: 'CTA',
