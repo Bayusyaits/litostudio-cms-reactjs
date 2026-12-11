@@ -52,6 +52,9 @@ export interface CategoryUpdateRequest extends Partial<Omit<CategoryCreateReques
 }
 
 export const categoryService = {
+  async recorded(siteId: string) {
+    return (await http.get<{ data: string[] }>(`/api/v1/cms/content/categories/recorded?site_id=${siteId}`)).data
+  },
   async getList(siteId: string, parentId?: string | null) {
     const params = new URLSearchParams({ site_id: siteId, limit: '200' })
     if (parentId !== undefined) params.set('parent_id', parentId ?? '')

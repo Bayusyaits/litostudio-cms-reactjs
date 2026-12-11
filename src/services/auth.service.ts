@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { http, startGoogleLogin } from '@litostudio/ui-cms'
+import { createAccountService, http, startGoogleLogin } from '@litostudio/ui-cms'
 import type { GoogleLoginOptions, GoogleStartResponse } from '@litostudio/ui-cms'
 import { withIdempotencyKey } from '@litostudio/ui-cms'
 import type { LoginResponse, SessionResponse } from '@litostudio/ui-cms'
@@ -7,12 +7,7 @@ import type { ApiResponse } from '@/types/api.types'
 
 const BASE = '/api/v1/auth'
 
-export interface AccountProfile {
-  email: string
-  email_verified: boolean
-  avatar_url: string | null
-  google: { connected: boolean; email: string | null }
-}
+export const accountService = createAccountService(http)
 
 export const authService = {
   /** Email + password login — returns flat response (access_token at top level) */
@@ -151,26 +146,5 @@ export const authService = {
    */
   async updateProfile(payload: { full_name?: string; onboarding_tasks?: string[] }): Promise<void> {
     await http.patch(`${BASE}/me`, payload)
-  },
-
-  async getProfile(): Promise<AccountProfile> {
-    return (await http.get<{ data: AccountProfile }>(`${BASE}/me/profile`)).data
-  },
-
-  async uploadAvatar(image: string): Promise<string> {
-    return (await http.put<{ data: { avatar_url: string } }>(`${BASE}/me/avatar`, { image })).data.avatar_url
-  },
-
-  async removeAvatar(): Promise<void> {
-    await http.delete(`${BASE}/me/avatar`)
-  },
-
-  async linkGoogle(): Promise<string> {
-    return (await http.post<{ data: { url: string } }>(`${BASE}/me/google/link`, { redirect_to: `${window.location.origin}/auth/callback` })).data.url
-  },
-
-  /** Needs the current password. Ends every session, this one included. */
-  async changePassword(current_password: string, new_password: string): Promise<void> {
-    await http.post(`${BASE}/change-password`, { current_password, new_password })
   },
 }

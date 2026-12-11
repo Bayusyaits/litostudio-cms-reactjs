@@ -2,6 +2,7 @@ import { HelpCircle, Trash2, Plus, PenLine, Search, X, Star } from 'lucide-react
 import { Button, StatusBadge, Badge, SearchInput, DataTable, Select, Switch, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
 import type { Faq, FaqCategory } from '@/types/content.types'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 // NOTE: the backend relation is `faq_translations` (see content.types.ts —
 // this used to read the nonexistent `.translations`, which always resolved
@@ -154,9 +155,12 @@ export function FaqsPageView({
             {meta ? `${meta.total} FAQ${meta.total !== 1 ? 's' : ''}` : 'Manage frequently asked questions'}
           </p>
         </div>
-        <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>
-          New FAQ
-        </Button>
+        <div className="flex items-center gap-2">
+          <CsvImportButton module="faqs" label="FAQs" />
+          <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>
+            New FAQ
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

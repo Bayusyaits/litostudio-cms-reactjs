@@ -40,6 +40,7 @@ import {
   collectionsService,
   campaignsService,
 } from '@/services/content.service'
+import { OfferingPanel } from '@/modules/offerings/OfferingPanel'
 // Category picker for products — reuses the (fixed) Categories CMS module's
 // own service rather than adding a second category client. See
 // taxonomy.service.ts's file-header comment for why this was broken before.
@@ -2025,6 +2026,10 @@ export default function SimpleContentEditorPage() {
           <CollectionMultiSelect itemId={isNew ? null : (id ?? null)} siteId={activeSite?.id ?? null} />
         </div>
       )}
+
+      {module === 'services' && (isNew || !id
+        ? <p className="font-body text-xs text-[var(--text-muted)]">Save the service first to set its booking schedule and related products.</p>
+        : <OfferingPanel productId={id} />)}
 
       {saveError && (
         <div className="px-3 py-2 rounded-lg border border-[var(--cms-danger)] bg-[var(--cms-danger-bg)]" role="alert">

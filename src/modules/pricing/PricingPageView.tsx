@@ -3,6 +3,7 @@ import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColu
 import { formatRelative } from '@/lib/utils'
 import type { PricingPackage } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 function getPkgTitle(p: PricingPackage): string {
   return p.translations?.[0]?.title || p.slug || '—'
@@ -135,9 +136,12 @@ export function PricingPageView({
             {meta ? `${meta.total} package${meta.total !== 1 ? 's' : ''}` : 'Manage pricing packages'}
           </p>
         </div>
-        <Button skin="cms" onClick={onNew}>
-          <Plus className="w-3.5 h-3.5" /> New package
-        </Button>
+        <div className="flex items-center gap-2">
+          <CsvImportButton module="pricing" label="Pricing packages" />
+          <Button skin="cms" onClick={onNew}>
+            <Plus className="w-3.5 h-3.5" /> New package
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

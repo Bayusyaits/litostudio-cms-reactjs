@@ -8,6 +8,7 @@ import { getTitle } from '@/types/content.types'
 import type { Story } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
 import { isPublishedStatus } from '@litostudio/ui-cms'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 // 'active' deliberately excluded: there is no separate "Active" tab --
 // the existing 'published' tab already matches 'active' records too (see
@@ -248,9 +249,12 @@ export function StoriesPageView({
               Manage and publish travel stories
             </p>
           </div>
-          <Link to="/stories/new" className="cms-btn cms-btn-primary">
-            <Plus size={14} /> New Story
-          </Link>
+          <div className="flex items-center gap-2">
+            <CsvImportButton module="stories" label="Stories" />
+            <Link to="/stories/new" className="cms-btn cms-btn-primary">
+              <Plus size={14} /> New Story
+            </Link>
+          </div>
         </div>
 
         {/* Status tabs */}

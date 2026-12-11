@@ -599,9 +599,13 @@ export interface Review {
   is_featured: boolean
   created_at: string
   updated_at: string
+  /** True only for reviews sent from a delivered order. */
+  is_verified?: boolean
+  admin_reply?: string | null
 }
 
 export interface ReviewUpdateRequest {
+  admin_reply?: string
   status?: ReviewStatus
   body?: string
   is_featured?: boolean

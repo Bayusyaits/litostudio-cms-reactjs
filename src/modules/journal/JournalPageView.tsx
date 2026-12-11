@@ -3,6 +3,7 @@ import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColu
 import { formatRelative } from '@/lib/utils'
 import { getTitle } from '@/types/content.types'
 import type { JournalPost } from '@/types/content.types'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 interface Props {
   posts: JournalPost[]
@@ -85,7 +86,10 @@ export function JournalPageView({
             {meta ? `${meta.total} posts` : 'Manage journal posts'}
           </p>
         </div>
-        <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>New Post</Button>
+        <div className="flex items-center gap-2">
+          <CsvImportButton module="journal" label="Journal posts" />
+          <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>New Post</Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

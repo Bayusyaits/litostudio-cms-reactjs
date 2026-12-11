@@ -1,3 +1,4 @@
+import { authService } from '@/services/auth.service'
 import { NavLink, useLocation, Link } from 'react-router-dom'
 import { useMenuTree } from '@/hooks/useMenuTree'
 import {
@@ -143,7 +144,7 @@ function useActiveNavPath(sections: NavSection[]): string | null {
 }
 
 function UserWidget() {
-  const { user, logout } = useAuthStore()
+  const { user, fullLogout } = useAuthStore()
   const initials = user?.full_name
     ? user.full_name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
     : '?'
@@ -178,7 +179,7 @@ function UserWidget() {
       {/* Logout */}
       <button
         type="button"
-        onClick={logout}
+        onClick={() => void authService.signOut().catch(() => {}).finally(() => fullLogout('/login'))}
         title="Log out"
         aria-label="Log out"
         className="bg-transparent border-none p-1.5 cursor-pointer text-[var(--cms-sidebar-label)] flex rounded transition-[color,background] duration-150 shrink-0 hover:text-[#A33028] hover:bg-[rgba(163,48,40,0.1)]"
@@ -244,7 +245,7 @@ export function AppSidebar() {
                     role="link"
                     aria-disabled="true"
                     title={lockReason ?? 'Requires an add-on or plan upgrade'}
-                    className="cms-nav-item flex justify-between opacity-45 cursor-not-allowed"
+                    className="cms-nav-item flex justify-between opacity-70 cursor-not-allowed"
                   >
                     <span className="flex items-center gap-[9px] min-w-0">
                       <Icon size={15} className="shrink-0 opacity-85" />

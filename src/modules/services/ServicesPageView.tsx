@@ -3,6 +3,7 @@ import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColu
 import { formatRelative } from '@/lib/utils'
 import type { Service } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 function getServiceTitle(s: Service): string {
   return s.translations?.[0]?.title ?? s.slug ?? '—'
@@ -143,9 +144,12 @@ export function ServicesPageView({
             {meta ? `${meta.total} service${meta.total !== 1 ? 's' : ''}` : 'Manage your service offerings'}
           </p>
         </div>
-        <Button skin="cms" onClick={onNew} leftIcon={<Plus className="w-4 h-4" />}>
-          New Service
-        </Button>
+        <div className="flex items-center gap-2">
+          <CsvImportButton module="services" label="Services" />
+          <Button skin="cms" onClick={onNew} leftIcon={<Plus className="w-4 h-4" />}>
+            New Service
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

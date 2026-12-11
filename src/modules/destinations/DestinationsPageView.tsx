@@ -2,6 +2,7 @@ import { Map, Trash2, LayoutTemplate, Pencil, Plus, Search, X } from 'lucide-rea
 import { Button, SearchInput, DataTable, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { getDestName } from '@/types/content.types'
 import type { Destination } from '@/types/content.types'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 interface Props {
   destinations: Destination[]
@@ -51,9 +52,12 @@ export function DestinationsPageView({ destinations, isLoading, search, onSearch
     <div className="p-6 space-y-5 overflow-y-auto">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Destinations</h1>
-        <Button skin="cms" onClick={onNew} leftIcon={<Plus className="w-4 h-4" />}>
-          New Destination
-        </Button>
+        <div className="flex items-center gap-2">
+          <CsvImportButton module="destinations" label="Destinations" />
+          <Button skin="cms" onClick={onNew} leftIcon={<Plus className="w-4 h-4" />}>
+            New Destination
+          </Button>
+        </div>
       </div>
       <SearchInput skin="cms" icon={<Search className="w-3.5 h-3.5" />} clearIcon={<X className="w-3.5 h-3.5" />} value={search} onChange={onSearch} placeholder="Search destinations…" className="w-64" />
       <div className="cms-card overflow-hidden">

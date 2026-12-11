@@ -105,7 +105,7 @@ export default function LoyaltyAccountDetailPage() {
           <div>
             <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">{account.email}</h1>
             <p className="font-body text-sm text-[var(--text-muted)] mt-0.5">
-              Account created {fmtDateTime(account.created_at)}
+              {[account.name, account.phone].filter(Boolean).join(' · ')}{(account.name || account.phone) && ' · '}Account created {fmtDateTime(account.created_at)}
             </p>
           </div>
           {account.tier && (

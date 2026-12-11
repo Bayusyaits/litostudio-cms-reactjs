@@ -11,8 +11,9 @@ import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFocusTrap } from '@litostudio/ui-cms'
 
-// All tests use fake timers so we can advance past the 50ms auto-focus delay
-beforeEach(() => { vi.useFakeTimers() })
+// All tests use fake timers so we can advance past the 50ms auto-focus delay. shouldAdvanceTime keeps the
+// clock moving for userEvent, which would otherwise wait forever (testing-library only detects Jest's timers).
+beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }) })
 afterEach(() => { vi.useRealTimers() })
 
 // ── helpers ──────────────────────────────────────────────────────────────────

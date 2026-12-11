@@ -76,6 +76,7 @@ export function DashboardLayout() {
       '/team':        'Team',
       '/products':    'Products',
       '/orders':      'Orders',
+      '/pos':         'Point of Sale',
       '/returns':     'Returns',
       '/reviews':     'Reviews',
       '/newsletter':  'Newsletter',
@@ -183,7 +184,7 @@ export function DashboardLayout() {
 
         {/* Page */}
         {/* Scrolls any page taller than the screen. Pages with their own scroll area (flex-1 min-h-0) still fill it. */}
-        <main id="main-content" className="flex-1 min-h-0 overflow-y-auto flex flex-col">
+        <main id="main-content" className="flex-1 min-h-0 overflow-y-auto flex flex-col [&>*]:w-full [&>*]:min-w-0">
           <LockedFeatureGate>
             <Outlet />
           </LockedFeatureGate>

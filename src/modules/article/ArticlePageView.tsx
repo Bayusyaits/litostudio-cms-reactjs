@@ -5,6 +5,7 @@ import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColu
 import { formatRelative } from '@/lib/utils'
 import { getTitle } from '@/types/content.types'
 import type { ArticlePost } from '@/types/content.types'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 interface Props {
   posts: ArticlePost[]
@@ -87,7 +88,10 @@ export function ArticlePageView({
             {meta ? `${meta.total} articles` : 'Manage articles'}
           </p>
         </div>
-        <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>New Article</Button>
+        <div className="flex items-center gap-2">
+          <CsvImportButton module="articles" label="Articles" />
+          <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>New Article</Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

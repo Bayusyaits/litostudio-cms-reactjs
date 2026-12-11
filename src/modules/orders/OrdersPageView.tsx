@@ -5,6 +5,7 @@ import { SearchInput, DataTable, Select, type DataTableColumn as Column } from '
 import { formatRelative } from '@/lib/utils'
 import type { Order, OrderStatus } from '@/types/commerce.types'
 import { OrdersReportsPanel } from './OrdersReportsPanel'
+import { CheckoutOptionsCard } from './CheckoutOptionsCard'
 
 const ORDER_STATUSES: OrderStatus[] = [
   'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded',
@@ -108,6 +109,7 @@ export function OrdersPageView({ orders, meta, isLoading, filter, setFilter, onS
 
       {tab === 'orders' && (
         <>
+          <CheckoutOptionsCard />
           <div className="flex items-center gap-3 flex-wrap">
             <SearchInput
               skin="cms"

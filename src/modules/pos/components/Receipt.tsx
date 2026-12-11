@@ -1,0 +1,90 @@
+// Printable receipt for 58mm or 80mm paper. Only the receipt itself is printed.
+import { createPortal } from 'react-dom'
+import type { PosSale, PosSettings } from '@litostudio/ui-cms'
+import { formatIdr } from '@/lib/utils'
+import { code39 } from '../barcode'
+import { FULFILLMENT_LABELS, PAYMENT_LABELS } from '../labels'
+
+/** A label and an amount joined by a dotted leader. */
+const line = (a: string, b: string, strong = false) => (
+  <div className={`flex items-baseline gap-1 ${strong ? 'font-bold text-sm' : ''}`}>
+    <span>{a}</span><span className="flex-1 border-b border-dotted border-current opacity-50" /><span className="whitespace-nowrap">{b}</span>
+  </div>
+)
+const rule = <hr className="border-0 border-t border-dashed border-current my-2" />
+
+function Barcode({ value }: { value: string }) {
+  const { bars, width } = code39(value)
+  return (
+    <svg className="w-full h-10 mt-2" viewBox={`0 0 ${width} 40`} preserveAspectRatio="none" role="img" aria-label={`Barcode ${value}`}>
+      {bars.map(([x, w]) => <rect key={x} x={x} y={0} width={w} height={40} fill="currentColor" />)}
+    </svg>
+  )
+}
+
+export function Receipt({ sale, siteName, settings }: { sale: PosSale; siteName: string; settings: PosSettings | undefined }) {
+  const m = sale.metadata
+  const width = settings?.paper_width ?? 80
+  const money = (n: number | undefined) => formatIdr(Number(n ?? 0))
+  const discounts = [['Offers', m.offer_discount], ['Promo', m.promo_discount], ['Bundle', m.bundle_discount], ['Discount', m.manual_discount]] as const
+  const number = m.receipt_no ?? sale.id.slice(0, 8).toUpperCase()
+  const info = [
+    ['Receipt', number],
+    ['Cashier', m.served_by ?? m.cashier_email],
+    ['Date', new Date(sale.created_at).toLocaleString('id-ID')],
+    ['Client', sale.customer_name],
+    ['Phone', sale.customer_phone],
+    ['Order', m.fulfillment && `${FULFILLMENT_LABELS[m.fulfillment]}${m.table ? ` · Table ${m.table}` : ''}`],
+  ]
+
+  const paper = (
+    <>
+        <div className="text-center font-bold text-lg tracking-widest">RECEIPT</div>
+        <div className="text-center font-semibold text-sm">{siteName}</div>
+        {settings?.receipt_header && <div className="text-center whitespace-pre-line">{settings.receipt_header}</div>}
+        {sale.status === 'refunded' && <div className="text-center font-bold">REFUNDED</div>}
+        {rule}
+        {info.map(([label, value]) => !!value && <div key={label} className="flex gap-1"><span className="w-16 shrink-0">{label}</span><span>: {value}</span></div>)}
+        {rule}
+        {sale.order_items.map((i, n) => (
+          <div key={n}>
+            <div>{n + 1}. {i.name}</div>
+            {i.metadata?.booking && <div className="pl-3">{[i.metadata.booking.date, i.metadata.booking.time, i.metadata.booking.technician].filter(Boolean).join(' ')}</div>}
+            {i.metadata?.note && <div className="pl-3">* {i.metadata.note}</div>}
+            {line(`${i.quantity} × ${money(i.unit_price)}`, money(i.total_price))}
+          </div>
+        ))}
+        {rule}
+        {line('Subtotal', money(sale.subtotal))}
+        {discounts.map(([label, value]) => !!value && <div key={label}>{line(label, `- ${money(value)}`)}</div>)}
+        {!!m.service_charge && line(`Service ${m.service_rate}%`, money(m.service_charge))}
+        {Number(sale.tax_amount) > 0 && line(m.tax_inclusive ? `Includes tax ${m.tax_rate}%` : `Tax ${m.tax_rate}%`, money(sale.tax_amount))}
+        {Number(sale.shipping_cost) > 0 && line(`Delivery${sale.shipping_courier ? ` (${sale.shipping_courier.toUpperCase()})` : ''}`, money(sale.shipping_cost!))}
+        {line('Total', money(sale.total_amount), true)}
+        {m.payments?.map((p, n) => <div key={n}>{line(PAYMENT_LABELS[p.method], money(p.amount))}</div>)}
+        {!!m.change && line('Change', money(m.change))}
+        {settings?.receipt_footer && <div className="text-center font-semibold whitespace-pre-line pt-2">{settings.receipt_footer}</div>}
+        <Barcode value={number} />
+        <div className="text-center tracking-widest">{number}</div>
+    </>
+  )
+
+  return (
+    <>
+      <div className="cms-card p-4 w-full mx-auto font-mono text-xs space-y-1 text-[var(--text-primary)]" style={{ maxWidth: width === 58 ? 240 : 320 }}>{paper}</div>
+      {/* The printed copy sits directly in <body>, so nothing of the CMS layout can clip it or add pages. */}
+      {createPortal(
+        <div className="pos-print font-mono text-xs space-y-1">
+          <style>{`.pos-print { display: none }
+            @media print {
+              @page { size: ${width}mm auto; margin: 0 }
+              body > *:not(.pos-print) { display: none !important }
+              .pos-print { display: block; width: ${width}mm; padding: 2mm; color: #000; background: #fff }
+            }`}</style>
+          {paper}
+        </div>,
+        document.body,
+      )}
+    </>
+  )
+}

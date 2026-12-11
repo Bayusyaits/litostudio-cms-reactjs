@@ -2,6 +2,7 @@ import { Trash2, Mail, Search, X } from 'lucide-react'
 import { Button, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
 import type { NewsletterSubscriber, NewsletterStatus } from '@/types/commerce.types'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 const STATUSES: NewsletterStatus[] = ['pending', 'subscribed', 'unsubscribed', 'bounced']
 
@@ -92,6 +93,7 @@ export function NewsletterPageView({ subscribers, meta, isLoading, filter, setFi
             {meta ? `${meta.total} subscriber${meta.total !== 1 ? 's' : ''}` : 'Manage newsletter subscribers'}
           </p>
         </div>
+        <CsvImportButton module="newsletter" label="Subscribers" />
       </div>
 
       <div className="flex items-center gap-3 flex-wrap">

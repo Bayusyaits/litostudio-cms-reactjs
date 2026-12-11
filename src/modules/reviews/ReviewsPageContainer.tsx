@@ -62,6 +62,14 @@ export default function ReviewsPageContainer() {
     },
   })
 
+  const replyMutation = useMutation({
+    mutationFn: ({ id, reply }: { id: string; reply: string }) => reviewsService.update(id, { admin_reply: reply }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['reviews', activeSite?.id] }),
+    onError: (err) => {
+      toast.show({ message: 'Could not save the reply', description: getErrorMessage(err), variant: 'error' })
+    },
+  })
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => reviewsService.remove(id),
     onSuccess: () => {
@@ -101,7 +109,7 @@ export default function ReviewsPageContainer() {
     if (patch.search !== undefined) { queryState.setSearch(patch.search); changedFilter = true }
     if (patch.status !== undefined) { queryState.setFilter('status', patch.status || undefined); changedFilter = true }
     if (!changedFilter && patch.page !== undefined) queryState.setPage(patch.page)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [queryState])
 
   return (
@@ -118,6 +126,7 @@ export default function ReviewsPageContainer() {
       onReject={(id) => rejectMutation.mutate(id)}
       onDelete={(id) => deleteMutation.mutate(id)}
       onBulkDelete={(ids) => bulkDeleteMutation.mutate({ ids })}
+      onReply={(id, reply) => replyMutation.mutate({ id, reply })}
       onToggleFeatured={(id, featured) => toggleFeaturedMutation.mutate({ id, featured })}
     />
   )

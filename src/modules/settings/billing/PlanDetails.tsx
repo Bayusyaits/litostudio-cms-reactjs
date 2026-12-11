@@ -162,9 +162,9 @@ export function PlanComparison({ currentPlan, lapsed = false, canSwitch = false,
           {SUPPORT_URL ? <a href={SUPPORT_URL} target="_blank" rel="noreferrer" className="underline font-semibold">contact customer service</a> : 'contact customer service'}.
         </p>
       </div>
-      {/* Sideways scrolling would stop the name row sticking to the page, so it is only used on narrow screens. */}
-      <div className="overflow-x-auto xl:overflow-visible">
-        <table className="w-full min-w-[900px] table-fixed font-body text-xs border-collapse">
+      {/* Scrolls both ways inside this box, so the plan names and feature column stay in view. */}
+      <div className="max-h-[75vh] overflow-auto">
+        <table className="w-full min-w-[1040px] table-fixed font-body text-xs border-collapse">
           {/* Business Elite and Enterprise get the wider columns. */}
           <colgroup>
             <col style={{ width: '20%' }} />

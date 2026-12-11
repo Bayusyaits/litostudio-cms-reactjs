@@ -71,6 +71,8 @@ export interface Order {
   // narrower column set and may omit them).
   payment_status?: string
   payment_method?: string | null
+  /** 'doku', or 'bank_transfer' / 'manual' when a person confirms the payment. */
+  gateway_provider?: string | null
   gateway_transaction_id?: string | null
   biteship_order_id?: string | null
   biteship_waybill_id?: string | null

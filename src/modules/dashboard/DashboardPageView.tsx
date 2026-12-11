@@ -1,9 +1,10 @@
-import { FileText, Globe, Image, Link2, BookOpen, ArrowRight, Clock, ShoppingBag, Wallet, AlertTriangle } from 'lucide-react'
+import { FileText, Globe, Image, Link2, ArrowRight, Clock, ShoppingBag, Wallet, AlertTriangle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Skeleton, EnterpriseDataTable } from '@litostudio/ui-cms'
 import type { DashboardStats, DashboardRecentItem, Organization, Site, CommerceReadiness, LowStockProduct, EDTColumn } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { formatDate } from '@/lib/utils'
+import { GetStarted } from './GetStarted'
 
 function formatIdr(value: number): string {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value)
@@ -162,27 +163,6 @@ function StatCard({ icon: Icon, iconBg, iconColor, label, value, loading }: Stat
   )
 }
 
-function QuickActionCard({ icon: Icon, iconBg, iconColor, title, desc, to }: {
-  icon: React.ElementType; iconBg: string; iconColor: string; title: string; desc: string; to: string
-}) {
-  return (
-    <Link to={to} className="no-underline flex-1 min-w-[140px]">
-      <div
-        className="cms-card px-[18px] py-4 cursor-pointer transition-[border-color,box-shadow] duration-150 hover:border-[var(--lito-gold)] hover:shadow-[var(--shadow-md)]"
-      >
-        <div
-          className="w-[34px] h-[34px] rounded-lg flex items-center justify-center mb-2.5"
-          style={{ background: iconBg }}
-        >
-          <Icon size={16} style={{ color: iconColor }} />
-        </div>
-        <div className="font-body text-[13px] font-medium text-[var(--text-muted)]">{title}</div>
-        <div className="font-body text-[11px] text-[var(--text-muted)] mt-0.5">{desc}</div>
-      </div>
-    </Link>
-  )
-}
-
 const recentColumns: EDTColumn<DashboardRecentItem>[] = [
   {
     key: 'title',
@@ -246,18 +226,7 @@ export function DashboardPageView({ stats, recent, loading, org: _org, site: _si
         {statCards.map(c => <StatCard key={c.label} {...c} />)}
       </div>
 
-      {/* Quick actions */}
-      <div className="mb-7">
-        <h2 className="font-body text-[11px] font-medium uppercase tracking-[0.09em] text-[var(--text-muted)] mb-3">
-          Quick Actions
-        </h2>
-        <div className="flex gap-3.5 flex-wrap">
-          <QuickActionCard icon={FileText}  iconBg="rgba(26,74,90,0.10)"   iconColor="var(--lito-teal)" title="New Story"       desc="Write & publish a story" to="/stories/new" />
-          <QuickActionCard icon={Image}     iconBg="rgba(212,168,83,0.12)" iconColor="var(--lito-gold)" title="Upload Media"    desc="Add photos & videos"     to="/media" />
-          <QuickActionCard icon={Globe}     iconBg="rgba(26,74,90,0.08)"   iconColor="var(--lito-teal)"      title="Pages"      desc="Manage pages & menu"     to="/pages" />
-          <QuickActionCard icon={BookOpen}  iconBg="rgba(17,17,17,0.06)"   iconColor="var(--text-muted)" title="SEO Overview"  desc="Check search performance" to="/seo" />
-        </div>
-      </div>
+      <GetStarted />
 
       {/* 2-col bottom */}
       <div className="grid gap-5 items-start" style={{ gridTemplateColumns: '1fr 308px' }}>

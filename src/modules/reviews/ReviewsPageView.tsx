@@ -1,8 +1,10 @@
-import { MessageSquare, Trash2, CheckCircle, XCircle, Search, X } from 'lucide-react'
-import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
+import { useState } from 'react'
+import { MessageSquare, Trash2, CheckCircle, XCircle, Search, X, Reply, BadgeCheck } from 'lucide-react'
+import { Button, StatusBadge, SearchInput, DataTable, Select, Modal, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { Switch } from '@/components/atoms/Switch'
 import { formatRelative } from '@/lib/utils'
 import type { Review, ReviewStatus } from '@/types/content.types'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 function StarRating({ rating }: { rating: number }) {
   const clamped = Math.max(1, Math.min(5, Math.round(rating)))
@@ -50,13 +52,16 @@ interface Props {
    *  the flag the public Reviews block (all 3 templates) filters on,
    *  capped at 6 featured reviews. See useSiteReviews.ts. */
   onToggleFeatured: (id: string, featured: boolean) => void
+  onReply: (id: string, reply: string) => void
 }
 
 export function ReviewsPageView({
   reviews, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
-  onApprove, onReject, onDelete, onBulkDelete, onToggleFeatured,
+  onApprove, onReject, onDelete, onBulkDelete, onToggleFeatured, onReply,
 }: Props) {
+  const [replying, setReplying] = useState<Review | null>(null)
+  const [reply, setReply] = useState('')
   const columns: Column<Review>[] = [
     {
       key: 'author_name',
@@ -75,8 +80,9 @@ export function ReviewsPageView({
               {initials}
             </div>
             <div>
-              <p className="font-body text-sm font-medium text-[var(--text-muted)]">
+              <p className="flex items-center gap-1 font-body text-sm font-medium text-[var(--text-muted)]">
                 {review.author_name}
+                {review.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-[var(--s-pub-fg)]" aria-label="Verified buyer" />}
               </p>
               {review.body && (
                 <p className="font-body text-xs text-[var(--text-muted)] truncate max-w-[220px]">
@@ -166,6 +172,15 @@ export function ReviewsPageView({
               </Button>
             </>
           )}
+          <Button skin="cms"
+            size="icon"
+            variant="ghost"
+            onClick={() => { setReplying(review); setReply(review.admin_reply ?? '') }}
+            aria-label={review.admin_reply ? 'Edit reply' : 'Reply'}
+            title={review.admin_reply ? 'Edit reply' : 'Reply'}
+          >
+            <Reply className="w-3.5 h-3.5" />
+          </Button>
           <Button skin="cms" size="icon" variant="ghost" onClick={() => onDelete(review.id)} aria-label="Delete">
             <Trash2 className="w-3.5 h-3.5 text-[var(--s-danger)]" />
           </Button>
@@ -184,6 +199,7 @@ export function ReviewsPageView({
             {' — toggle "Show in section" to feature an approved review in the Reviews block (max 6 shown).'}
           </p>
         </div>
+        <CsvImportButton module="reviews" label="Reviews" />
       </div>
 
       <div className="flex items-center gap-3">
@@ -232,6 +248,27 @@ export function ReviewsPageView({
           ]}
         />
       </div>
+
+      {replying && (
+        <Modal open onClose={() => setReplying(null)} title={`Reply to ${replying.author_name}`} closeIcon={<X className="w-4 h-4" />}>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => { e.preventDefault(); onReply(replying.id, reply.trim()); setReplying(null) }}
+          >
+            <p className="font-body text-sm text-[var(--text-muted)]">{replying.body}</p>
+            <textarea
+              className="cms-input w-full"
+              rows={4}
+              maxLength={2000}
+              aria-label="Your reply"
+              placeholder="Your reply is shown under the review. Leave empty to remove it."
+              value={reply}
+              onChange={(e) => setReply(e.target.value)}
+            />
+            <Button skin="cms" type="submit">Save reply</Button>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }

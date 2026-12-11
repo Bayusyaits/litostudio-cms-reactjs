@@ -2,10 +2,10 @@
 import { lazy, Suspense } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AccountRow, AccountSection, AccountSettings, AvatarRow, EmailRow, GoogleRow, GOOGLE_LINK_FLAG, PhoneNumberManager, NameRow, PasswordSection, useOrgStore, type AccountTab } from '@litostudio/ui-cms'
+import { AccountRow, AccountSection, AccountSettings, AvatarRow, EmailRow, GoogleRow, PhoneNumberManager, NameRow, PasswordSection, useOrgStore, type AccountTab } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
-import { authService } from '@/services/auth.service'
+import { accountService, authService } from '@/services/auth.service'
 
 // Its own tabs use ?tab=, so the sections here are part of the path.
 const BillingHistoryPage = lazy(() => import('@/modules/settings/billing/BillingHistoryPage'))
@@ -17,7 +17,7 @@ export default function AccountPage() {
   const org = useOrgStore((s) => s.org)
   const { colorMode, setColorMode } = useThemeStore()
   const qc = useQueryClient()
-  const profile = useQuery({ queryKey: ['account-profile', user?.id], queryFn: () => authService.getProfile(), enabled: !!user }).data
+  const profile = useQuery({ queryKey: ['account-profile', user?.id], queryFn: () => accountService.getProfile(), enabled: !!user }).data
   if (!user) return null
 
   async function setAvatar(avatar_url: string | null) {
@@ -25,21 +25,23 @@ export default function AccountPage() {
     await qc.invalidateQueries({ queryKey: ['account-profile'] })
   }
 
-  async function connectGoogle() {
-    const url = await authService.linkGoogle()
-    sessionStorage.setItem(GOOGLE_LINK_FLAG, '1')
-    window.location.assign(url)
-  }
-
   async function saveName(full_name: string) {
     await authService.updateProfile({ full_name })
     setUser({ ...user!, full_name })
   }
 
-  async function changePassword(current: string, next: string) {
-    await authService.changePassword(current, next)
+  // Ends the session on the server too, then clears this browser.
+  async function signOut() {
+    await authService.signOut().catch(() => {})
     fullLogout('/login')
   }
+
+  async function changePassword(current: string, next: string) {
+    await accountService.changePassword(current, next)
+    fullLogout('/login')
+  }
+
+  const lastSignIn = profile?.last_sign_in?.at
 
   const tabs: AccountTab[] = [
     {
@@ -50,12 +52,12 @@ export default function AccountPage() {
           <AvatarRow
             name={user.full_name ?? user.email}
             src={user.avatar_url}
-            onUpload={async (image) => setAvatar(await authService.uploadAvatar(image))}
-            onRemove={async () => { await authService.removeAvatar(); await setAvatar(null) }}
+            onUpload={async (image) => setAvatar(await accountService.uploadAvatar(image))}
+            onRemove={async () => { await accountService.removeAvatar(); await setAvatar(null) }}
           />
           <NameRow name={user.full_name ?? ''} onSave={saveName} />
           <EmailRow email={user.email} verified={profile?.email_verified} onResend={() => authService.resendVerification(user.email)} />
-          <GoogleRow google={profile?.google} onConnect={connectGoogle} />
+          <GoogleRow google={profile?.google} onConnect={accountService.connectGoogle} />
           <AccountRow label="Role" hint="Your role in this workspace"><span className="capitalize">{user.org_role ?? 'Member'}</span></AccountRow>
           {org && (
             <AccountRow label="Plan" hint={`The plan of ${org.name}`}>
@@ -63,6 +65,12 @@ export default function AccountPage() {
               <Link to="/account/billing" className="cms-btn">Billing</Link>
             </AccountRow>
           )}
+          <AccountRow label="Last signed in" hint={profile?.last_sign_in?.device ?? 'Your most recent sign-in'}>
+            <span>{lastSignIn ? new Date(lastSignIn).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</span>
+          </AccountRow>
+          <AccountRow label="Log out" hint="End your session in this browser">
+            <button type="button" className="cms-btn" onClick={() => void signOut()}>Log out</button>
+          </AccountRow>
         </AccountSection>
         <AccountSection title="Phone number" description="Verified with a code sent on WhatsApp">
           <div className="p-5"><PhoneNumberManager /></div>
@@ -102,7 +110,7 @@ export default function AccountPage() {
     },
     {
       key: 'billing', label: 'Billing',
-      content: <div className="-mx-6"><Suspense fallback={<p className="px-6 font-body text-sm text-[var(--text-muted)]">Loading…</p>}><BillingHistoryPage /></Suspense></div>,
+      content: <Suspense fallback={<p className="font-body text-sm text-[var(--text-muted)]">Loading…</p>}><BillingHistoryPage embedded /></Suspense>,
     },
   ]
 

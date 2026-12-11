@@ -53,7 +53,8 @@ function Row({ p }: { p: PlanPayment }) {
   )
 }
 
-export default function BillingHistoryPage() {
+/** `embedded`: shown inside another page, which already pads and scrolls it. */
+export default function BillingHistoryPage({ embedded }: { embedded?: boolean }) {
   const [status, setStatus] = useState<PlanPaymentStatus | ''>('')
   const [page, setPage] = useState(0)
   const [params, setParams] = useSearchParams()
@@ -70,7 +71,7 @@ export default function BillingHistoryPage() {
   const isOwner = useAuthStore((s) => s.user?.org_role) === 'owner'
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--cms-main-bg)] px-6">
+    <div className={embedded ? undefined : 'flex-1 min-h-0 overflow-y-auto bg-[var(--cms-main-bg)] px-6'}>
       <div className="max-w-5xl mx-auto space-y-6 py-8">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -133,7 +134,7 @@ export default function BillingHistoryPage() {
                   : q.isError ? <p className="font-body text-sm text-[var(--sev-crit-fg)]">Could not load payment history. Only owners and admins can view it.</p>
                   : rows.length === 0 ? <p className="font-body text-sm text-[var(--text-muted)]">No payments yet.</p>
                   : (
-                    <table className="w-full text-left">
+                    <table className="w-full min-w-[640px] text-left">
                       <thead>
                         <tr className="font-body text-[11px] uppercase tracking-wide text-[var(--text-muted)]">
                           <th className="pb-2 pr-4 font-semibold">Date</th><th className="pb-2 pr-4 font-semibold">Plan &amp; add-ons</th>

@@ -185,7 +185,8 @@ export default function DeploymentsPageContainer() {
     onError: (err: unknown) => {
       toast.show({ message: 'Deploy not started', description: getErrorMessage(err), variant: 'error' })
     },
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: deployStatusKey }),
+    // Prefix only: the publish buttons keep their own ['deploy-status', …] entry.
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ['deploy-status'] }),
   })
 
   const deployments = query.data?.data ?? []

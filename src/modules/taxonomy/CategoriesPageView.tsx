@@ -5,6 +5,7 @@ import { Tag, Trash2, Plus, FolderOpen } from 'lucide-react'
 import { EnterpriseDataTable, FIELD_LIMITS } from '@litostudio/ui-cms'
 import type { EDTColumn } from '@litostudio/ui-cms'
 import type { Category, CategoryCreateRequest } from '@/services/taxonomy.service'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 const categorySchema = z.object({
   name: z.string().min(1, 'Name is required').max(FIELD_LIMITS.CATEGORY_NAME, `Max ${FIELD_LIMITS.CATEGORY_NAME} characters`),
@@ -157,11 +158,14 @@ export function CategoriesPageView({ categories, total, isLoading, onCreate, cre
 
   return (
     <div className="cms-page p-8 overflow-y-auto h-full">
-      <div className="mb-6">
-        <h1 className="font-display text-[28px] font-normal text-[var(--text-muted)]">Categories</h1>
-        <p className="font-body text-xs text-[var(--text-muted)] mt-[3px]">
-          {total} {total === 1 ? 'category' : 'categories'} across all content types
-        </p>
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-[28px] font-normal text-[var(--text-muted)]">Categories</h1>
+          <p className="font-body text-xs text-[var(--text-muted)] mt-[3px]">
+            {total} {total === 1 ? 'category' : 'categories'} across all content types
+          </p>
+        </div>
+        {canManage && <CsvImportButton module="categories" label="Categories" />}
       </div>
 
       {canManage ? (

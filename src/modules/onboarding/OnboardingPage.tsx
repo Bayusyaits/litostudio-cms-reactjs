@@ -34,6 +34,8 @@ import type { Organization, Site, PlanOption } from '@litostudio/ui-cms'
 // emoji until the 2026-07 icon cleanup.
 
 const ORG_TYPES = [
+  { value: 'food_beverage', label: 'Food & Beverage',     icon: 'UtensilsCrossed' },
+  { value: 'retail',       label: 'Retail Store',         icon: 'Store' },
   { value: 'fashion',      label: 'Fashion & Apparel',    icon: 'Shirt' },
   { value: 'beauty',       label: 'Beauty & Wellness',    icon: 'Sparkles' },
   { value: 'photography',  label: 'Photography',           icon: 'Camera' },

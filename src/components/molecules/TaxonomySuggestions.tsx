@@ -6,6 +6,7 @@ import { useCanManage } from '@/hooks/useCanManage'
 
 export interface TaxonomyOption { name: string; general: boolean }
 
+// eslint-disable-next-line react-refresh/only-export-components -- shared with this file's tests and callers; a full reload on edit is fine
 export function useTaxonomyOptions(kind: 'categories' | 'tags', enabled = true) {
   const siteId = useWebsiteStore((s) => s.activeSite?.id)
   const canSave = useCanManage()

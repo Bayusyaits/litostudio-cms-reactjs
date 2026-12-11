@@ -45,6 +45,7 @@ const STATUS_OPTS: { value: PageStatus | ''; label: string }[] = [
 // see also migration 20260714160000_fix_footer_only_pages_header_flag.sql,
 // which corrects any pre-existing rows the seed's ON CONFLICT DO NOTHING
 // left with the wrong flags.
+// eslint-disable-next-line react-refresh/only-export-components -- shared with this file's tests and callers; a full reload on edit is fine
 export const FOOTER_ONLY_SLUGS = ['faq', 'privacy', 'terms']
 
 function MenuToggle({ checked, onChange, disabled, disabledReason }: { checked: boolean; onChange: () => void; disabled?: boolean; disabledReason?: string }) {

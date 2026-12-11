@@ -98,7 +98,7 @@ export default function WebsiteConnectionPage() {
 
           {tokensQ.isLoading ? <p className="font-body text-sm text-[var(--text-muted)]">Loading tokens…</p> : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left">
+              <table className="w-full min-w-[560px] text-left">
                 <thead>
                   <tr className="font-body text-[11px] uppercase tracking-wide text-[var(--text-muted)]">
                     <th className="pb-2 pr-4 font-semibold">Name</th><th className="pb-2 pr-4 font-semibold">Token</th>

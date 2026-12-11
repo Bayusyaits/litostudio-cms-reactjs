@@ -6,6 +6,7 @@ import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColu
 import { formatRelative } from '@/lib/utils'
 import { getTitle } from '@/types/content.types'
 import type { NewsPost } from '@/types/content.types'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 interface Props {
   posts: NewsPost[]
@@ -88,7 +89,10 @@ export function NewsPageView({
             {meta ? `${meta.total} items` : 'Manage news items'}
           </p>
         </div>
-        <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>New Item</Button>
+        <div className="flex items-center gap-2">
+          <CsvImportButton module="news" label="News posts" />
+          <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>New Item</Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

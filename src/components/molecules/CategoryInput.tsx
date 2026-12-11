@@ -1,14 +1,21 @@
 // Category text field with suggestions. Typing (or picking) sets this content's category; "Save" also keeps it in
 // the website's own category list for next time.
 import { useId, useState } from 'react'
-import { FIELD_LIMITS } from '@litostudio/ui-cms'
+import { useQuery } from '@tanstack/react-query'
+import { FIELD_LIMITS, useWebsiteStore } from '@litostudio/ui-cms'
+import { categoryService } from '@/services/taxonomy.service'
 import { SuggestionList, useTaxonomyOptions } from './TaxonomySuggestions'
 
 export function CategoryInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   const id = useId()
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState(false)
-  const { options, save } = useTaxonomyOptions('categories')
+  const { options: saved, save } = useTaxonomyOptions('categories')
+  const siteId = useWebsiteStore((s) => s.activeSite?.id)
+  const recorded = useQuery({ queryKey: ['categories-recorded', siteId], queryFn: () => categoryService.recorded(siteId!), enabled: !!siteId }).data
+  // Saved categories first, then names already used on this website's content.
+  const options = [...saved, ...(recorded ?? []).filter((name) => !saved.some((o) => o.name.toLowerCase() === name.toLowerCase()))
+    .map((name) => ({ name, general: false }))]
 
   const needle = value.trim().toLowerCase()
   const exists = options.some((o) => o.name.toLowerCase() === needle)

@@ -254,7 +254,7 @@ export function ProductsPageView({
         </div>
         <div className="flex items-center gap-2">
           <Button skin="cms" variant="secondary" leftIcon={<Upload className="w-4 h-4" />} onClick={onImport}>
-            Import
+            Import CSV
           </Button>
           <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>
             New Product

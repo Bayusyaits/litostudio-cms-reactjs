@@ -70,7 +70,8 @@ export default function InvoicePage() {
 
             <section>
               <h2 className="font-body text-2xl font-semibold m-0 mb-3">{formatIdr(inv.total)} {paid ? `paid on ${date(inv.paid_at)}` : `due by ${date(inv.due_at)}`}</h2>
-              <table className="w-full text-left font-body text-sm">
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[480px] text-left font-body text-sm">
                 <thead>
                   <tr className="text-[11px] uppercase tracking-wide text-[#6b6560] border-b border-[#ddd]">
                     <th className="py-2 font-semibold">Description</th><th className="py-2 text-right font-semibold">Qty</th>
@@ -92,6 +93,7 @@ export default function InvoicePage() {
                   ))}
                 </tbody>
               </table>
+              </div>
               <dl className="mt-4 ml-auto w-full max-w-xs font-body text-sm space-y-1">
                 <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatIdr(inv.subtotal)}</dd></div>
                 {inv.tax && <div className="flex justify-between"><dt>{inv.tax.label} on {formatIdr(inv.subtotal)}</dt><dd>{formatIdr(inv.tax.amount)}</dd></div>}

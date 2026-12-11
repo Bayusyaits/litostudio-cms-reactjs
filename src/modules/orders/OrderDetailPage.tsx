@@ -19,7 +19,8 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Select, getErrorMessage, useToast } from '@litostudio/ui-cms'
+import { ManualPaymentPanel, Select, getErrorMessage, useToast } from '@litostudio/ui-cms'
+import { useAuthStore } from '@/stores/auth.store'
 import { ArrowLeft, Loader2, Package, CreditCard, Truck, Clock, Tag } from 'lucide-react'
 import { ordersService } from '@/services/content.service'
 import type { OrderStatus } from '@/types/commerce.types'
@@ -41,6 +42,7 @@ export default function OrderDetailPage() {
   const qc = useQueryClient()
   const [pendingStatus, setPendingStatus] = useState('')
   const toast = useToast()
+  const role = useAuthStore((s) => s.user?.org_role)
 
   const orderQuery = useQuery({
     queryKey: ['orders', 'detail', id],
@@ -170,6 +172,16 @@ export default function OrderDetailPage() {
           <p className="font-body text-sm font-semibold">{fmtDateTime(order.created_at)}</p>
         </div>
       </div>
+
+      {(role === 'owner' || role === 'admin') && (
+        <ManualPaymentPanel
+          order={order}
+          onConfirm={async () => {
+            await ordersService.confirmPayment(id)
+            await qc.invalidateQueries({ queryKey: ['orders'] })
+          }}
+        />
+      )}
 
       <div className="grid gap-5 grid-cols-1 md:grid-cols-2">
         <div className="cms-card p-5">

@@ -106,7 +106,7 @@ export default function PaymentPage() {
   const toast = useToast()
   const [searchParams] = useSearchParams()
   const wantedPlan = searchParams.get('plan') // upgrade / renewal entry from the billing banner
-  const [method, setMethod] = useState<PlanPaymentMethod>('va')
+  const [picked, setMethod] = useState<PlanPaymentMethod>('va')
   const [period, setPeriod] = useState<'monthly' | 'yearly'>('monthly')
 
   const stateQ = useQuery({
@@ -121,6 +121,8 @@ export default function PaymentPage() {
   const configQ = useQuery({ queryKey: ['plan-payment', 'config'], queryFn: planPaymentService.getConfig, staleTime: 5 * 60_000 })
   const plansQ = useQuery({ queryKey: ['billing', 'plans'], queryFn: orgService.getPlans, staleTime: 5 * 60_000 })
 
+  // Without the gateway the virtual-account card is disabled, so bank transfer is the choice.
+  const method: PlanPaymentMethod = configQ.data && !configQ.data.methods[picked] ? 'bank_transfer' : picked
   const state = stateQ.data
   const payment = state?.payment ?? null
   const planKey = wantedPlan ?? state?.requested_plan ?? payment?.plan_key ?? ''

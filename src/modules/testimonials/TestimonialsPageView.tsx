@@ -3,6 +3,7 @@ import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColu
 import { formatRelative } from '@/lib/utils'
 import type { Testimonial } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 function getBody(t: Testimonial): string | undefined {
   const body = t.translations?.[0]?.body ?? t.body
@@ -148,9 +149,12 @@ export function TestimonialsPageView({
             {meta ? `${meta.total} testimonial${meta.total !== 1 ? 's' : ''}` : 'Manage client testimonials'}
           </p>
         </div>
-        <Button skin="cms" onClick={onNew}>
-          <Plus className="w-3.5 h-3.5" /> New testimonial
-        </Button>
+        <div className="flex items-center gap-2">
+          <CsvImportButton module="testimonials" label="Testimonials" />
+          <Button skin="cms" onClick={onNew}>
+            <Plus className="w-3.5 h-3.5" /> New testimonial
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

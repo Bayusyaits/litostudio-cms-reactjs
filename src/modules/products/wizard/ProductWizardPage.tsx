@@ -26,6 +26,7 @@ import { productsService } from '@/services/content.service'
 import type { Product, ProductType } from '@/types/content.types'
 
 import { WizardShell } from './WizardShell'
+import { OfferingPanel } from '@/modules/offerings/OfferingPanel'
 import { ProductInformationForm } from './components/ProductInformationForm'
 import { CategorySelector } from './components/CategorySelector'
 import { BrandSelector } from './components/BrandSelector'
@@ -642,6 +643,7 @@ export default function ProductWizardPage() {
           />
         )}
       </WizardShell>
+      {productId && <OfferingPanel productId={productId} />}
     </ContentEditorLayout>
   )
 }

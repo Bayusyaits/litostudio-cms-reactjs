@@ -143,9 +143,8 @@ export function SizingForm({ values, onChange }: SizingFormProps) {
       rowIdCounterRef.current += 1
       rowIdsRef.current.push(`row-${rowIdCounterRef.current}`)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally
-    // only re-checking on hasSizeGuide changes; columns/rows are read for
-    // the empty-check, not to be reacted to.
+    // Only re-checks when hasSizeGuide changes; columns/rows are read for the empty-check, not reacted to.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasSizeGuide])
 
   const atMaxColumns = columns.length >= MAX_COLUMNS

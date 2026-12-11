@@ -34,7 +34,7 @@ function ReportTable({ data, isLoading }: { data?: ReportResult; isLoading: bool
 
   return (
     <div className="cms-card overflow-x-auto">
-      <table className="w-full text-left border-collapse">
+      <table className="w-full min-w-[640px] text-left border-collapse">
         <thead>
           <tr className="border-b border-[var(--lito-border)]">
             {data.columns.map(c => (

@@ -176,11 +176,11 @@ html, body, #root {
   font-family: var(--font-body);
   color: var(--text-primary);
   background: var(--cms-main-bg);
-  overflow: hidden;
 }
 
 /* The window itself never scrolls; screens taller than it scroll inside #root. */
-#root { overflow-y: auto; }
+html, body { overflow: hidden; }
+#root { overflow: hidden auto; }
 
 /* ── Dark mode: higher-specificity text cascade enforcement ─────────────────
    html[data-dark] = (0,1,1) beats :root (0,1,0) and html (0,0,1).
@@ -277,7 +277,8 @@ html[data-dark] #root {
 }
 
 /* Tables */
-.cms-table { width: 100%; border-collapse: collapse; }
+/* Below this width a table scrolls inside its box instead of squeezing the columns together. */
+.cms-table { width: 100%; min-width: 640px; border-collapse: collapse; }
 .cms-table th {
   font-family: var(--font-body);
   font-size: 11px;

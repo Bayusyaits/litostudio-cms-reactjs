@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { RouteError } from '@litostudio/ui-cms'
 import { lazy } from 'react'
 import { DashboardLayout } from '@/layouts/DashboardLayout'
 import { AuthLayout } from '@/layouts/AuthLayout'
@@ -87,7 +88,11 @@ const LanguagesPage      = lazy(() => import('@/modules/settings/languages/Langu
 const OrdersPage         = lazy(() => import('@/modules/orders/OrdersPageContainer'))
 const OrderDetailPage    = lazy(() => import('@/modules/orders/OrderDetailPage'))
 const ReturnsPage        = lazy(() => import('@/modules/returns/ReturnsPage'))
-const PosPage            = lazy(() => import('@/modules/pos/PosPage'))
+const PosShell           = lazy(() => import('@/modules/pos/PosShell'))
+const SellView           = lazy(() => import('@/modules/pos/SellView'))
+const HistoryView        = lazy(() => import('@/modules/pos/HistoryView'))
+const TablesView         = lazy(() => import('@/modules/pos/TablesView'))
+const PosSettingsView    = lazy(() => import('@/modules/pos/SettingsView'))
 const PromotionsPage     = lazy(() => import('@/modules/promotions/PromotionsPageContainer'))
 const PromotionFormPage  = lazy(() => import('@/modules/promotions/PromotionFormPage'))
 const LoyaltyAccountsPage      = lazy(() => import('@/modules/loyalty/LoyaltyAccountsPageContainer'))
@@ -103,7 +108,7 @@ const MessagesPage       = lazy(() => import('@/modules/messages/MessagesPageCon
 const AnalyticsPage      = lazy(() => import('@/modules/analytics/AnalyticsPageContainer'))
 const DomainsPage        = lazy(() => import('@/modules/domains/DomainsPageContainer'))
 const DeploymentsPage    = lazy(() => import('@/modules/deployments/DeploymentsPageContainer'))
-const CsvPage            = lazy(() => import('@/modules/csv/CsvPageContainer'))
+const MassUploadPage     = lazy(() => import('@/modules/products/MassUploadPageContainer'))
 const AiAssistantPage    = lazy(() => import('@/modules/ai-assistant/AiAssistantPageContainer'))
 const SiteContentPage    = lazy(() => import('@/modules/site-content/SiteContentPageContainer'))
 // 2026-09-25: Header / Footer editors (docs/header-footer-customization-audit-plan-2026-09-25.md)
@@ -112,7 +117,10 @@ const SiteFooterPage     = lazy(() => import('@/modules/site-chrome/SiteFooterPa
 
 const ImpersonatePage    = lazy(() => import('@/modules/auth/ImpersonatePage'))
 
-export const router = createBrowserRouter([
+export const router = createBrowserRouter([{
+  // One error screen for every route below.
+  errorElement: <RouteError />,
+  children: [
   {
     path: '/',
     element: <Navigate to="/dashboard" replace />,
@@ -211,12 +219,8 @@ export const router = createBrowserRouter([
 
       // Products
       { path: 'products',              element: <S><ProductsPage /></S> },
-      // 2026-07-22 (import-menu consolidation): "Catalog Import" no longer
-      // has its own sidebar entry/route — the same MassUploadPageContainer
-      // is now rendered as a tab inside /csv (CsvPageContainer.tsx). This
-      // redirect keeps the old URL (bookmarks, any hardcoded link) working
-      // instead of 404ing, same convention as the '/' redirect above.
-      { path: 'products/mass-upload',  element: <Navigate to="/csv" replace /> },
+      // Products import from a spreadsheet (CSV or Excel) with variants. Other modules import on their own page.
+      { path: 'products/mass-upload',  element: <S><MassUploadPage /></S> },
       { path: 'products/new',          element: <S><ProductWizardPage /></S> },
       { path: 'products/:id/edit',     element: <S><ProductWizardPage /></S> },
 
@@ -254,7 +258,16 @@ export const router = createBrowserRouter([
 
       // Commerce + engagement
       { path: 'orders',            element: <S><OrdersPage /></S> },
-      { path: 'pos',               element: <S><PosPage /></S> },
+      {
+        path: 'pos',
+        element: <S><PosShell /></S>,
+        children: [
+          { index: true,       element: <S><SellView /></S> },
+          { path: 'history',   element: <S><HistoryView /></S> },
+          { path: 'tables',      element: <S><TablesView /></S> },
+          { path: 'settings',  element: <S><PosSettingsView /></S> },
+        ],
+      },
       { path: 'orders/:id',        element: <S><OrderDetailPage /></S> },
       { path: 'returns',           element: <S><ReturnsPage /></S> },
 
@@ -281,7 +294,8 @@ export const router = createBrowserRouter([
       { path: 'analytics',         element: <S><AnalyticsPage /></S> },
       { path: 'domains',           element: <S><DomainsPage /></S> },
       { path: 'deployments',       element: <S><DeploymentsPage /></S> },
-      { path: 'csv',               element: <S><CsvPage /></S> },
+      // The old CSV page: imports now live on each module page.
+      { path: 'csv',               element: <Navigate to="/dashboard" replace /> },
       { path: 'ai-assistant',      element: <S><AiAssistantPage /></S> },
 
       // Campaigns + SEO
@@ -297,4 +311,5 @@ export const router = createBrowserRouter([
       { path: '*',                 element: <S><NotFoundPage /></S> },
     ],
   },
-])
+  ],
+}])

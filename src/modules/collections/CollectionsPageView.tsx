@@ -2,6 +2,7 @@ import { Layers, Trash2, Plus, Pencil, LayoutTemplate, Search, X } from 'lucide-
 import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
 import type { Collection } from '@/types/content.types'
+import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 interface Filter {
   search: string
@@ -106,9 +107,12 @@ export function CollectionsPageView({
             {meta ? `${meta.total} collection${meta.total !== 1 ? 's' : ''}` : 'Manage product collections'}
           </p>
         </div>
-        <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>
-          New Collection
-        </Button>
+        <div className="flex items-center gap-2">
+          <CsvImportButton module="collections" label="Collections" />
+          <Button skin="cms" leftIcon={<Plus className="w-4 h-4" />} onClick={onNew}>
+            New Collection
+          </Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

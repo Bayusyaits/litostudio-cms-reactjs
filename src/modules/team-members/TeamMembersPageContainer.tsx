@@ -75,7 +75,7 @@ export default function TeamMembersPageContainer() {
     if (patch.status !== undefined) { queryState.setFilter('status', patch.status || undefined); changedFilter = true }
     if (patch.department !== undefined) { queryState.setFilter('department', patch.department || undefined); changedFilter = true }
     if (!changedFilter && patch.page !== undefined) queryState.setPage(patch.page)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [queryState])
 
   return (

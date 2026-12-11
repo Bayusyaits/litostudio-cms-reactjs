@@ -146,7 +146,7 @@ export default function LabelsPageContainer() {
     if (patch.search !== undefined) queryState.setSearch(patch.search)
     if (patch.locale !== undefined) queryState.setFilter('locale', patch.locale || undefined)
     if (patch.group_name !== undefined) queryState.setFilter('group_name', patch.group_name || undefined)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [queryState])
 
   return (

@@ -37,6 +37,7 @@ export function LoyaltyAccountsPageView({ accounts, meta, isLoading, error, filt
           className="font-body text-sm font-medium text-[var(--text-primary)] underline decoration-transparent hover:decoration-current"
         >
           {account.email}
+          {account.name && <span className="block text-xs font-normal text-[var(--text-muted)]">{[account.name, account.phone].filter(Boolean).join(' · ')}</span>}
         </Link>
       ),
     },

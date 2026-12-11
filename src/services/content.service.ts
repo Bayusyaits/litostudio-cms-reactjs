@@ -404,12 +404,36 @@ export const campaignsService     = {
 // Orders use a custom updateStatus endpoint (PATCH /:id/status)
 const _ordersBase = createContentService<Order, Record<string,unknown>, Record<string,unknown>>('/api/v1/cms/content/orders')
 const _ordersReports = createReportClient('/api/v1/cms/content/orders')
+export interface PaymentAccount { bank_name: string; account_number: string; account_name: string }
+export interface CheckoutOptions {
+  couriers: string[]
+  /** Online payment channels offered on the payment page; empty = all. */
+  channels: string[]
+  accounts: PaymentAccount[]
+  courier_catalog: { code: string; name: string }[]
+  channel_catalog: { code: string; name: string }[]
+  courier_on_plan: boolean
+  online_on_plan: boolean
+}
+
 export const ordersService = {
   ..._ordersBase,
   ..._ordersReports,
   async updateStatus(id: string, payload: UpdateOrderStatusRequest) {
     const data = await http.patch<ApiResponse<Order>>(`/api/v1/cms/content/orders/${id}/status`, payload)
     return data.data
+  },
+  confirmPayment(id: string) {
+    return http.post(`/api/v1/cms/content/orders/${id}/confirm-payment`, {})
+  },
+  async banks() {
+    return (await http.get<ApiResponse<{ name: string; code: string; short_name: string | null }[]>>('/api/v1/cms/wilayah/banks')).data
+  },
+  async checkoutOptions(siteId: string) {
+    return (await http.get<ApiResponse<CheckoutOptions>>(`/api/v1/cms/content/orders/checkout-options?site_id=${siteId}`)).data
+  },
+  saveCheckoutOptions(body: { site_id: string } & Partial<Pick<CheckoutOptions, 'couriers' | 'channels' | 'accounts'>>) {
+    return http.put('/api/v1/cms/content/orders/checkout-options', body)
   },
 }
 

@@ -9,6 +9,9 @@ import { http } from '@litostudio/ui-cms'
 export interface LoyaltyAccount {
   id: string
   email: string
+  /** Filled in when the member was registered at the till. */
+  name?: string | null
+  phone?: string | null
   points_balance: number
   tier: string | null
   created_at: string
