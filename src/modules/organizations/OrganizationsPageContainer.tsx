@@ -34,7 +34,7 @@ export default function OrganizationsPageContainer() {
   // always applies to every row shown here. Mirrors the backend's own
   // gates exactly: PATCH /organizations/:id requires 'admin', DELETE
   // requires 'owner' (organization.routes.ts).
-  const canEdit = user?.org_role === 'admin' || user?.org_role === 'owner'
+  const canEdit = user?.org_role === 'owner'
   const canDelete = user?.org_role === 'owner'
 
   const { data: allowance } = useEntitlements((e) => e.organizations)

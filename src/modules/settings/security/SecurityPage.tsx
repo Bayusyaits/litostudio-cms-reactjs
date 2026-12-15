@@ -59,18 +59,11 @@ export default function SecurityPage() {
     onError,
   })
 
-  if (statusQ.isLoading) return <div className="p-6 font-body text-sm text-[var(--text-muted)]">Loading…</div>
-  if (statusQ.isError || !status) return <div className="p-6 font-body text-sm text-[var(--s-danger)]" role="alert">{getErrorMessage(statusQ.error)}</div>
+  if (statusQ.isLoading) return <div className="px-8 pb-5 font-body text-sm text-[var(--text-muted)]">Loading…</div>
+  if (statusQ.isError || !status) return <div className="px-8 pb-5 font-body text-sm text-[var(--s-danger)]" role="alert">{getErrorMessage(statusQ.error)}</div>
 
   return (
-    <div className="p-6 space-y-6 max-w-3xl">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] flex items-center gap-2">
-          <ShieldCheck className="w-6 h-6 text-[var(--lito-gold)]" /> Security
-        </h1>
-        <p className="font-body text-sm text-[var(--text-muted)] mt-0.5">Protect sign-in with a code from an authenticator app.</p>
-      </div>
-
+    <div className="px-8 pb-5 space-y-5 max-w-[760px]">
       <section className="cms-card p-5 space-y-3" aria-labelledby="my-2fa">
         <div className="flex items-start justify-between gap-4">
           <div>

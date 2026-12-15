@@ -41,6 +41,7 @@ const DestinationsPage = lazy(() => import('@/modules/destinations/DestinationsP
 const BrandsPage       = lazy(() => import('@/modules/brands/BrandsPageContainer'))
 const TeamPage         = lazy(() => import('@/modules/team/TeamPageContainer'))
 const SettingsPage     = lazy(() => import('@/modules/settings/SettingsPageContainer'))
+const SettingsTabs     = lazy(() => import('@/modules/settings/SettingsTabs'))
 const CategoriesPage   = lazy(() => import('@/modules/taxonomy/CategoriesPageContainer'))
 const TagsPage         = lazy(() => import('@/modules/taxonomy/TagsPageContainer'))
 const ThemesPage       = lazy(() => import('@/modules/themes/ThemesPageContainer'))
@@ -81,6 +82,7 @@ const SeoPage            = lazy(() => import('@/modules/seo/SeoPageContainer'))
 const LabelsPage         = lazy(() => import('@/modules/settings/labels/LabelsPageContainer'))
 const BillingHistoryPage = lazy(() => import('@/modules/settings/billing/BillingHistoryPage'))
 const InvoicePage = lazy(() => import('@/modules/settings/billing/InvoicePage'))
+const AddonInvoicePage = lazy(() => import('@/modules/settings/billing/AddonInvoicePage'))
 const WebsiteConnectionPage = lazy(() => import('@/modules/settings/connection/WebsiteConnectionPage'))
 const LanguagesPage      = lazy(() => import('@/modules/settings/languages/LanguagesPageContainer'))
 
@@ -110,7 +112,6 @@ const DomainsPage        = lazy(() => import('@/modules/domains/DomainsPageConta
 const DeploymentsPage    = lazy(() => import('@/modules/deployments/DeploymentsPageContainer'))
 const MassUploadPage     = lazy(() => import('@/modules/products/MassUploadPageContainer'))
 const AiAssistantPage    = lazy(() => import('@/modules/ai-assistant/AiAssistantPageContainer'))
-const SiteContentPage    = lazy(() => import('@/modules/site-content/SiteContentPageContainer'))
 // 2026-09-25: Header / Footer editors (docs/header-footer-customization-audit-plan-2026-09-25.md)
 const SiteHeaderPage     = lazy(() => import('@/modules/site-chrome/SiteHeaderPage'))
 const SiteFooterPage     = lazy(() => import('@/modules/site-chrome/SiteFooterPage'))
@@ -198,18 +199,26 @@ export const router = createBrowserRouter([{
       { path: 'brands/:id/edit',            element: <S><SimpleContentEditorPage /></S> },
 
       { path: 'team',              element: <S><TeamPage /></S> },
-      { path: 'settings',               element: <S><SettingsPage /></S> },
+      {
+        element: <S><SettingsTabs /></S>,
+        children: [
+          { path: 'settings',           element: <S><SettingsPage section="general" /></S> },
+          { path: 'settings/design',    element: <S><SettingsPage section="design" /></S> },
+          { path: 'settings/languages', element: <S><LanguagesPage /></S> },
+          { path: 'settings/security',  element: <S><SecurityPage /><SettingsPage section="security" /></S> },
+        ],
+      },
       { path: 'settings/localization',  element: <S><LabelsPage /></S> },
       { path: 'settings/billing',       element: <S><BillingHistoryPage /></S> },
       { path: 'settings/billing/invoices/:id', element: <S><InvoicePage /></S> },
-      { path: 'settings/security', element: <S><SecurityPage /></S> },
+      { path: 'settings/billing/addon-invoices/:id', element: <S><AddonInvoicePage /></S> },
       { path: 'account/:section?',       element: <S><AccountPage /></S> },
       { path: 'settings/website-connection', element: <S><WebsiteConnectionPage /></S> },
-      { path: 'settings/languages',     element: <S><LanguagesPage /></S> },
       { path: 'categories',        element: <S><CategoriesPage /></S> },
       { path: 'tags',              element: <S><TagsPage /></S> },
       { path: 'themes',            element: <S><ThemesPage /></S> },
-      { path: 'site-content',      element: <S><SiteContentPage /></S> },
+      // Site Content was split into the blocks that show it (2026-12-15).
+      { path: 'site-content',      element: <Navigate to="/pages" replace /> },
       { path: 'site-header',       element: <S><SiteHeaderPage /></S> },
       { path: 'site-footer',       element: <S><SiteFooterPage /></S> },
       // Pages (BlockEditorPage is kept — used here only)

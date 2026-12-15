@@ -54,7 +54,7 @@ const TEMPLATES = [
 ]
 
 const CHECKLIST_ITEMS = [
-  { id: 'logo',       icon: <Camera className="w-4 h-4" />,      label: 'Upload your logo',         route: '/settings' },
+  { id: 'logo',       icon: <Camera className="w-4 h-4" />,      label: 'Upload your logo',         route: '/settings/design' },
   { id: 'hero',       icon: <Star className="w-4 h-4" />,        label: 'Add a hero banner',        route: '/hero' },
   { id: 'services',   icon: <Layers className="w-4 h-4" />,      label: 'Add your services',        route: '/services' },
   { id: 'products',   icon: <Package className="w-4 h-4" />,     label: 'Add your first product',   route: '/products' },

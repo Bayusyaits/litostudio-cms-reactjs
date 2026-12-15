@@ -25,12 +25,13 @@ export const authService = {
     email: string
     password: string
     full_name: string
-  }): Promise<{ id: string; email: string; email_confirmed: boolean }> {
+    plan?: string
+  }, captcha = ''): Promise<{ id: string; email: string; email_confirmed: boolean }> {
     return withIdempotencyKey(`sign-up:${params.email.toLowerCase()}`, async (headers) => {
       const res = await http.post<ApiResponse<{ id: string; email: string; email_confirmed: boolean }>>(
         `${BASE}/sign-up`,
         params,
-        { headers },
+        { headers: { ...headers, 'x-captcha-token': captcha } },
       )
       return res.data
     })
@@ -38,9 +39,9 @@ export const authService = {
 
   /** Send forgot-password email. Idempotency-keyed per email — prevents a
    *  double-click on "Forgot password" sending two reset emails. */
-  async forgotPassword(email: string): Promise<{ message: string }> {
+  async forgotPassword(email: string, captcha = ''): Promise<{ message: string }> {
     return withIdempotencyKey(`forgot-password:${email.toLowerCase()}`, async (headers) => {
-      const res = await http.post<{ success: boolean; message: string }>(`${BASE}/forgot-password`, { email }, { headers })
+      const res = await http.post<{ success: boolean; message: string }>(`${BASE}/forgot-password`, { email }, { headers: { ...headers, 'x-captcha-token': captcha } })
       return { message: res.message }
     })
   },
@@ -59,6 +60,12 @@ export const authService = {
       )
       return { message: res.message }
     })
+  },
+
+  /** Ask customer service to reopen an expired activation. */
+  async requestActivation(email: string, captcha = ''): Promise<{ message: string }> {
+    const res = await http.post<{ success: boolean; message: string }>(`${BASE}/activation/request`, { email }, { headers: { 'x-captcha-token': captcha } })
+    return { message: res.message }
   },
 
   /** Resend email verification — POST /api/v1/auth/verify-email */

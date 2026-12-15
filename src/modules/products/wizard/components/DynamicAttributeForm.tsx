@@ -21,6 +21,7 @@
  * server-side in products.routes.ts's assertPublishReady — see that file's
  * comment for why the check has to live there too, not only here.
  */
+import { Select } from '@litostudio/ui-cms'
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
@@ -149,14 +150,12 @@ export function DynamicAttributeForm({ productId, categoryId }: DynamicAttribute
             </label>
 
             {a.data_type === 'select' && (
-              <select
-                className={`cms-input w-full ${fieldErrors[a.attribute_id] ? 'border-[var(--s-danger)]' : ''}`}
+              <Select
+                error={!!fieldErrors[a.attribute_id]}
                 value={(values[a.attribute_id] as string) ?? ''}
-                onChange={(e) => setValue(a.attribute_id, e.target.value)}
-              >
-                <option value="">—</option>
-                {a.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
+                onChange={(v) => setValue(a.attribute_id, v)}
+                options={[{ value: '', label: '—' }, ...a.options.map((o) => ({ value: o.value, label: o.label }))]}
+              />
             )}
 
             {a.data_type === 'multiselect' && (

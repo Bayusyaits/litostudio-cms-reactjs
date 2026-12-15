@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useWebsiteStore, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { analyticsService, trackingService } from '@/services/analytics.service'
 import type { AnalyticsSettings, TrackingScript } from '@/services/analytics.service'
-import { useForm, useWatch } from 'react-hook-form'
+import { useForm, useWatch, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useTracking } from '@/tracking'
@@ -107,7 +107,8 @@ export default function AnalyticsPageContainer() {
   const [editScript, setEditScript] = useState<TrackingScript | null>(null)
 
   const scriptForm = useForm<TrackingScript>({
-    resolver: zodResolver(trackingScriptSchema),
+    // zod 4: z.coerce fields have an `unknown` input type, so the resolver is typed by hand.
+    resolver: zodResolver(trackingScriptSchema) as unknown as Resolver<TrackingScript>,
     mode: 'onChange',
     defaultValues: { position: 'head', is_active: true, load_order: 0 },
   })

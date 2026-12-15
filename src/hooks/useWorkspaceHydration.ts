@@ -110,7 +110,13 @@ export function useWorkspaceHydration(): { isHydrating: boolean } {
       .then((res) => {
         if (cancelled) return
         const mine = res?.data ?? []
-        if (mine.some((o) => o.id === org.id)) return
+        const selected = mine.find((o) => o.id === org.id) as ((typeof mine)[number] & { org_role?: OrgRole }) | undefined
+        if (selected) {
+          // The switcher only changes the workspace; the role and org id must follow it.
+          const role = selected.org_role ?? user.org_role
+          if (user.org_id !== selected.id || user.org_role !== role) setUser({ ...user, org_id: selected.id, org_role: role })
+          return
+        }
         clearSites()
         if (mine[0]) setOrg(mine[0])
         else clearOrg()

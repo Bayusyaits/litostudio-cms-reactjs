@@ -32,11 +32,12 @@ vi.mock('@litostudio/ui-cms', () => ({
   useWebsiteStore: () => useWebsiteStore(),
   orgService: {
     getOrg: vi.fn(async () => orgA),
-    getOrgs: vi.fn(async () => ({ data: [orgA, orgB] })),
+    getOrgs: vi.fn(async () => ({ data: [orgA, { ...orgB, org_role: 'owner' }] })),
     getSitesByOrg: (...a: unknown[]) => getSitesByOrg(...a),
   },
 }))
-vi.mock('@/stores/auth.store', () => ({ useAuthStore: () => ({ user: USER }) }))
+const setUser = vi.fn()
+vi.mock('@/stores/auth.store', () => ({ useAuthStore: () => ({ user: USER, setUser }) }))
 
 import { useWorkspaceHydration } from '../useWorkspaceHydration'
 
@@ -67,6 +68,13 @@ describe('useWorkspaceHydration', () => {
     await waitFor(() => expect(result.current.isHydrating).toBe(false))
     act(() => release({ data: [] })) // the stale first request resolving later must change nothing
     expect(useWebsiteStore.getState().activeSite?.id).toBe('s-b')
+  })
+
+  it('takes the role and org id of the workspace that is selected', async () => {
+    getSitesByOrg.mockResolvedValue({ data: [siteB] })
+    useOrgStore.setState({ org: orgB })
+    renderHook(() => useWorkspaceHydration(), { wrapper })
+    await waitFor(() => expect(setUser).toHaveBeenCalledWith({ ...USER, org_id: 'orgB', org_role: 'owner' }))
   })
 
   it('clears the flag when the sites request fails', async () => {

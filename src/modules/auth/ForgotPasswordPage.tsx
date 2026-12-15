@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Mail, CheckCircle } from 'lucide-react'
 import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
+import { useCaptcha } from './useCaptcha'
 
 const schema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -22,13 +23,19 @@ export default function ForgotPasswordPage() {
     formState: { errors, isSubmitting },
   } = useForm<ForgotForm>({ resolver: zodResolver(schema) })
 
+  const captcha = useCaptcha()
+
   const onSubmit = async (values: ForgotForm) => {
     setError(null)
+    const token = captcha.take()
+    if (token === null) return
     try {
-      await authService.forgotPassword(values.email)
+      await authService.forgotPassword(values.email, token)
       setSuccess(true)
     } catch (err) {
       setError(getErrorMessage(err))
+    } finally {
+      captcha.reset()
     }
   }
 
@@ -78,6 +85,8 @@ export default function ForgotPasswordPage() {
             <p className="font-body text-xs text-red-600">{error}</p>
           </div>
         )}
+
+        {captcha.box}
 
         <Button skin="cms"
           type="submit"

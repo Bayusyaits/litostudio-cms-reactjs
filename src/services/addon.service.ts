@@ -73,6 +73,8 @@ export interface OrgAddon {
   updated_at: string
   addons: Pick<Addon, 'id' | 'slug' | 'name' | 'description' | 'category' | 'tier' | 'icon' | 'sort_order' | 'default_config' | 'settings_schema'>
   addon_settings: AddonSetting[]
+  /** On because the plan includes it or it was bought. */
+  from_plan?: boolean
 }
 
 export interface InstallAddonPayload {

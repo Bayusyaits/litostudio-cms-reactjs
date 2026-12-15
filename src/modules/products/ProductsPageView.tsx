@@ -100,6 +100,14 @@ interface Props {
   engagement?: Map<string, EngagementRow>
 }
 
+function FeedbackTotal({ row }: { row?: EngagementRow }) {
+  if (!row) return <span className="font-body text-xs text-[var(--text-primary)]">—</span>
+  const reviews = row.review_count ?? 0
+  const comments = row.comment_count ?? 0
+  const detail = `${reviews} review${reviews === 1 ? '' : 's'}, ${comments} comment${comments === 1 ? '' : 's'}`
+  return <span className="font-body text-xs text-[var(--text-primary)]" title={detail} aria-label={detail}>{reviews + comments}</span>
+}
+
 export function ProductsPageView({
   products, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
@@ -191,12 +199,20 @@ export function ProductsPageView({
       render: (product) => <StockCell product={product} />,
     },
     ...(engagement
-      ? ([['cart_count', 'In carts'], ['wishlist_count', 'Wishlists'], ['order_count', 'Orders']] as const).map(([key, header]): Column<Product> => ({
-          key,
-          header,
-          width: '90px',
-          render: (product) => <span className="font-body text-xs text-[var(--text-primary)]">{engagement.get(product.id)?.[key] ?? '—'}</span>,
-        }))
+      ? [
+          ...([['cart_count', 'In carts'], ['wishlist_count', 'Wishlists'], ['order_count', 'Success orders']] as const).map(([key, header]): Column<Product> => ({
+            key,
+            header,
+            width: '100px',
+            render: (product) => <span className="font-body text-xs text-[var(--text-primary)]">{engagement.get(product.id)?.[key] ?? '—'}</span>,
+          })),
+          {
+            key: 'feedback_count',
+            header: 'Reviews & comments',
+            width: '130px',
+            render: (product) => <FeedbackTotal row={engagement.get(product.id)} />,
+          } satisfies Column<Product>,
+        ]
       : []),
     {
       key: 'sort_order',

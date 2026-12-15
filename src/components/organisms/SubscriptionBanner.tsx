@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { orgService, planPaymentService, type SubscriptionState } from '@litostudio/ui-cms'
+import { useAuthStore } from '@/stores/auth.store'
 
 /** Reminder window mirrors the backend (7d monthly / 30d yearly); the API only sends days_left, so show from 30d. */
 const SHOW_REMINDER_WITHIN_DAYS = 30
@@ -17,15 +18,19 @@ function message(s: SubscriptionState): { tone: 'warn' | 'bad'; text: string } |
 }
 
 export function SubscriptionBanner() {
+  // Billing is the owner's: the API refuses these calls for other roles, and a 403 leaves the page.
+  const isOwner = useAuthStore((st) => ['owner', 'admin'].includes(st.user?.org_role ?? st.user?.role ?? ''))
   const { data } = useQuery({
+    enabled: isOwner,
     queryKey: ['subscription'],
     queryFn: planPaymentService.getSubscription,
     staleTime: 60_000,
     refetchInterval: 5 * 60_000,
     retry: false,
   })
-  const sales = useQuery({ queryKey: ['billing', 'contact-sales'], queryFn: orgService.getSalesRequest, staleTime: 60_000, retry: false })
+  const sales = useQuery({ enabled: isOwner, queryKey: ['billing', 'contact-sales'], queryFn: orgService.getSalesRequest, staleTime: 60_000, retry: false })
   const msg = data ? message(data) : null
+  if (!isOwner) return null
   if (data && !msg && sales.data?.requested && data.plan !== 'enterprise') {
     return (
       <div role="status" className="px-5 py-[7px] border-b text-center bg-[rgba(212,168,83,0.10)] border-[rgba(212,168,83,0.20)] text-[var(--lito-gold-deep)]">

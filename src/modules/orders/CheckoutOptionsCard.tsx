@@ -1,7 +1,7 @@
 // What website checkout and the till may use: courier brands, online payment channels and bank accounts.
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input, getErrorMessage, useToast, useWebsiteStore } from '@litostudio/ui-cms'
+import { Button, Input, getErrorMessage, useToast, useWebsiteStore, Combobox } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { ordersService, type CheckoutOptions, type PaymentAccount } from '@/services/content.service'
 
@@ -91,10 +91,10 @@ export function CheckoutOptionsCard() {
             <p className="font-body text-xs text-[var(--text-muted)] m-0">
               Shown for bank transfers at the till, and on the website when online payment is not used.{!owner && ' Only the owner can change them.'}
             </p>
-            <datalist id="id-banks">{banks?.map((b) => <option key={b.code} value={b.short_name || b.name}>{b.name}</option>)}</datalist>
             {draft.accounts.map((a, i) => (
               <div key={i} className="grid gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
-                <Input aria-label="Bank" placeholder="Bank (e.g. BCA)" list="id-banks" disabled={!owner} value={a.bank_name} onChange={(e) => setAccount(i, { bank_name: e.target.value })} />
+                <Combobox allowCustom aria-label="Bank" placeholder="Bank (e.g. BCA)" disabled={!owner} value={a.bank_name} onChange={(v) => setAccount(i, { bank_name: v })}
+                  options={(banks ?? []).map((b) => ({ value: b.short_name || b.name, label: b.name }))} />
                 <Input aria-label="Account number" placeholder="Account number (digits only)" disabled={!owner} value={a.account_number} onChange={(e) => setAccount(i, { account_number: e.target.value })} />
                 <Input aria-label="Account holder name" placeholder="Account holder name" disabled={!owner} value={a.account_name} onChange={(e) => setAccount(i, { account_name: e.target.value })} />
                 {owner && <button type="button" className="cms-btn" onClick={() => setDraft({ ...draft, accounts: draft.accounts.filter((_, n) => n !== i) })}>Remove</button>}

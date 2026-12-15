@@ -7,6 +7,8 @@ import { LogIn } from 'lucide-react'
 import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
 import { GoogleAuthButton } from './GoogleAuthButton'
+import { ActivationExpired, isActivationExpired } from './ActivationExpired'
+import { rememberSignupPlan } from './signupPlan'
 import { useAuthStore } from '@/stores/auth.store'
 
 const loginSchema = z.object({
@@ -17,6 +19,7 @@ type LoginForm = z.infer<typeof loginSchema>
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
+  const [expiredEmail, setExpiredEmail] = useState<string | null>(null)
   const { setAuth } = useAuthStore()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -37,6 +40,8 @@ export default function LoginPage() {
     setError(null)
     try {
       const result = await authService.login(values.email, values.password)
+      // Verified on another device: the plan picked at sign-up comes back with the first sign-in.
+      if (!result.user.org_id) rememberSignupPlan((result.user as { signup_plan?: string | null }).signup_plan)
       setAuth(result.user, result.access_token, result.expires_at, result.refresh_token)
       // Navigate back to the page the user was on before session expired.
       // Validate the returnTo is a local path to prevent open-redirect attacks.
@@ -45,6 +50,10 @@ export default function LoginPage() {
         : '/dashboard'
       navigate(dest, { replace: true })
     } catch (err) {
+      if (isActivationExpired(err)) {
+        setExpiredEmail(values.email)
+        return
+      }
       // Keep email populated, clear only the password field, then refocus it
       setValue('password', '')
       setFocus('password')
@@ -58,6 +67,8 @@ export default function LoginPage() {
     if (returnToParam?.startsWith('/')) sessionStorage.setItem('oauth_return_to', returnToParam)
     else sessionStorage.removeItem('oauth_return_to')
   }
+
+  if (expiredEmail) return <ActivationExpired email={expiredEmail} />
 
   return (
     <div className="space-y-5">

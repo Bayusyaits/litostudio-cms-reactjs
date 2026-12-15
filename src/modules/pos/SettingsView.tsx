@@ -1,7 +1,7 @@
 // Tax and receipt settings of one website's till. Only the owner can change them.
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Switch, getErrorMessage, posService, useToast } from '@litostudio/ui-cms'
+import { Button, Switch, getErrorMessage, posService, useToast, Select } from '@litostudio/ui-cms'
 import type { PosBusinessType, PosSettings } from '@litostudio/ui-cms'
 import { formatIdr } from '@/lib/utils'
 import { BUSINESS_LABELS } from './labels'
@@ -29,10 +29,10 @@ function Wholesale({ siteId, tiers, onChange }: { siteId: string; tiers: PosSett
         )
       })}
       <div className="flex flex-wrap gap-2">
-        <select className="cms-input" style={{ width: 'auto', maxWidth: 220 }} aria-label="Wholesale product" value={draft.product_id} onChange={(e) => setDraft({ ...draft, product_id: e.target.value })}>
-          <option value="">Choose a product</option>
-          {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        <div className="w-56">
+          <Select aria-label="Wholesale product" value={draft.product_id} onChange={(v) => setDraft({ ...draft, product_id: v })}
+            options={[{ value: '', label: 'Choose a product' }, ...products.map((p) => ({ value: p.id, label: p.name }))]} />
+        </div>
         <input className="cms-input" style={{ width: 90 }} type="number" min={2} placeholder="From qty" aria-label="From quantity" value={draft.min_qty} onChange={(e) => setDraft({ ...draft, min_qty: e.target.value })} />
         <input className="cms-input" style={{ width: 130 }} type="number" min={0} placeholder="Unit price" aria-label="Wholesale unit price" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
         <Button skin="cms" type="button" variant="secondary" size="sm" disabled={!valid} onClick={() => {
@@ -61,10 +61,8 @@ function Form({ siteId, initial, canEdit }: { siteId: string; initial: PosSettin
       <fieldset disabled={!canEdit} className="border-0 p-0 m-0 space-y-4">
         <label className={label}>
           <span>Business type of this website. It decides the order types; dine-in is for Food &amp; Beverage.</span>
-          <select className="cms-input" value={form.business_type ?? ''} onChange={(e) => set({ business_type: (e.target.value || null) as PosBusinessType | null })}>
-            <option value="">Same as the organization</option>
-            {Object.entries(BUSINESS_LABELS).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-          </select>
+          <Select value={form.business_type ?? ''} onChange={(v) => set({ business_type: (v || null) as PosBusinessType | null })}
+            options={[{ value: '', label: 'Same as the organization' }, ...Object.entries(BUSINESS_LABELS).map(([value, label]) => ({ value, label }))]} />
         </label>
         <label className={label}>
           <span>Tax rate (%). 0 means no tax.</span>
@@ -82,10 +80,8 @@ function Form({ siteId, initial, canEdit }: { siteId: string; initial: PosSettin
         </label>
         <label className={label}>
           <span>Who can change an item’s price at the till</span>
-          <select className="cms-input" value={form.price_override} onChange={(e) => set({ price_override: e.target.value as PosSettings['price_override'] })}>
-            <option value="staff">Every cashier</option>
-            <option value="manager">Admin and owner only</option>
-          </select>
+          <Select value={form.price_override} onChange={(v) => set({ price_override: v as PosSettings['price_override'] })}
+            options={[{ value: 'staff', label: 'Every cashier' }, { value: 'manager', label: 'Admin and owner only' }]} />
         </label>
         <Wholesale siteId={siteId} tiers={form.tiers} onChange={(tiers) => set({ tiers })} />
         <label className={label}>
@@ -98,9 +94,8 @@ function Form({ siteId, initial, canEdit }: { siteId: string; initial: PosSettin
         </label>
         <label className={label}>
           <span>Receipt paper</span>
-          <select className="cms-input" value={form.paper_width} onChange={(e) => set({ paper_width: Number(e.target.value) as 58 | 80 })}>
-            <option value={58}>58 mm</option><option value={80}>80 mm</option>
-          </select>
+          <Select value={String(form.paper_width)} onChange={(v) => set({ paper_width: Number(v) as 58 | 80 })}
+            options={[{ value: '58', label: '58 mm' }, { value: '80', label: '80 mm' }]} />
         </label>
       </fieldset>
       {canEdit

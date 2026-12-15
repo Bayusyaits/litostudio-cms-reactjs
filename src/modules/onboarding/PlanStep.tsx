@@ -6,21 +6,33 @@
  * Rule: entitlements follow payment. Free starts immediately; a paid plan is recorded
  * and (when billing is live) paid via checkout; until then the org runs on Free.
  */
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { orgService, Button, getErrorMessage, type PlanOption } from '@litostudio/ui-cms'
 import { PlanComparison } from '@/modules/settings/billing/PlanDetails'
+import { forgetSignupPlan, signupPlan } from '@/modules/auth/signupPlan'
 
 export function PlanStep({ selected, onSelect }: {
   selected: PlanOption | null
   /** Picking a plan also moves to the next step. */
   onSelect: (plan: PlanOption) => void
 }) {
-  const { isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['billing', 'plans'],
     queryFn: orgService.getPlans,
     staleTime: 5 * 60 * 1000,
   })
+
+  // The plan chosen on the marketing site is selected once; coming back to this step shows the full list.
+  useEffect(() => {
+    const wanted = signupPlan()
+    if (!wanted || !data) return
+    forgetSignupPlan()
+    const plan = data.find((p) => p.key === wanted)
+    // Enterprise is arranged with sales, so it stays on this step with its "contact sales" action.
+    if (plan && plan.action !== 'contact_sales') onSelect(plan)
+  }, [data, onSelect])
 
   return (
     <div className="space-y-6">

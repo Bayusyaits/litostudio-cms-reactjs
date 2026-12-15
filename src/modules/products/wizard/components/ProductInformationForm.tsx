@@ -11,6 +11,7 @@
  * was never removed from the DB or from what gets saved, only hidden from
  * this form since editors don't need to hand-edit it day to day.
  */
+import { Select } from '@litostudio/ui-cms'
 import { useState } from 'react'
 import { TagInput } from '@/components/molecules/TagInput'
 import { skuGeneratorService } from '@/services/catalog.service'
@@ -93,9 +94,8 @@ export function ProductInformationForm({ values, onChange, categoryId, brandId }
 
       <div className="space-y-1.5">
         <label className="cms-label">Type</label>
-        <select className="cms-input w-full" value={values.productType} onChange={(e) => onChange('productType', e.target.value as ProductType)}>
-          {PRODUCT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-        </select>
+        <Select value={values.productType} onChange={(v) => onChange('productType', v as ProductType)}
+          options={PRODUCT_TYPES.map((t) => ({ value: t.value, label: t.label }))} />
       </div>
 
       <div className="space-y-1.5">

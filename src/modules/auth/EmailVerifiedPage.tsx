@@ -4,8 +4,12 @@
 // so this page only needs to confirm success and point to login.
 import { Link } from 'react-router-dom'
 import { CheckCircle } from 'lucide-react'
+import { ActivationExpired } from './ActivationExpired'
 
 export default function EmailVerifiedPage() {
+  // A link opened too late comes back as #error=access_denied&error_code=otp_expired.
+  if (new URLSearchParams(window.location.hash.slice(1)).has('error')) return <ActivationExpired />
+
   return (
     <div className="space-y-4 text-center">
       <div className="flex justify-center">

@@ -1,21 +1,26 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { UserPlus, CheckCircle } from 'lucide-react'
 import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
+import { useCaptcha } from './useCaptcha'
 import { GoogleAuthButton } from './GoogleAuthButton'
+import { ActivationExpired, isActivationExpired } from './ActivationExpired'
+import { rememberSignupPlan, signupPlan } from './signupPlan'
 
 const registerSchema = z.object({
   full_name: z.string().min(2, 'Full name must be at least 2 characters'),
   email:     z.string().email('Enter a valid email'),
   password:  z
     .string()
-    .min(8, 'Password must be at least 8 characters')
+    .min(12, 'Password must be at least 12 characters')
     .regex(/[A-Z]/, 'Include at least one uppercase letter')
-    .regex(/[0-9]/, 'Include at least one number'),
+    .regex(/[a-z]/, 'Include at least one lowercase letter')
+    .regex(/[0-9]/, 'Include at least one number')
+    .regex(/[^A-Za-z0-9]/, 'Include at least one special character'),
   confirm_password: z.string(),
 }).refine((d) => d.password === d.confirm_password, {
   message: 'Passwords do not match',
@@ -26,7 +31,10 @@ type RegisterForm = z.infer<typeof registerSchema>
 export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [expiredEmail, setExpiredEmail] = useState<string | null>(null)
   const navigate = useNavigate()
+  const planParam = useSearchParams()[0].get('plan')
+  useEffect(() => rememberSignupPlan(planParam), [planParam])
 
   const {
     register,
@@ -34,20 +42,30 @@ export default function RegisterPage() {
     formState: { errors, isSubmitting },
   } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema) })
 
+  const captcha = useCaptcha()
+
   const onSubmit = async (values: RegisterForm) => {
     setError(null)
+    const token = captcha.take()
+    if (token === null) return
     try {
       await authService.register({
         email:     values.email,
         password:  values.password,
         full_name: values.full_name,
-      })
+        plan:      planParam ?? signupPlan() ?? undefined,
+      }, token)
       setSuccess(true)
       setTimeout(() => navigate('/login?registered=true', { replace: true }), 2500)
     } catch (err) {
-      setError(getErrorMessage(err))
+      if (isActivationExpired(err)) setExpiredEmail(values.email)
+      else setError(getErrorMessage(err))
+    } finally {
+      captcha.reset()
     }
   }
+
+  if (expiredEmail) return <ActivationExpired email={expiredEmail} />
 
   if (success) {
     return (
@@ -59,7 +77,7 @@ export default function RegisterPage() {
           Check your email
         </h2>
         <p className="font-body text-sm text-[var(--text-muted)]">
-          We sent a verification link to your email address. Click the link to activate your account.
+          We sent a verification link to your email address. Click it within 1 day to activate your account.
         </p>
         <Link to="/login" className="font-body text-sm text-[var(--lito-teal)] hover:underline block">
           Back to sign in
@@ -110,9 +128,9 @@ export default function RegisterPage() {
           label="Password"
           type="password"
           autoComplete="new-password"
-          placeholder="Min. 8 characters"
+          placeholder="Min. 12 characters"
           required
-          hint="At least 8 characters, one uppercase letter and one number"
+          hint="At least 12 characters with an uppercase letter, a lowercase letter, a number and a symbol"
           error={errors.password?.message}
           {...register('password')}
         />
@@ -131,6 +149,8 @@ export default function RegisterPage() {
             <p className="font-body text-xs text-red-600">{error}</p>
           </div>
         )}
+
+        {captcha.box}
 
         <Button skin="cms"
           type="submit"

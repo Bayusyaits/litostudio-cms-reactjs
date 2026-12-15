@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useOrgStore, aiAssistantService, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import type { AiAssistantSettings, KnowledgeEntry } from '@litostudio/ui-cms'
-import { useForm } from 'react-hook-form'
+import { useForm, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { FormInput, FormTextarea, FormSelect, FormCheckbox, Select, type SelectOption } from '@litostudio/ui-cms'
@@ -66,7 +66,8 @@ export default function AiAssistantPageContainer() {
   })
 
   const settingsForm = useForm<AiAssistantSettings>({
-    resolver: zodResolver(aiSettingsSchema),
+    // zod 4: z.coerce fields have an `unknown` input type, so the resolver is typed by hand.
+    resolver: zodResolver(aiSettingsSchema) as unknown as Resolver<AiAssistantSettings>,
     mode: 'onChange',
     defaultValues: {
       is_enabled: false,
@@ -110,7 +111,8 @@ export default function AiAssistantPageContainer() {
   })
 
   const entryForm = useForm<KnowledgeEntry>({
-    resolver: zodResolver(knowledgeEntrySchema),
+    // zod 4: z.coerce fields have an `unknown` input type, so the resolver is typed by hand.
+    resolver: zodResolver(knowledgeEntrySchema) as unknown as Resolver<KnowledgeEntry>,
     mode: 'onChange',
     defaultValues: { content_type: 'custom', is_active: true, priority: 0 },
   })

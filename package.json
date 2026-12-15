@@ -17,7 +17,7 @@
   "dependencies": {
     "@ckeditor/ckeditor5-build-classic": "^43.3.1",
     "@ckeditor/ckeditor5-react": "^9.5.0",
-    "@hookform/resolvers": "^3.10.0",
+    "@hookform/resolvers": "^5.9.2",
     "@litostudio/scanner-core": "workspace:*",
     "@litostudio/section-schema": "workspace:*",
     "@litostudio/template-registry": "workspace:*",
@@ -41,7 +41,7 @@
     "swiper": "^12.1.2",
     "tailwind-merge": "^2.6.2",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "zod": "^3.25.76",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

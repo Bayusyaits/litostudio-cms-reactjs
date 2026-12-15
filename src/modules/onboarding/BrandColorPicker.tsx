@@ -5,9 +5,9 @@
 import { useState, useEffect } from 'react'
 import { colorRoles, isHex, type BrandColors, type ColorKey } from './brandPalettes'
 
-function HexRow({
-  label, value, disabled, onChange,
-}: { label: string; value: string; disabled?: boolean; onChange: (hex: string) => void }) {
+export function HexRow({
+  label, value, disabled, allowBlank, onChange,
+}: { label: string; value: string; disabled?: boolean; allowBlank?: boolean; onChange: (hex: string) => void }) {
   const [text, setText] = useState(value)
   useEffect(() => setText(value), [value])
   const invalid = text !== '' && !isHex(text)
@@ -35,7 +35,7 @@ function HexRow({
           const v = e.target.value.trim()
           const next = v && !v.startsWith('#') ? `#${v}` : v
           setText(next)
-          if (isHex(next)) onChange(next.toLowerCase())
+          if (isHex(next) || (allowBlank && !next)) onChange(next.toLowerCase())
         }}
         onBlur={() => setText(isHex(text) ? text.toLowerCase() : value)}
         className={[

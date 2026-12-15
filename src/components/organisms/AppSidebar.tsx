@@ -171,7 +171,7 @@ function UserWidget() {
             {user?.full_name ?? user?.email ?? 'User'}
           </div>
           <div className="font-body text-[10px] text-[var(--cms-sidebar-label)] capitalize">
-            {user?.role ?? 'Member'}
+            {user?.org_role ?? 'Member'}
           </div>
         </div>
       </Link>

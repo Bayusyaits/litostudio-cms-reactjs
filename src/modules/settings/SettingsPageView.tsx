@@ -13,6 +13,7 @@ import { PhoneNumberManager } from '@litostudio/ui-cms'
 import { ThemePreview } from '@/components/molecules/ThemePreview'
 import { ImageUploader } from '@litostudio/ui-cms'
 import type { TrustedDevice } from '@/services/devices.service'
+import { ThemeColorsCard } from './ThemeColorsCard'
 
 type ColorMode = 'light' | 'dark' | 'system'
 
@@ -33,6 +34,8 @@ type SiteValues = z.infer<typeof siteSchema>
 // ── Props ─────────────────────────────────────────────────────────────────────
 
 interface Props {
+  /** Which Settings tab is shown. */
+  section: 'general' | 'design' | 'security'
   org:             Organization | null
   activeSite:      Site | null
   colorMode:       ColorMode
@@ -59,6 +62,8 @@ interface Props {
    * cms-settings-rbac-audit-2026-08-27.md §9 Phase 4.
    */
   canEdit: boolean
+  /** Organization name and settings are owner-only in the API. */
+  canEditOrg: boolean
   // ── Devices & Sessions (/senior-security Stage 2) ──────────────────────────
   // Every signed-in user can manage their OWN devices regardless of
   // canEdit/org role — this is personal account security, not an
@@ -232,11 +237,11 @@ const COLOR_MODE_OPTIONS: { value: ColorMode; label: string; icon: React.Element
 // ── Main view ─────────────────────────────────────────────────────────────────
 
 export function SettingsPageView({
-  org, activeSite, colorMode, onSetColorMode,
+  section, org, activeSite, colorMode, onSetColorMode,
   onSaveOrg, onSaveSite, saving, saveError, saveSuccess,
   themes, activeThemeId, onApplyTheme, applyingTheme,
   logoUrl, darkLogoUrl, onSaveBranding, savingBranding,
-  canEdit,
+  canEdit, canEditOrg,
   devices, devicesLoading, onTrustDevice, onRemoveDevice, devicesActionError,
 }: Props) {
   // ── Local branding state — initialised from server props ─────────────────
@@ -287,15 +292,7 @@ export function SettingsPageView({
   }
 
   return (
-    <div className="cms-page p-8 overflow-y-auto h-full max-w-[760px]">
-
-      {/* Header */}
-      <div className="mb-7">
-        <h1 className="font-display text-[28px] font-normal text-[var(--text-muted)]">Settings</h1>
-        <p className="font-body text-xs text-[var(--text-muted)] mt-[3px]">
-          Manage your workspace, website, and appearance preferences
-        </p>
-      </div>
+    <div className="px-8 pb-8 max-w-[760px]">
 
       {/* Feedback banners */}
       {saveSuccess && (
@@ -309,11 +306,12 @@ export function SettingsPageView({
         </div>
       )}
 
+      {section === 'general' && (<>
       {/* ── Organization ── */}
       <SectionCard icon={Building2} title="Organization" description="General information about your organization">
-        {!canEdit && <RestrictedNote />}
+        {!canEditOrg && <RestrictedNote />}
         <form onSubmit={orgForm.handleSubmit(v => onSaveOrg({ name: v.name }))} noValidate>
-          <fieldset disabled={!canEdit} className={!canEdit ? 'opacity-60' : undefined}>
+          <fieldset disabled={!canEditOrg} className={!canEditOrg ? 'opacity-60' : undefined}>
             <FormRow label="Organization name" hint="The display name for your workspace">
               <div>
                 <input
@@ -407,6 +405,67 @@ export function SettingsPageView({
         </SectionCard>
       )}
 
+      {/* ── Appearance ── */}
+      <SectionCard icon={Moon} title="Appearance" description="Choose your preferred colour mode for the CMS">
+        <div className="flex gap-2.5">
+          {COLOR_MODE_OPTIONS.map(({ value, label, icon: Icon }) => {
+            const active = colorMode === value
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => onSetColorMode(value)}
+                aria-pressed={active}
+                className={`flex flex-col items-center gap-2 px-5 py-3.5 rounded-lg border-[1.5px] border-solid cursor-pointer flex-1 transition-all duration-[180ms] ${
+                  active
+                    ? 'border-[var(--lito-ink)] bg-[var(--lito-ink)]'
+                    : 'border-[var(--lito-border)] bg-transparent'
+                }`}
+              >
+                <Icon size={20} className={active ? 'text-[var(--lito-cream)]' : 'text-[var(--text-muted)]'} aria-hidden="true" />
+                <span className={`font-body text-xs font-medium ${active ? 'text-[var(--lito-cream)]' : 'text-[var(--text-muted)]'}`}>
+                  {label}
+                </span>
+                {active && (
+                  <div className="w-4 h-4 rounded-full bg-[var(--lito-gold)] flex items-center justify-center">
+                    <Check size={9} color="#111" strokeWidth={3} aria-hidden="true" />
+                  </div>
+                )}
+              </button>
+            )
+          })}
+        </div>
+      </SectionCard>
+
+      {/* ── Danger zone ── */}
+      <div className="cms-card border border-[rgba(163,48,40,0.25)] overflow-hidden">
+        <div className="px-6 pt-[18px] pb-3.5 border-b border-[rgba(163,48,40,0.15)]">
+          <h2 className="font-body text-sm font-medium text-[var(--cms-danger)]">Danger zone</h2>
+          <p className="font-body text-[11px] text-[var(--text-muted)] mt-px">
+            Irreversible actions — proceed with caution
+          </p>
+        </div>
+        <div className="px-6 py-4 flex items-center justify-between gap-4">
+          <div>
+            <div className="font-body text-[13px] font-medium text-[var(--text-muted)]">
+              Delete this website
+            </div>
+            <div className="font-body text-[11px] text-[var(--text-muted)]">
+              Permanently removes the website and all its content
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={!activeSite}
+            className={`px-4 py-[7px] rounded-full bg-[var(--cms-danger-bg)] text-[var(--cms-danger)] border border-[rgba(163,48,40,0.25)] text-xs font-medium cursor-pointer font-body whitespace-nowrap ${!activeSite ? 'opacity-40' : ''}`}
+          >
+            Delete website
+          </button>
+        </div>
+      </div>
+      </>)}
+
+      {section === 'design' && (<>
       {/* ── Template / Theme ── */}
       {activeSite && (
         <SectionCard
@@ -507,38 +566,11 @@ export function SettingsPageView({
         </SectionCard>
       )}
 
-      {/* ── Appearance ── */}
-      <SectionCard icon={Moon} title="Appearance" description="Choose your preferred colour mode for the CMS">
-        <div className="flex gap-2.5">
-          {COLOR_MODE_OPTIONS.map(({ value, label, icon: Icon }) => {
-            const active = colorMode === value
-            return (
-              <button
-                key={value}
-                type="button"
-                onClick={() => onSetColorMode(value)}
-                aria-pressed={active}
-                className={`flex flex-col items-center gap-2 px-5 py-3.5 rounded-lg border-[1.5px] border-solid cursor-pointer flex-1 transition-all duration-[180ms] ${
-                  active
-                    ? 'border-[var(--lito-ink)] bg-[var(--lito-ink)]'
-                    : 'border-[var(--lito-border)] bg-transparent'
-                }`}
-              >
-                <Icon size={20} className={active ? 'text-[var(--lito-cream)]' : 'text-[var(--text-muted)]'} aria-hidden="true" />
-                <span className={`font-body text-xs font-medium ${active ? 'text-[var(--lito-cream)]' : 'text-[var(--text-muted)]'}`}>
-                  {label}
-                </span>
-                {active && (
-                  <div className="w-4 h-4 rounded-full bg-[var(--lito-gold)] flex items-center justify-center">
-                    <Check size={9} color="#111" strokeWidth={3} aria-hidden="true" />
-                  </div>
-                )}
-              </button>
-            )
-          })}
-        </div>
-      </SectionCard>
+      {/* ── Theme colors ── */}
+      {activeSite && <ThemeColorsCard key={activeSite.id} siteId={activeSite.id} canEdit={canEdit} />}
+      </>)}
 
+      {section === 'security' && (<>
       {/* ── Phone number + WhatsApp verification ── */}
       <SectionCard
         icon={Phone}
@@ -611,33 +643,7 @@ export function SettingsPageView({
           </div>
         )}
       </SectionCard>
-
-      {/* ── Danger zone ── */}
-      <div className="cms-card border border-[rgba(163,48,40,0.25)] overflow-hidden">
-        <div className="px-6 pt-[18px] pb-3.5 border-b border-[rgba(163,48,40,0.15)]">
-          <h2 className="font-body text-sm font-medium text-[var(--cms-danger)]">Danger zone</h2>
-          <p className="font-body text-[11px] text-[var(--text-muted)] mt-px">
-            Irreversible actions — proceed with caution
-          </p>
-        </div>
-        <div className="px-6 py-4 flex items-center justify-between gap-4">
-          <div>
-            <div className="font-body text-[13px] font-medium text-[var(--text-muted)]">
-              Delete this website
-            </div>
-            <div className="font-body text-[11px] text-[var(--text-muted)]">
-              Permanently removes the website and all its content
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={!activeSite}
-            className={`px-4 py-[7px] rounded-full bg-[var(--cms-danger-bg)] text-[var(--cms-danger)] border border-[rgba(163,48,40,0.25)] text-xs font-medium cursor-pointer font-body whitespace-nowrap ${!activeSite ? 'opacity-40' : ''}`}
-          >
-            Delete website
-          </button>
-        </div>
-      </div>
+      </>)}
     </div>
   )
 }

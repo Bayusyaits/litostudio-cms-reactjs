@@ -14,7 +14,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Loader2, Percent, Clock, Wallet, Pencil } from 'lucide-react'
-import { Button } from '@litostudio/ui-cms'
+import { Button, Select } from '@litostudio/ui-cms'
 import { affiliateService } from '@/services/affiliate.service'
 
 function fmtDateTime(iso: string | null | undefined): string {
@@ -197,10 +197,10 @@ export default function AffiliatePartnerDetailPage() {
             </div>
             <div>
               <label className="cms-label">Status</label>
-              <select className="cms-input mt-1 w-full" value={statusInput} onChange={(e) => setStatusInput(e.target.value as 'active' | 'inactive')}>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
+              <div className="mt-1">
+                <Select value={statusInput} onChange={(v) => setStatusInput(v as 'active' | 'inactive')}
+                  options={[{ value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }]} />
+              </div>
             </div>
             <div className="md:col-span-4 flex justify-end gap-2 pt-1">
               <Button skin="cms" variant="secondary" size="sm" type="button" onClick={() => setEditing(false)}>Cancel</Button>

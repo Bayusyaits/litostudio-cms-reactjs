@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { CheckCircle, AlertCircle, Loader, RefreshCw } from 'lucide-react'
 import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
+import { ActivationExpired, isActivationExpired } from './ActivationExpired'
 
 const resendSchema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -19,6 +20,7 @@ export default function EmailVerificationPage() {
   const [status, setStatus]   = useState<'idle' | 'verifying' | 'success' | 'error'>('idle')
   const [message, setMessage] = useState<string | null>(null)
   const [resent, setResent]   = useState(false)
+  const [expiredEmail, setExpiredEmail] = useState<string | null>(null)
 
   const {
     register,
@@ -42,9 +44,12 @@ export default function EmailVerificationPage() {
       await authService.resendVerification(values.email)
       setResent(true)
     } catch (err) {
-      setMessage(getErrorMessage(err))
+      if (isActivationExpired(err)) setExpiredEmail(values.email)
+      else setMessage(getErrorMessage(err))
     }
   }
+
+  if (expiredEmail) return <ActivationExpired email={expiredEmail} />
 
   // Auto-verifying
   if (token && status === 'verifying') {

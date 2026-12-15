@@ -2,7 +2,7 @@
 // Without a courier chosen the shop delivers it itself and nothing is charged.
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Button, getErrorMessage, posService } from '@litostudio/ui-cms'
+import { Button, getErrorMessage, posService, Select } from '@litostudio/ui-cms'
 import type { PosDelivery, PosRate } from '@litostudio/ui-cms'
 import { formatIdr } from '@/lib/utils'
 import { toCartInput, cartData, usePosCart } from '../posCart'
@@ -61,10 +61,8 @@ export function DeliveryForm({ siteId }: { siteId: string }) {
       <Button skin="cms" variant="secondary" size="sm" type="button" loading={rates.isPending} disabled={!complete || !cart.lines.length} onClick={() => rates.mutate()}>Get courier prices</Button>
       {rates.isError && <p role="alert" className="m-0 text-xs text-[var(--cms-danger)]">{getErrorMessage(rates.error)}</p>}
       {rates.data && (
-        <select className="cms-input" aria-label="Courier" value={chosen} onChange={(e) => choose(e.target.value)}>
-          <option value="">Own delivery (no courier fee)</option>
-          {rates.data.map((r) => <option key={key(r)} value={key(r)}>{r.courierName} {r.courierServiceName} · {formatIdr(r.price)} · {r.duration}</option>)}
-        </select>
+        <Select aria-label="Courier" value={chosen} onChange={choose}
+          options={[{ value: '', label: 'Own delivery (no courier fee)' }, ...rates.data.map((r) => ({ value: key(r), label: `${r.courierName} ${r.courierServiceName} · ${formatIdr(r.price)} · ${r.duration}` }))]} />
       )}
       {!rates.data && cart.delivery && <p className="m-0 text-xs">Courier: {cart.delivery.courier_company.toUpperCase()} {cart.delivery.courier_type}</p>}
     </fieldset>

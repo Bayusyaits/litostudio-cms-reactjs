@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { addonPriceText } from './addonPrice'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/stores/auth.store'
 import { addonService, type OrgAddon, type Addon } from '@/services/addon.service'
-import { getErrorMessage } from '@litostudio/ui-cms'
+import { getErrorMessage, addonBillingService } from '@litostudio/ui-cms'
 import { AddonsPageView } from './AddonsPageView'
 
 export default function AddonsPageContainer() {
@@ -44,6 +45,8 @@ export default function AddonsPageContainer() {
     staleTime: 10 * 60 * 1000,
   })
 
+  // Same query key as the billing page, so both show the same prices.
+  const prices = useQuery({ queryKey: ['addon-billing', 'catalog'], queryFn: addonBillingService.catalog, staleTime: 60_000 })
   const catalog: Addon[] = catalogQuery.data ?? []
   const orgAddons: OrgAddon[] = orgAddonsQuery.data ?? []
   const compatibilityRules = compatibilityQuery.data ?? []
@@ -127,6 +130,7 @@ export default function AddonsPageContainer() {
 
   return (
     <AddonsPageView
+      priceBySlug={new Map(mergedAddons.map(({ addon, orgAddon }) => [addon.slug, addonPriceText(addon, orgAddon, prices.data)]))}
       mergedAddons={mergedAddons}
       isLoading={catalogQuery.isLoading || orgAddonsQuery.isLoading}
       selectedOrgAddon={selectedOrgAddon}

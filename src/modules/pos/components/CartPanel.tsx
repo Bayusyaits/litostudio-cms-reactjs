@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Banknote, CreditCard, Landmark, QrCode, X } from 'lucide-react'
-import { Button, getErrorMessage, posService } from '@litostudio/ui-cms'
+import { Button, getErrorMessage, posService, Select } from '@litostudio/ui-cms'
 import type { PosFulfillment, PosPaymentMethod, PosQuote } from '@litostudio/ui-cms'
 import { formatIdr } from '@/lib/utils'
 import { FULFILLMENT_LABELS, PAYMENT_LABELS } from '../labels'
@@ -83,13 +83,11 @@ export function CartPanel({ siteId, isManager, quote, pricing, quoteError, busy,
         </div>
 
         {orderType === 'dine_in' && (tableCount > 0 ? (
-          <select className="cms-input" aria-label="Table number" value={cart.table} onChange={(e) => chooseTable(e.target.value)}>
-            <option value="">Choose a table</option>
-            {Array.from({ length: tableCount }, (_, i) => String(i + 1)).map((t) => {
+          <Select aria-label="Table number" value={cart.table} onChange={chooseTable}
+            options={[{ value: '', label: 'Choose a table' }, ...Array.from({ length: tableCount }, (_, i) => String(i + 1)).map((t) => {
               const note = busyTables.data?.[t] ? 'occupied' : ordering.has(t) ? 'ordering' : null
-              return <option key={t} value={t} disabled={!!note}>Table {t}{note && ` (${note})`}</option>
-            })}
-          </select>
+              return { value: t, label: `Table ${t}${note ? ` (${note})` : ''}`, disabled: !!note }
+            })]} />
         ) : (
           <input className="cms-input" maxLength={20} placeholder="Table number" aria-label="Table number" value={cart.table} onChange={(e) => chooseTable(e.target.value)} />
         ))}

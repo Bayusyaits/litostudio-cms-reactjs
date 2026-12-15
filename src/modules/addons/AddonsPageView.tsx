@@ -35,6 +35,8 @@ interface AddonsPageViewProps {
    * catalog card before an admin attempts to enable something that
    * conflicts with an already-enabled add-on. */
   conflictBadgeBySlug: Map<string, string>
+  /** addon.slug → price line (null: not known yet). */
+  priceBySlug: Map<string, string | null>
 }
 
 // ─── Tier badge ───────────────────────────────────────────────────────────────
@@ -94,9 +96,10 @@ interface AddonCardProps {
   isToggling: boolean
   /** "Conflicts with X" — proactive heads-up, see AddonsPageViewProps. */
   conflictBadge?: string
+  price?: string | null
 }
 
-function AddonCard({ item, onInstall, onToggle, onConfigure, isInstalling, isToggling, conflictBadge }: AddonCardProps) {
+function AddonCard({ item, onInstall, onToggle, onConfigure, isInstalling, isToggling, conflictBadge, price }: AddonCardProps) {
   const { addon, orgAddon } = item
   const installed = !!orgAddon
   const enabled = orgAddon?.enabled ?? false
@@ -169,6 +172,8 @@ function AddonCard({ item, onInstall, onToggle, onConfigure, isInstalling, isTog
           {addon.description}
         </p>
       )}
+
+      {price && <p className="font-body text-sm font-semibold text-[var(--text-primary)] m-0 mt-auto">{price}</p>}
 
       <div className="flex items-center gap-2 mt-1">
         {!installed ? (
@@ -381,7 +386,7 @@ export function AddonsPageView({
   settingsError,
   settingsSuccess,
   settingsWarnings,
-  conflictBadgeBySlug,
+  conflictBadgeBySlug, priceBySlug,
 }: AddonsPageViewProps) {
   const [activeCategory, setActiveCategory] = useState<string>('all')
 
@@ -455,6 +460,7 @@ export function AddonsPageView({
                 isInstalling={isInstalling}
                 isToggling={isToggling}
                 conflictBadge={conflictBadgeBySlug.get(addon.slug)}
+                price={priceBySlug.get(addon.slug)}
               />
             ))}
           </div>

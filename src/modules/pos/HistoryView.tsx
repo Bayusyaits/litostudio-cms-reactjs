@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, X } from 'lucide-react'
-import { Button, ConfirmDialog, EnterpriseDataTable, Modal, getErrorMessage, posService, useToast } from '@litostudio/ui-cms'
+import { Button, ConfirmDialog, EnterpriseDataTable, Modal, getErrorMessage, posService, useToast, Select } from '@litostudio/ui-cms'
 import type { PosSale, PosSaleRow } from '@litostudio/ui-cms'
 import { formatIdr } from '@/lib/utils'
 import { useNavigate } from 'react-router-dom'
@@ -87,9 +87,10 @@ export default function HistoryView() {
         emptyDescription="Sales from the till appear here."
         rightToolbar={(
           <div className="flex flex-wrap gap-2">
-            <select className="cms-input" style={{ width: 'auto' }} aria-label="Status" value={filter.status} onChange={(e) => change({ status: e.target.value as typeof filter.status })}>
-              <option value="">All</option><option value="completed">Completed</option><option value="refunded">Refunded</option>
-            </select>
+            <div className="w-44">
+              <Select aria-label="Status" value={filter.status} onChange={(v) => change({ status: v as typeof filter.status })}
+                options={[{ value: '', label: 'All' }, { value: 'completed', label: 'Completed' }, { value: 'refunded', label: 'Refunded' }]} />
+            </div>
             <input className="cms-input" style={{ width: 'auto' }} type="date" aria-label="From date" value={filter.from} onChange={(e) => change({ from: e.target.value })} />
             <input className="cms-input" style={{ width: 'auto' }} type="date" aria-label="To date" value={filter.to} onChange={(e) => change({ to: e.target.value })} />
           </div>

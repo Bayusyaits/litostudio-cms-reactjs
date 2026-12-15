@@ -2,7 +2,7 @@
 import { lazy, Suspense } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AccountRow, AccountSection, AccountSettings, AvatarRow, EmailRow, GoogleRow, PhoneNumberManager, NameRow, PasswordSection, useOrgStore, type AccountTab } from '@litostudio/ui-cms'
+import { AccountRow, AccountSection, AccountSettings, AvatarRow, EmailRow, GoogleRow, PhoneNumberManager, NameRow, PasswordSection, useOrgStore, type AccountTab, Select } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { accountService, authService } from '@/services/auth.service'
@@ -83,11 +83,8 @@ export default function AccountPage() {
       content: (
         <AccountSection title="General" description="Preferences for this browser">
           <AccountRow label="Appearance" hint="Light, dark, or the same as your device">
-            <select className="cms-input" aria-label="Appearance" value={colorMode} onChange={(e) => setColorMode(e.target.value as typeof colorMode)}>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-              <option value="system">System</option>
-            </select>
+            <Select aria-label="Appearance" value={colorMode} onChange={(v) => setColorMode(v as typeof colorMode)}
+              options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }]} />
           </AccountRow>
         </AccountSection>
       ),
@@ -102,7 +99,7 @@ export default function AccountPage() {
               <Link to="/settings/security" className="cms-btn">Manage</Link>
             </AccountRow>
             <AccountRow label="Devices" hint="See where you are signed in and remove a device">
-              <Link to="/settings" className="cms-btn">Manage</Link>
+              <Link to="/settings/security" className="cms-btn">Manage</Link>
             </AccountRow>
           </AccountSection>
         </>

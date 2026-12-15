@@ -1,4 +1,5 @@
 // modules/settings/languages/LanguagesPageView.tsx
+import { Select } from '@litostudio/ui-cms'
 import { useState } from 'react'
 import { Globe, Lock, Star, AlertCircle, Check, Plus } from 'lucide-react'
 import type { OrgLanguage, PlatformLocale } from '@/services/languages.service'
@@ -101,13 +102,7 @@ export function LanguagesPageView({
   const addableLocales = catalog.filter((c) => !addedCodes.has(c.code))
 
   return (
-    <div className="cms-page p-8 overflow-y-auto h-full max-w-[760px]">
-      <div className="mb-7">
-        <h1 className="font-display text-[28px] font-normal text-[var(--text-muted)]">Languages</h1>
-        <p className="font-body text-xs text-[var(--text-muted)] mt-[3px]">
-          Manage the languages your website is available in, the primary language, and per-language currency.
-        </p>
-      </div>
+    <div className="px-8 pb-8 max-w-[760px]">
 
       {actionError && (
         <div className="flex items-start gap-2 mb-4 px-3.5 py-2.5 rounded-md bg-[var(--cms-danger-bg)] border border-[rgba(163,48,40,0.2)] text-xs font-body text-[var(--cms-danger)]">
@@ -211,17 +206,15 @@ export function LanguagesPageView({
           <p className="font-body text-xs text-[var(--text-muted)]">Every available language has already been added.</p>
         ) : (
           <div className="flex items-center gap-2.5">
-            <select
-              value={pickerLocale}
-              onChange={(e) => setPickerLocale(e.target.value)}
-              disabled={!canEdit}
-              className="cms-input h-[34px] flex-1"
-            >
-              <option value="">Select a language…</option>
-              {addableLocales.map((c) => (
-                <option key={c.code} value={c.code}>{c.name} ({c.native_name}) — {c.code}</option>
-              ))}
-            </select>
+            <div className="flex-1">
+              <Select
+                aria-label="Language"
+                value={pickerLocale}
+                onChange={setPickerLocale}
+                disabled={!canEdit}
+                options={[{ value: '', label: 'Select a language…' }, ...addableLocales.map((c) => ({ value: c.code, label: `${c.name} (${c.native_name}) — ${c.code}` }))]}
+              />
+            </div>
             <button
               type="button"
               disabled={!pickerLocale || saving || !canEdit}

@@ -9,7 +9,7 @@ import type { TemplateSwitchResult } from '@litostudio/ui-cms'
 import { useEditorStore } from '@litostudio/ui-cms'
 import { draftMediaStore } from '@litostudio/ui-cms'
 
-export default function SettingsPageContainer() {
+export default function SettingsPageContainer({ section }: { section: 'general' | 'design' | 'security' }) {
   const qc = useQueryClient()
   const { org, setOrg } = useOrgStore()
   const { activeSite, setActiveSite } = useWebsiteStore()
@@ -48,13 +48,14 @@ export default function SettingsPageContainer() {
   const { data: themesData } = useQuery({
     queryKey: ['themes'],
     queryFn:  themeService.listThemes,
+    enabled:  section === 'design',
     staleTime: 5 * 60 * 1000,
   })
 
   const { data: siteTheme } = useQuery({
     queryKey: ['site-theme', activeSite?.id],
     queryFn:  () => themeService.getSiteTheme(activeSite!.id),
-    enabled:  !!activeSite,
+    enabled:  !!activeSite && section === 'design',
     staleTime: 2 * 60 * 1000,
   })
 
@@ -161,6 +162,7 @@ export default function SettingsPageContainer() {
   const devicesQuery = useQuery({
     queryKey: ['auth-devices'],
     queryFn:  devicesService.list,
+    enabled:  section === 'security',
     staleTime: 30_000,
   })
 
@@ -185,9 +187,11 @@ export default function SettingsPageContainer() {
   return (
     <>
       <SettingsPageView
+        section={section}
         org={org}
         activeSite={activeSite}
         canEdit={canEdit}
+        canEditOrg={user?.org_role === 'owner'}
         colorMode={colorMode}
         onSetColorMode={setColorMode}
         onSaveOrg={(payload) => updateOrgMutation.mutate(payload)}

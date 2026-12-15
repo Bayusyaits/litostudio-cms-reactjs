@@ -15,7 +15,7 @@
 // apps/cms/src/app/router.tsx.
 import { useState, useEffect, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useForm, Controller } from 'react-hook-form'
+import { useForm, Controller, type Resolver } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -203,7 +203,8 @@ export default function PromotionFormPage() {
   })
 
   const { register, handleSubmit, control, reset, watch, setValue, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    resolver: zodResolver(promotionSchema),
+    // zod 4: z.coerce fields have an `unknown` input type, so the resolver is typed by hand.
+    resolver: zodResolver(promotionSchema) as unknown as Resolver<FormValues>,
     defaultValues: DEFAULT_VALUES,
     mode: 'onBlur',
   })

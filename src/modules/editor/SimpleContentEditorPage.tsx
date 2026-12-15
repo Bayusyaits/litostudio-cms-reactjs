@@ -45,7 +45,7 @@ import { OfferingPanel } from '@/modules/offerings/OfferingPanel'
 // own service rather than adding a second category client. See
 // taxonomy.service.ts's file-header comment for why this was broken before.
 import { categoryService, tagService, type Category } from '@/services/taxonomy.service'
-import { useWebsiteStore } from '@litostudio/ui-cms'
+import { useWebsiteStore, Combobox } from '@litostudio/ui-cms'
 import { formatRelative }                    from '@/lib/utils'
 
 import { ContentEditorLayout }                   from '@/components/organisms/ContentEditorLayout'
@@ -1440,29 +1440,17 @@ function renderModuleExtras(
           <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Brand Details</h3>
           <div className="space-y-1.5">
             <label className="cms-label">Category</label>
-            <input
-              list="brand-category-suggestions"
-              className="cms-input w-full"
+            {/* Free text: new categories can be typed straight in. "product" (migration 085) is what makes a
+                brand selectable in the product editor's Brand picker. */}
+            <Combobox
+              allowCustom
+              aria-label="Category"
               value={extras.category as string ?? ''}
-              onChange={(e) => setExtra('category', e.target.value)}
-              onKeyDown={(e) => {
-                // Tab completes the suggestion when only one matches what was typed.
-                const typed = e.currentTarget.value.trim().toLowerCase()
-                const matches = BRAND_CATEGORY_SUGGESTIONS.filter((c) => c.includes(typed))
-                if (e.key === 'Tab' && typed && matches.length === 1) setExtra('category', matches[0])
-              }}
+              onChange={(v) => setExtra('category', v)}
+              options={BRAND_CATEGORY_SUGGESTIONS.map((c) => ({ value: c, label: c }))}
               placeholder="e.g. payment, courier"
               maxLength={FIELD_LIMITS.CONTENT_CATEGORY}
             />
-            {/* Free text, not a closed dropdown — new categories (fashion,
-                awards, etc.) can be typed straight in, same convention as
-                Story/Journal/Gallery's category field. These three are just
-                the currently-seeded suggestions — 'product' (migration 085)
-                is what makes a brand selectable in the product editor's
-                Brand picker (products.brand_id requires category='product'). */}
-            <datalist id="brand-category-suggestions">
-              {BRAND_CATEGORY_SUGGESTIONS.map((c) => <option key={c} value={c} />)}
-            </datalist>
           </div>
           <FormField
             label="Link URL"

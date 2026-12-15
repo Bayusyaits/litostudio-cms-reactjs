@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Minus, Plus, X } from 'lucide-react'
-import { Button, Modal, posService } from '@litostudio/ui-cms'
+import { Button, Modal, posService, Select } from '@litostudio/ui-cms'
 import type { PosProduct } from '@litostudio/ui-cms'
 import { formatIdr } from '@/lib/utils'
 import { isSoldOut, needsChoices, productLine, type CartLine } from '../posCart'
@@ -89,19 +89,16 @@ export function ItemModal({ siteId, product, variantId: initial, products, inCar
             {slot && (
               <label className={field}>
                 <span>Time</span>
-                <select className="cms-input" value={booking.time} onChange={(e) => setBooking({ ...booking, time: e.target.value })}>
-                  <option value="">{availability.isFetching ? 'Checking…' : 'Choose a time'}</option>
-                  {availability.data?.slots.map((s) => <option key={s.time} value={s.time} disabled={!s.available}>{s.time}{!s.available && ' (booked)'}</option>)}
-                </select>
+                <Select value={booking.time} onChange={(v) => setBooking({ ...booking, time: v })}
+                  options={[{ value: '', label: availability.isFetching ? 'Checking…' : 'Choose a time' },
+                    ...(availability.data?.slots ?? []).map((s) => ({ value: s.time, label: `${s.time}${s.available ? '' : ' (booked)'}`, disabled: !s.available }))]} />
               </label>
             )}
             {rules.technicians.length > 0 && (
               <label className={field}>
                 <span>Technician</span>
-                <select className="cms-input" value={booking.technician} onChange={(e) => setBooking({ ...booking, technician: e.target.value })}>
-                  <option value="">Anyone</option>
-                  {rules.technicians.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
+                <Select value={booking.technician} onChange={(v) => setBooking({ ...booking, technician: v })}
+                  options={[{ value: '', label: 'Anyone' }, ...rules.technicians.map((t) => ({ value: t, label: t }))]} />
               </label>
             )}
             {rules.location_mode === 'customer' && (
