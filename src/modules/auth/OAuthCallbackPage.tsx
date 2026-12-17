@@ -80,7 +80,8 @@ export default function OAuthCallbackPage() {
         navigate(dest, { replace: true })
       } catch (err) {
         console.error('OAuth exchange failed:', err)
-        navigate('/login?error=exchange_failed', { replace: true })
+        const refused = (err as { status?: number }).status === 403
+        navigate(`/login?error=${refused ? 'not_allowed' : 'exchange_failed'}`, { replace: true })
       }
     }
 

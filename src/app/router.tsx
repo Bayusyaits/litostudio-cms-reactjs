@@ -13,6 +13,7 @@ const UnauthorizedPage  = lazy(() => import('@/modules/not-found/UnauthorizedPag
 const LoginPage             = lazy(() => import('@/modules/auth/LoginPage'))
 const TwoFactorGatePage    = lazy(() => import('@/modules/auth/TwoFactorGatePage'))
 const SecurityPage         = lazy(() => import('@/modules/settings/security/SecurityPage'))
+const ActivityPage = lazy(() => import('@/modules/settings/activity/ActivityPage'))
 const AccountPage = lazy(() => import('@/modules/account/AccountPage'))
 const RegisterPage          = lazy(() => import('@/modules/auth/RegisterPage'))
 const ForgotPasswordPage    = lazy(() => import('@/modules/auth/ForgotPasswordPage'))
@@ -206,6 +207,7 @@ export const router = createBrowserRouter([{
           { path: 'settings/design',    element: <S><SettingsPage section="design" /></S> },
           { path: 'settings/languages', element: <S><LanguagesPage /></S> },
           { path: 'settings/security',  element: <S><SecurityPage /><SettingsPage section="security" /></S> },
+          { path: 'settings/activity',  element: <S><ActivityPage /></S> },
         ],
       },
       { path: 'settings/localization',  element: <S><LabelsPage /></S> },

@@ -1,4 +1,4 @@
-// Location text field with suggestions from the Indonesia reference tables. Typing a place that isn't listed
+// Location text field with suggestions from the reference tables. Typing a place that isn't listed
 // keeps it on this content only — nothing is added to any list.
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -35,9 +35,16 @@ export function LocationInput({ kind, label, value, onChange, placeholder }: {
     staleTime: 5 * 60 * 1000,
   })
 
+  const countries = useQuery({
+    queryKey: ['wilayah-countries'],
+    queryFn: () => wilayahService.getCountries(),
+    enabled: open && kind === 'country',
+    staleTime: 5 * 60 * 1000,
+  })
+
   // Empty for the kinds whose query is not enabled. `place` offers provinces and regions together.
   const names =
-    kind === 'country' ? ['Indonesia']
+    kind === 'country' ? (countries.data ?? [])
       : kind === 'island' ? (provinces.data ?? []).map((p) => p.island_name ?? '')
         : [...(provinces.data ?? []).map((p) => p.name), ...(regions.data ?? [])]
   const all = [...new Set(names.filter(Boolean).map(placeName))].sort()

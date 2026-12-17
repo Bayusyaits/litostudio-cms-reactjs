@@ -8,7 +8,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShieldCheck, ShieldOff } from 'lucide-react'
-import { Button, getErrorMessage, useToast } from '@litostudio/ui-cms'
+import { Button, FirewallManager, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { StepUpConfirmDialog } from '@/components/StepUpConfirmDialog'
 import { twoFactorService, type TwoFactorMember } from '@/services/twoFactor.service'
@@ -129,6 +129,8 @@ export default function SecurityPage() {
           </div>
         </section>
       )}
+
+      {status.can_manage_policy && <FirewallManager />}
 
       {pending && (
         <StepUpConfirmDialog

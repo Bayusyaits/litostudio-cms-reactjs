@@ -7,13 +7,14 @@ const TABS = [
   { to: '/settings/design', label: 'Design' },
   { to: '/settings/languages', label: 'Languages' },
   { to: '/settings/security', label: 'Security' },
+  { to: '/settings/activity', label: 'Activity' },
 ]
 
 export default function SettingsTabs() {
   const role = useAuthStore((s) => s.user?.org_role)
   const { pathname } = useLocation()
   // Editors and viewers manage only their own sign-in security.
-  const tabs = role === 'editor' || role === 'viewer' ? TABS.filter((t) => t.to === '/settings/security') : TABS
+  const tabs = role === 'editor' || role === 'viewer' ? TABS.filter((t) => t.to === '/settings/security') : TABS.filter((t) => t.to !== '/settings/activity' || role === 'owner')
   if (!tabs.some((t) => t.to === pathname)) return <Navigate to="/settings/security" replace />
 
   return (

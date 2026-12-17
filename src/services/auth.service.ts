@@ -79,6 +79,11 @@ export const authService = {
     return authService.verifyEmail(email)
   },
 
+  /** Rejects when the email may not sign in here. */
+  checkEmail(email: string): Promise<unknown> {
+    return http.post(`${BASE}/check-email`, { email })
+  },
+
   /**
    * Initiate Google OAuth (PKCE flow).
    * 1. Fetch the OAuth URL + code_verifier from the backend.
@@ -104,7 +109,9 @@ export const authService = {
     const res = await http.post<{
       success: boolean
       data: { access_token: string; refresh_token: string | null; expires_at: number; user: { id: string; email: string; full_name: string | null; avatar_url: string | null } }
-    }>(`${BASE}/exchange-code`, { code, code_verifier: codeVerifier })
+    }>(`${BASE}/exchange-code`, {
+      code, code_verifier: codeVerifier, intent: sessionStorage.getItem('oauth_intent') ?? 'signin',
+    })
     return res.data
   },
 

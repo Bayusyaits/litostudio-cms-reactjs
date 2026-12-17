@@ -17,9 +17,14 @@ const open = (path: string) => render(
 beforeEach(() => { cleanup(); auth.role = 'owner' })
 
 describe('Settings tabs', () => {
-  it('gives owners all four sections', () => {
+  it('gives owners every section', () => {
     open('/settings')
-    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['General', 'Design', 'Languages', 'Security'])
+    expect(screen.getAllByRole('link').map((a) => a.textContent)).toEqual(['General', 'Design', 'Languages', 'Security', 'Activity'])
+  })
+  it('keeps Activity for the owner', () => {
+    auth.role = 'admin'
+    open('/settings')
+    expect(screen.queryByText('Activity')).toBeNull()
   })
   it('sends editors to Security, their only section', () => {
     auth.role = 'editor'

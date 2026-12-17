@@ -50,6 +50,11 @@ export const wilayahService = {
     const data = await http.get<ApiResponse<WilayahOption[]>>(`/api/v1/cms/wilayah/villages?district_id=${districtId}`)
     return data.data
   },
+  /** Country names, as set in cms-superadmin. */
+  async getCountries() {
+    const data = await http.get<ApiResponse<{ code: string; name: string }[]>>('/api/v1/cms/wilayah/countries')
+    return data.data.map((c) => c.name)
+  },
   /** Regency, city and district names matching `q`. */
   async searchRegions(q: string) {
     const data = await http.get<ApiResponse<string[]>>(`/api/v1/cms/wilayah/regions?q=${encodeURIComponent(q)}`)

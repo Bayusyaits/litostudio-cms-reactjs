@@ -9,6 +9,8 @@ interface Props {
   onError: (message: string | null) => void
   /** Called right before redirecting to Google (e.g. to persist returnTo). */
   beforeRedirect?: () => void
+  /** Sign-in pages pass the typed email: it must be registered before Google opens. Sign-up pages omit it. */
+  signInEmail?: () => string
 }
 
 /**
@@ -17,7 +19,7 @@ interface Props {
  * plus "Use a different Google account". Both routes use the same PKCE flow;
  * Supabase creates the user on first sign-in, so login and signup are one path.
  */
-export function GoogleAuthButton({ label, onError, beforeRedirect }: Props) {
+export function GoogleAuthButton({ label, onError, beforeRedirect, signInEmail }: Props) {
   const [loading, setLoading] = useState(false)
   const [account] = useState(() => loadGoogleAccountHint('cms'))
 
@@ -25,7 +27,17 @@ export function GoogleAuthButton({ label, onError, beforeRedirect }: Props) {
     setLoading(true)
     onError(null)
     try {
+      if (signInEmail) {
+        const email = (account && !forceChooser ? account.email : signInEmail()).trim()
+        if (!email) {
+          onError('Enter your email below, then continue with Google.')
+          setLoading(false)
+          return
+        }
+        await authService.checkEmail(email)
+      }
       beforeRedirect?.()
+      sessionStorage.setItem('oauth_intent', signInEmail ? 'signin' : 'signup')
       await authService.loginWithGoogle(
         account && !forceChooser
           ? { loginHint: account.email }

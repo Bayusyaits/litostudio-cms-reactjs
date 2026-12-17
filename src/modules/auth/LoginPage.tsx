@@ -33,6 +33,7 @@ export default function LoginPage() {
     handleSubmit,
     setValue,
     setFocus,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({ resolver: zodResolver(loginSchema) })
 
@@ -84,7 +85,9 @@ export default function LoginPage() {
       {oauthError && (
         <div className="px-3 py-2 rounded-lg bg-red-50 border border-red-200" role="alert">
           <p className="font-body text-xs text-red-600">
-            Google sign-in failed: {oauthError.replace(/_/g, ' ')}. Please try again.
+            {oauthError === 'not_allowed'
+              ? "We can't sign you in with that email. Check the address, or create an account."
+              : `Google sign-in failed: ${oauthError.replace(/_/g, ' ')}. Please try again.`}
           </p>
         </div>
       )}
@@ -97,7 +100,7 @@ export default function LoginPage() {
         </div>
       )}
 
-      <GoogleAuthButton label="Continue with Google" onError={setError} beforeRedirect={persistReturnTo} />
+      <GoogleAuthButton label="Continue with Google" onError={setError} beforeRedirect={persistReturnTo} signInEmail={() => getValues('email') ?? ''} />
 
       {/* Divider */}
       <div className="relative flex items-center gap-3">

@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Clock, Copy, CreditCard, Landmark, Loader2, XCircle, Upload, ArrowRight } from 'lucide-react'
 import { Button, Input, getErrorMessage, mediaService, orgService, planPaymentService, uploadFile, useToast } from '@litostudio/ui-cms'
+import { ordersService } from '@/services/content.service'
 import type { PlanPayment, PlanPaymentMethod } from '@litostudio/ui-cms'
 
 
@@ -58,6 +59,7 @@ function Notice({ tone, icon, title, children }: { tone: 'ok' | 'warn' | 'bad' |
 function ProofForm({ payment, onDone }: { payment: PlanPayment; onDone: () => void }) {
   const toast = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
+  const banks = useQuery({ queryKey: ['banks'], queryFn: () => ordersService.banks(), staleTime: Infinity })
   const [file, setFile] = useState<File | null>(null)
   const [sender, setSender] = useState('')
   const [bank, setBank] = useState('')
@@ -90,7 +92,8 @@ function ProofForm({ payment, onDone }: { payment: PlanPayment; onDone: () => vo
         {file ? file.name : 'Upload receipt (JPG, PNG, PDF)'}
       </Button>
       <Input placeholder="Sender account name" value={sender} onChange={(e) => setSender(e.target.value)} />
-      <Input placeholder="Sender bank (e.g. BCA)" value={bank} onChange={(e) => setBank(e.target.value)} />
+      <Input placeholder="Sender bank (e.g. BCA)" list="sender-banks" value={bank} onChange={(e) => setBank(e.target.value)} />
+      <datalist id="sender-banks">{banks.data?.map((b) => <option key={b.code} value={b.short_name || b.name} />)}</datalist>
       <Input type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} />
       <Input placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
       <Button skin="cms" className="w-full" disabled={!valid || submit.isPending} onClick={() => submit.mutate()}>
