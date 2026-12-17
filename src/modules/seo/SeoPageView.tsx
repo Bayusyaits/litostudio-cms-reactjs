@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -10,7 +11,6 @@ import {
 } from '@litostudio/ui-cms'
 import { cn } from '@/lib/utils'
 import type { SeoMetadata, SeoSaveRequest } from '@/types/content.types'
-import type { PAGE_TYPES, SeoPageType } from './SeoPageContainer'
 import { LocaleSwitcher } from '@/components/molecules/LocaleSwitcher'
 
 // 2026-07 standardization pass: register() → Controller (see
@@ -57,9 +57,6 @@ const TWITTER_CARD_OPTIONS: SelectOption[] = [
 type FormValues = z.infer<typeof schema>
 
 interface Props {
-  pageTypes: typeof PAGE_TYPES
-  activeTab: SeoPageType
-  onTabChange: (tab: SeoPageType) => void
   data: SeoMetadata
   isLoading: boolean
   saveStatus: 'idle' | 'saving' | 'saved' | 'error'
@@ -80,7 +77,7 @@ interface Props {
   siteDomain: string | null
 }
 
-export function SeoPageView({ pageTypes, activeTab, onTabChange, data, isLoading, saveStatus, serverError, onSave, locale, onLocaleChange, siteDomain }: Props) {
+export function SeoPageView({ data, isLoading, saveStatus, serverError, onSave, locale, onLocaleChange, siteDomain }: Props) {
   const { control, handleSubmit, watch, reset } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -93,7 +90,7 @@ export function SeoPageView({ pageTypes, activeTab, onTabChange, data, isLoading
     },
   })
 
-  // Reset form when tab changes or data loads
+  // Reset the form when data loads
   useEffect(() => {
     reset({
       title:               data.title               ?? '',
@@ -140,18 +137,9 @@ export function SeoPageView({ pageTypes, activeTab, onTabChange, data, isLoading
   const titleLen = (title ?? '').length
   const descLen  = (description ?? '').length
 
-  // Real page label for this tab (falls back to the tab key itself, never
-  // a generic string) — pageTypes already carries the real label per tab,
-  // it just wasn't threaded into the preview before this fix.
-  const activePageLabel = pageTypes.find((pt) => pt.key === activeTab)?.label ?? String(activeTab)
-
-  // Real preview URL: bind to the site's actual connected domain + this
-  // tab's real slug, falling back to a clearly-labeled placeholder only
-  // when no domain is connected yet (rather than always showing the same
-  // hardcoded "yourdomain.com" regardless of site or page).
-  const previewPath = activeTab === 'site' || activeTab === 'home' ? '' : `/${activeTab}`
+  // The site's connected domain, or a placeholder when none is connected yet.
   const previewHost  = siteDomain || 'yourdomain.com'
-  const previewUrl   = `https://${previewHost}${previewPath}`
+  const previewUrl   = `https://${previewHost}`
 
   return (
     <div className="p-6 space-y-5 overflow-y-auto">
@@ -160,7 +148,7 @@ export function SeoPageView({ pageTypes, activeTab, onTabChange, data, isLoading
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">SEO Manager</h1>
           <p className="font-body text-sm text-[var(--text-muted)] mt-0.5">
-            Manage meta tags, Open Graph and social previews per page
+            Site-wide default meta tags, Open Graph and social previews
           </p>
         </div>
         <LocaleSwitcher value={locale} onChange={onLocaleChange} />
@@ -178,24 +166,10 @@ export function SeoPageView({ pageTypes, activeTab, onTabChange, data, isLoading
         )}
       </div>
 
-      {/* Page type tabs */}
-      <div className="border-b border-[var(--lito-border)] flex gap-0.5 overflow-x-auto">
-        {pageTypes.map((pt) => (
-          <button
-            key={pt.key}
-            type="button"
-            onClick={() => onTabChange(pt.key)}
-            className={cn(
-              'px-4 py-2.5 font-body text-sm font-medium whitespace-nowrap transition-colors border-b-2 -mb-px',
-              activeTab === pt.key
-                ? 'border-[var(--lito-teal)] text-[var(--lito-teal)]'
-                : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]',
-            )}
-          >
-            {pt.label}
-          </button>
-        ))}
-      </div>
+      <p className="font-body text-sm text-[var(--text-muted)] border-b border-[var(--lito-border)] pb-3">
+        Site default: the website uses the meta description and OG image here for pages that have none of their own.
+        Set a page's own SEO in <Link to="/pages" className="underline">Pages</Link> → edit page → Page SEO.
+      </p>
 
       {isLoading ? (
         <FormSkeleton />
@@ -298,7 +272,7 @@ export function SeoPageView({ pageTypes, activeTab, onTabChange, data, isLoading
               <div className="cms-card p-4 space-y-2">
                 <p className="font-body text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wide">Google Preview</p>
                 <div className="space-y-0.5">
-                  <p className="font-body text-[13px] text-blue-700 truncate">{title || activePageLabel}</p>
+                  <p className="font-body text-[13px] text-blue-700 truncate">{title || 'Site Default'}</p>
                   <p className="font-body text-[11px] text-emerald-700 truncate">{previewUrl}</p>
                   <p className="font-body text-[11px] text-[var(--text-muted)] line-clamp-2">
                     {description || 'Page description will appear here. Write 120–160 chars for best results.'}
@@ -318,7 +292,7 @@ export function SeoPageView({ pageTypes, activeTab, onTabChange, data, isLoading
                 )}
                 <div className="px-3 py-2 bg-[var(--lito-cream-alt)]">
                   <p className="font-body text-[10px] text-[var(--text-muted)] uppercase">{previewHost}</p>
-                  <p className="font-body text-[12px] font-semibold text-[var(--text-primary)] truncate">{ogTitle || activePageLabel}</p>
+                  <p className="font-body text-[12px] font-semibold text-[var(--text-primary)] truncate">{ogTitle || 'Site Default'}</p>
                   <p className="font-body text-[11px] text-[var(--text-muted)] line-clamp-2">
                     {watch('og_description') || description || 'Description'}
                   </p>
