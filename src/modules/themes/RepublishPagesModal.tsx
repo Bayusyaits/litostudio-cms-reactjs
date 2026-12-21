@@ -127,7 +127,7 @@ export function RepublishPagesModal({ siteId, templateName, onClose }: Props) {
                 ))}
               </ul>
               <p className="font-body text-[11px] text-[var(--cms-danger)] m-0 mt-1">
-                ⚠ Destructive — custom section edits on affected pages will be lost.
+                Destructive — custom section edits on affected pages will be lost.
               </p>
             </div>
           )}

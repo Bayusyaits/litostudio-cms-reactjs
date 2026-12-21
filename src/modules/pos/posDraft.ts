@@ -16,7 +16,8 @@ async function save(siteId: string) {
     return
   }
   if (!unsaved(state)) return
-  const data = cartData(state)
+  // The national ID is never kept in an open bill; it is typed again at payment.
+  const data = { ...cartData(state), customer: { ...state.customer, nik: '' } }
   const saved = bill
     ? await posService.updateHold(siteId, bill.id, billLabel(data), data, bill.updated_at)
     : await posService.hold(siteId, billLabel(data), data)

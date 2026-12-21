@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { teamService, type InvitePayload } from '@/services/team.service'
 import { TeamPageView } from './TeamPageView'
-import { getErrorMessage, useEntitlements } from '@litostudio/ui-cms'
+import { getErrorMessage, useEntitlements, useToast } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 
 // `page`/`search` used to be tracked here and threaded through to
@@ -31,6 +31,8 @@ export default function TeamPageContainer() {
   // mid-session and a stale client still shows the menu.
   const { user } = useAuthStore()
   const currentUserIsOwner = user?.org_role === 'owner'
+  const canEditStaffNumber = user?.org_role === 'owner' || user?.org_role === 'admin'
+  const toast = useToast()
 
   const { data, isLoading } = useQuery({
     queryKey: ['team'],
@@ -55,6 +57,13 @@ export default function TeamPageContainer() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['team'] }),
   })
 
+  const staffNumberMutation = useMutation({
+    mutationFn: ({ id, value }: { id: string; value: string }) => teamService.setStaffNumber(id, value),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['team'] }); toast.show({ message: 'Staff ID number saved', variant: 'success' }) },
+    // The box keeps what was typed, so it can be corrected (a number another member has is refused).
+    onError: (err) => toast.show({ message: getErrorMessage(err), variant: 'error' }),
+  })
+
   const removeMutation = useMutation({
     mutationFn: (id: string) => teamService.remove(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['team'] }),
@@ -71,6 +80,8 @@ export default function TeamPageContainer() {
       onRemove={(id) => removeMutation.mutate(id)}
       currentUserIsOwner={currentUserIsOwner}
       canInvite={inviteTeam ?? true}
+      canEditStaffNumber={canEditStaffNumber}
+      onSaveStaffNumber={(id, value) => staffNumberMutation.mutate({ id, value })}
     />
   )
 }

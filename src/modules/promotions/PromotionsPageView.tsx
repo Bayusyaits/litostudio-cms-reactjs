@@ -209,7 +209,7 @@ export function PromotionsPageView({ promotions, meta, isLoading, filter, setFil
     <div className="cms-page p-8 overflow-y-auto h-full">
       <div className="flex items-center justify-between gap-4 mb-6">
         <div>
-          <h1 className="font-display text-[28px] font-normal text-[var(--text-muted)]">Promotions</h1>
+          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Promotions</h1>
           <p className="font-body text-xs text-[var(--text-muted)] mt-[3px]">
             {meta ? `${meta.total} promotion${meta.total !== 1 ? 's' : ''}` : 'Coupons, campaigns, and promos'}
           </p>

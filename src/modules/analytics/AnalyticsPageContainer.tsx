@@ -154,7 +154,7 @@ export default function AnalyticsPageContainer() {
   return (
     <div className="p-6 space-y-8 max-w-3xl overflow-y-auto">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">Analytics & Tracking</h1>
+        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Analytics & Tracking</h1>
         <p className="text-sm text-[var(--text-muted)] mt-1">
           Configure analytics providers for <strong>{activeSite?.domain ?? activeSite?.slug}</strong>.
           Changes go live on the next page load of your published site.

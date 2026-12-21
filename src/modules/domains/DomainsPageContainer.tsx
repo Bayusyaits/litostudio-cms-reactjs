@@ -265,7 +265,7 @@ export default function DomainsPageContainer() {
   return (
     <div className="p-6 space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--text-primary)]">Domains</h1>
+        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Domains</h1>
         <p className="text-sm text-[var(--text-muted)] mt-1">
           Each site gets its own domain — connect one below, the same way you would in Shopify or Wix.
         </p>

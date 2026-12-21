@@ -78,7 +78,7 @@ export default function BillingHistoryPage({ embedded }: { embedded?: boolean })
       <div className="max-w-5xl mx-auto space-y-6 py-8">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl text-[var(--text-primary)] m-0">Billing &amp; payment history</h1>
+            <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] m-0">Billing &amp; payment history</h1>
             <p className="font-body text-sm text-[var(--text-muted)] m-0 mt-1">Your plan, what it includes, and your payments.</p>
           </div>
           {sub && (

@@ -60,7 +60,7 @@ export default function WebsiteConnectionPage() {
     <div className="flex-1 min-h-0 overflow-y-auto bg-[var(--cms-main-bg)] px-6 py-8">
       <div className="max-w-3xl mx-auto space-y-6">
         <header>
-          <h1 className="font-display text-2xl text-[var(--text-primary)] m-0">Website connection</h1>
+          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] m-0">Website connection</h1>
           <p className="font-body text-sm text-[var(--text-muted)] m-0 mt-1">Connect a website deployment to <strong>{conn?.site_name ?? 'this site'}</strong>. The client id picks the site; the access token authorizes it.</p>
         </header>
 

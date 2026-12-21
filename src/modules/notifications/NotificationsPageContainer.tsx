@@ -19,7 +19,7 @@ export default function NotificationsPageContainer() {
     <div className="cms-page p-8 overflow-y-auto h-full bg-[var(--cms-main-bg)]">
       <div className="mb-6 flex items-center gap-2">
         <Bell size={18} className="text-[var(--text-muted)]" />
-        <h1 className="font-display text-2xl font-normal text-[var(--text-primary)]">
+        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">
           Notifications {!isLoading && `(${totalItems})`}
         </h1>
       </div>

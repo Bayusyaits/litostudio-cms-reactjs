@@ -5,6 +5,7 @@ import { Eye, X } from 'lucide-react'
 import { Button, ConfirmDialog, EnterpriseDataTable, Modal, getErrorMessage, posService, useToast, Select } from '@litostudio/ui-cms'
 import type { PosSale, PosSaleRow } from '@litostudio/ui-cms'
 import { formatIdr } from '@/lib/utils'
+import { shippingOriginsService } from '@/services/shipping-origins.service'
 import { useNavigate } from 'react-router-dom'
 import { Drafts } from './components/Drafts'
 import { Receipt } from './components/Receipt'
@@ -19,7 +20,7 @@ export default function HistoryView() {
   const { siteId, siteName, isManager } = usePos()
   const toast = useToast()
   const qc = useQueryClient()
-  const [filter, setFilter] = useState({ q: '', status: '' as '' | 'completed' | 'refunded', from: '', to: '' })
+  const [filter, setFilter] = useState({ q: '', status: '' as '' | 'completed' | 'refunded', store_id: '', from: '', to: '' })
   const [offset, setOffset] = useState(0)
   const [openId, setOpenId] = useState<string | null>(null)
   const [refunding, setRefunding] = useState(false)
@@ -49,9 +50,12 @@ export default function HistoryView() {
 
   const change = (patch: Partial<typeof filter>) => { setFilter((f) => ({ ...f, ...patch })); setOffset(0) }
 
+  const stores = useQuery({ queryKey: ['pos', 'stores', siteId], queryFn: () => shippingOriginsService.getList(siteId) })
+  const shops = stores.data ?? []
+
   const sales = useQuery({
     queryKey: ['pos', 'sales', siteId, filter, offset],
-    queryFn: () => posService.sales(siteId, { ...filter, status: filter.status || undefined, page: offset / LIMIT + 1, per_page: LIMIT }),
+    queryFn: () => posService.sales(siteId, { ...filter, status: filter.status || undefined, store_id: filter.store_id || undefined, page: offset / LIMIT + 1, per_page: LIMIT }),
     placeholderData: keepPreviousData,
   })
   const sale = useQuery({ queryKey: ['pos', 'sale', siteId, openId], queryFn: () => posService.sale(siteId, openId!), enabled: !!openId })
@@ -66,7 +70,7 @@ export default function HistoryView() {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
-      <h1 className="font-display text-2xl text-[var(--text-primary)] m-0">Sales history</h1>
+      <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] m-0">Sales history</h1>
       <div className="flex gap-2" role="tablist" aria-label="History">
         {(['sales', 'drafts'] as const).map((t) => (
           <Button key={t} skin="cms" size="sm" role="tab" aria-selected={tab === t} variant={tab === t ? 'primary' : 'secondary'} onClick={() => setTab(t)}>
@@ -91,6 +95,12 @@ export default function HistoryView() {
               <Select aria-label="Status" value={filter.status} onChange={(v) => change({ status: v as typeof filter.status })}
                 options={[{ value: '', label: 'All' }, { value: 'completed', label: 'Completed' }, { value: 'refunded', label: 'Refunded' }]} />
             </div>
+            {shops.length > 1 && (
+              <div className="w-44">
+                <Select aria-label="Store" value={filter.store_id} onChange={(v) => change({ store_id: v })}
+                  options={[{ value: '', label: 'All stores' }, ...shops.map((s) => ({ value: s.id, label: s.label }))]} />
+              </div>
+            )}
             <input className="cms-input" style={{ width: 'auto' }} type="date" aria-label="From date" value={filter.from} onChange={(e) => change({ from: e.target.value })} />
             <input className="cms-input" style={{ width: 'auto' }} type="date" aria-label="To date" value={filter.to} onChange={(e) => change({ to: e.target.value })} />
           </div>
@@ -103,6 +113,7 @@ export default function HistoryView() {
           { key: 'items', label: 'Items', align: 'right', minWidth: 70, render: (r) => r.order_items.reduce((s, i) => s + i.quantity, 0) },
           { key: 'payment_method', label: 'Paid by', minWidth: 90 },
           { key: 'total_amount', label: 'Total', align: 'right', minWidth: 120, render: (r) => formatIdr(Number(r.total_amount)) },
+          ...(shops.length > 1 ? [{ key: 'store', label: 'Store', minWidth: 120, render: (r: PosSaleRow) => r.metadata?.store?.name ?? '' }] : []),
           { key: 'status', label: 'Status', minWidth: 100 },
         ]}
         onRowClick={(r) => setOpenId(r.id)}

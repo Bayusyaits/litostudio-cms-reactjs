@@ -421,6 +421,8 @@ export interface Product {
   product_type: ProductType
   price: number | null
   compare_at_price?: number | null
+  /** Editors and above only; the server leaves it out for viewers. */
+  cost_price?: number | string | null
   currency?: string | null
   is_featured?: boolean
   tags?: string[]
@@ -497,6 +499,7 @@ export interface ProductCreateRequest {
   barcode?: string | null
   price?: number
   compare_at_price?: number
+  cost_price?: number | null
   currency?: string
   is_featured?: boolean
   cover_image?: string | null

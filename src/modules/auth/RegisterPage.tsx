@@ -8,6 +8,7 @@ import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
 import { useCaptcha } from './useCaptcha'
 import { GoogleAuthButton } from './GoogleAuthButton'
+import { ConsentCheckbox } from './LegalConsent'
 import { ActivationExpired, isActivationExpired } from './ActivationExpired'
 import { rememberSignupPlan, signupPlan } from './signupPlan'
 
@@ -22,6 +23,7 @@ const registerSchema = z.object({
     .regex(/[0-9]/, 'Include at least one number')
     .regex(/[^A-Za-z0-9]/, 'Include at least one special character'),
   confirm_password: z.string(),
+  accept_terms: z.boolean().refine((v) => v === true, 'Please accept the Terms of Service and the Privacy Policy to continue'),
 }).refine((d) => d.password === d.confirm_password, {
   message: 'Passwords do not match',
   path: ['confirm_password'],
@@ -39,8 +41,10 @@ export default function RegisterPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema) })
+  } = useForm<RegisterForm>({ resolver: zodResolver(registerSchema), defaultValues: { accept_terms: false } })
+  const acceptedTerms = watch('accept_terms')
 
   const captcha = useCaptcha()
 
@@ -53,6 +57,7 @@ export default function RegisterPage() {
         email:     values.email,
         password:  values.password,
         full_name: values.full_name,
+        accept_terms: true,
         plan:      planParam ?? signupPlan() ?? undefined,
       }, token)
       setSuccess(true)
@@ -97,7 +102,7 @@ export default function RegisterPage() {
         </p>
       </div>
 
-      <GoogleAuthButton label="Sign up with Google" onError={setError} beforeRedirect={() => sessionStorage.removeItem('oauth_return_to')} />
+      <GoogleAuthButton label="Sign up with Google" onError={setError} consent={{ accepted: acceptedTerms === true }} beforeRedirect={() => sessionStorage.removeItem('oauth_return_to')} />
 
       <div className="relative flex items-center gap-3">
         <div className="flex-1 h-px bg-[var(--lito-border)]" />
@@ -143,6 +148,8 @@ export default function RegisterPage() {
           error={errors.confirm_password?.message}
           {...register('confirm_password')}
         />
+
+        <ConsentCheckbox error={errors.accept_terms?.message} {...register('accept_terms')} />
 
         {error && (
           <div className="px-3 py-2 rounded-lg bg-red-50 border border-red-200" role="alert">

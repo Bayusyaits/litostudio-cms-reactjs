@@ -5,6 +5,7 @@ import { Banknote, CreditCard, Landmark, QrCode, X } from 'lucide-react'
 import { Button, getErrorMessage, posService, Select } from '@litostudio/ui-cms'
 import type { PosFulfillment, PosPaymentMethod, PosQuote } from '@litostudio/ui-cms'
 import { formatIdr } from '@/lib/utils'
+import { shippingOriginsService } from '@/services/shipping-origins.service'
 import { FULFILLMENT_LABELS, PAYMENT_LABELS } from '../labels'
 import { usePosCart } from '../posCart'
 import { draftTables } from '../tables'
@@ -51,10 +52,17 @@ export function CartPanel({ siteId, isManager, quote, pricing, quoteError, busy,
   const holds = useQuery({ queryKey: ['pos', 'holds', siteId], queryFn: () => posService.holds(siteId), enabled: tableCount > 0 })
   const ordering = draftTables(holds.data ?? [], cart.bill?.id)
 
+  // The shops of this website are its shipping origins. The default one is used until another is picked.
+  const stores = useQuery({ queryKey: ['pos', 'stores', siteId], queryFn: () => shippingOriginsService.getList(siteId) })
+  const shops = stores.data ?? []
+  const storeId = cart.storeId && shops.some((s) => s.id === cart.storeId) ? cart.storeId : (shops.find((s) => s.is_default) ?? shops[0])?.id
+  const nik = cart.customer.nik?.trim() ?? ''
+  const nikInvalid = nik !== '' && !/^\d{16}$/.test(nik)
+
   const empty = cart.lines.length === 0
   const current = !empty && !pricing && !quoteError ? quote : undefined
   const needsTable = tableCount > 0 && !cart.table
-  const blocked = !current || current.problems.length > 0 || current.promo_errors.length > 0 || needsTable
+  const blocked = !current || current.problems.length > 0 || current.promo_errors.length > 0 || needsTable || nikInvalid
   const totals = empty ? undefined : quote?.totals
   const chooseTable = (table: string) => cart.update({ table, fulfillment: 'dine_in' })
 
@@ -70,6 +78,16 @@ export function CartPanel({ siteId, isManager, quote, pricing, quoteError, busy,
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-3 space-y-4 font-body text-sm text-[var(--text-primary)]">
+        {shops.length > 0 && (
+          <div className="space-y-1">
+            <span className="text-xs text-[var(--text-muted)]">Store</span>
+            <Select aria-label="Store" value={storeId} onChange={(v) => cart.setStore(v)}
+              options={shops.map((s) => ({ value: s.id, label: s.label }))} />
+            <p className="m-0 text-xs text-[var(--text-muted)]">
+              {shops.find((s) => s.id === storeId)?.address_line}{shops.find((s) => s.id === storeId)?.contact_phone ? ` · ${shops.find((s) => s.id === storeId)?.contact_phone}` : ''}
+            </p>
+          </div>
+        )}
         <CustomerPicker siteId={siteId} loyalty={loyalty} />
 
         <div className="flex gap-2 overflow-x-auto" role="group" aria-label="Order type">

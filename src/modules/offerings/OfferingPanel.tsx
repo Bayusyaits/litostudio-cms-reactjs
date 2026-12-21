@@ -98,7 +98,7 @@ function OfferingForm({ productId, offering }: { productId: string; offering: Of
     <section className="cms-card p-5 space-y-4" aria-label={isService ? 'Booking and add-ons' : 'Related services'}>
       {isService && (
         <div className="space-y-3">
-          <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">Booking</h2>
+          <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">Booking</h3>
           {!offering.booking_enabled ? (
             <p className="font-body text-sm text-[var(--text-muted)]">Turn on the Booking add-on to let customers choose a date.</p>
           ) : (
@@ -175,9 +175,12 @@ function OfferingForm({ productId, offering }: { productId: string; offering: Of
       )}
 
       <div className="space-y-2">
-        <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
-          {isService ? 'Related products' : 'Related services (installation, maintenance…)'}
-        </h2>
+        <h3 className="font-body text-sm font-semibold text-[var(--text-primary)]">
+          {isService ? 'Related products' : 'Related Services'}
+        </h3>
+        {!isService && (
+          <p className="font-body text-xs text-[var(--text-muted)]">Installation, maintenance and other services sold with this product.</p>
+        )}
         {relations.map((r) => (
           <div key={r.id} className="flex flex-wrap items-center gap-3 border border-[var(--cms-border)] rounded-lg px-3 py-2">
             <span className="flex-1 min-w-[140px] font-body text-sm">{nameOf(r.id)}</span>

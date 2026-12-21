@@ -78,6 +78,8 @@ export function DashboardLayout() {
       '/orders':      'Orders',
       '/pos':         'Point of Sale',
       '/returns':     'Returns',
+      '/accounting':  'Accounting',
+      '/freelanceflow': 'FreelanceFlow',
       '/reviews':     'Reviews',
       '/newsletter':  'Newsletter',
       '/messages':    'Messages',

@@ -121,7 +121,7 @@ export function LanguagesPageView({
             <Lock size={18} className="text-[var(--text-muted)] shrink-0" aria-hidden="true" />
             <div>
               <div className="font-body text-[13px] font-medium text-[var(--text-primary)]">
-                Multiple Languages 🔒
+                Multiple Languages
               </div>
               <div className="font-body text-[11px] text-[var(--text-muted)] mt-0.5">
                 Requires Multi Language Add-on — $10/month. Unlocks unlimited languages, translation management, language routing, SEO hreflang, and multi-currency support.

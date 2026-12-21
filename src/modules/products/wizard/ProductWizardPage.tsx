@@ -123,6 +123,7 @@ export default function ProductWizardPage() {
 
   const [price, setPrice] = useState('')
   const [compareAtPrice, setCompareAtPrice] = useState('')
+  const [costPrice, setCostPrice] = useState('')
   const [isFeatured, setIsFeatured] = useState(false)
   const [preOrder, setPreOrder] = useState(false)
   const [daysToShip, setDaysToShip] = useState('')
@@ -176,6 +177,7 @@ export default function ProductWizardPage() {
     setVideoUrl(product.video_url ?? null)
     setPrice(product.price != null ? String(product.price) : '')
     setCompareAtPrice(product.compare_at_price != null ? String(product.compare_at_price) : '')
+    setCostPrice(product.cost_price != null ? String(product.cost_price) : '')
     setIsFeatured(!!product.is_featured)
     setPreOrder(!!(product.extra?.pre_order))
     setDaysToShip(product.extra?.days_to_ship != null ? String(product.extra.days_to_ship) : '')
@@ -365,6 +367,8 @@ export default function ProductWizardPage() {
           : { cover_image: resolvedCover, images: resolvedImages, video_url: resolvedVideo }),
         price: price !== '' ? Number(price) : undefined,
         compare_at_price: compareAtPrice !== '' ? Number(compareAtPrice) : undefined,
+        // Clearing the field must clear the stored cost, so empty is null here, not left out.
+        cost_price: costPrice !== '' ? Number(costPrice) : null,
         is_featured: isFeatured,
         extra: nextExtra,
         is_digital: isDigital,
@@ -416,7 +420,7 @@ export default function ProductWizardPage() {
     }
   }, [
     productId, activeSite, name, slug, sku, productType, sortOrder, status, scheduledAt, tags, categoryId, brandId,
-    coverImage, images, videoUrl, price, compareAtPrice, isFeatured, preOrder, daysToShip,
+    coverImage, images, videoUrl, price, compareAtPrice, costPrice, isFeatured, preOrder, daysToShip,
     isDigital, digitalFileUrl, weightGrams, lengthCm, widthCm, heightCm, biteshipCategory,
     description, minStock, inventoryQuantity, inventoryTrackStock, hasVariants, product?.extra, navigate, queryClient,
     metaTitle, metaDescription, locale, hasSizeGuide, sizeGuideColumns, sizeGuideRows,
@@ -431,7 +435,7 @@ export default function ProductWizardPage() {
     autosaveTimer.current = setTimeout(() => { void doSave(undefined, { auto: true }) }, 2_000)
     return () => { if (autosaveTimer.current) clearTimeout(autosaveTimer.current) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, slug, sku, description, tags, categoryId, brandId, coverImage, images, videoUrl, price, compareAtPrice, isFeatured, preOrder, daysToShip, isDigital, digitalFileUrl, weightGrams, lengthCm, widthCm, heightCm, biteshipCategory, sortOrder, minStock, inventoryQuantity, inventoryTrackStock, hasSizeGuide, sizeGuideColumns, sizeGuideRows])
+  }, [name, slug, sku, description, tags, categoryId, brandId, coverImage, images, videoUrl, price, compareAtPrice, costPrice, isFeatured, preOrder, daysToShip, isDigital, digitalFileUrl, weightGrams, lengthCm, widthCm, heightCm, biteshipCategory, sortOrder, minStock, inventoryQuantity, inventoryTrackStock, hasSizeGuide, sizeGuideColumns, sizeGuideRows])
 
   // Real "not found" state instead of silently rendering a blank wizard —
   // see the useQuery comment above for why this matters.
@@ -515,6 +519,10 @@ export default function ProductWizardPage() {
               minStock={minStock}
               onMinStockChange={setMinStock}
             />
+            {/* Related services belong with the product's basic info, so they show on this step only. */}
+            {productId
+              ? <OfferingPanel productId={productId} />
+              : <p className="font-body text-xs text-[var(--text-muted)]">Save the product first to link related services.</p>}
           </div>
         )}
 
@@ -605,10 +613,11 @@ export default function ProductWizardPage() {
         {activeStep === 'pricing' && (
           <div className="space-y-4">
             <PricingForm
-              values={{ price, compareAtPrice, currency: 'IDR', isFeatured, preOrder, daysToShip }}
+              values={{ price, compareAtPrice, costPrice, currency: 'IDR', isFeatured, preOrder, daysToShip }}
               onChange={(key, value) => {
                 if (key === 'price') setPrice(value as string)
                 if (key === 'compareAtPrice') setCompareAtPrice(value as string)
+                if (key === 'costPrice') setCostPrice(value as string)
                 if (key === 'isFeatured') setIsFeatured(value as boolean)
                 if (key === 'preOrder') setPreOrder(value as boolean)
                 if (key === 'daysToShip') setDaysToShip(value as string)
@@ -643,7 +652,6 @@ export default function ProductWizardPage() {
           />
         )}
       </WizardShell>
-      {productId && <OfferingPanel productId={productId} />}
     </ContentEditorLayout>
   )
 }

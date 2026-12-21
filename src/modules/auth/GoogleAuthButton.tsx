@@ -11,6 +11,8 @@ interface Props {
   beforeRedirect?: () => void
   /** Sign-in pages pass the typed email: it must be registered before Google opens. Sign-up pages omit it. */
   signInEmail?: () => string
+  /** Sign-up pages pass the state of their consent checkbox: Google never opens until it is ticked. */
+  consent?: { accepted: boolean }
 }
 
 /**
@@ -19,11 +21,18 @@ interface Props {
  * plus "Use a different Google account". Both routes use the same PKCE flow;
  * Supabase creates the user on first sign-in, so login and signup are one path.
  */
-export function GoogleAuthButton({ label, onError, beforeRedirect, signInEmail }: Props) {
+export function GoogleAuthButton({ label, onError, beforeRedirect, signInEmail, consent }: Props) {
   const [loading, setLoading] = useState(false)
   const [account] = useState(() => loadGoogleAccountHint('cms'))
 
   const start = async (forceChooser: boolean) => {
+    if (consent && !consent.accepted) {
+      onError('Please accept the Terms of Service and the Privacy Policy first.')
+      return
+    }
+    // The backend refuses a brand-new Google account that did not agree, so the answer travels with the sign-up.
+    if (consent) sessionStorage.setItem('oauth_accept_terms', '1')
+    else sessionStorage.removeItem('oauth_accept_terms')
     setLoading(true)
     onError(null)
     try {

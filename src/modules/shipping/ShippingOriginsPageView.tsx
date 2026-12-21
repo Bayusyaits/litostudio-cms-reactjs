@@ -83,7 +83,7 @@ export function ShippingOriginsPageView({
     <div className="cms-page p-8 overflow-y-auto h-full">
       <div className="mb-6 flex items-start justify-between">
         <div>
-          <h1 className="font-display text-[28px] font-normal text-[var(--text-muted)]">Shipping Origins</h1>
+          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Shipping Origins</h1>
           <p className="font-body text-xs text-[var(--text-muted)] mt-[3px]">
             Pickup addresses couriers ship from. Add coordinates to register an origin with your courier provider.
           </p>

@@ -91,6 +91,9 @@ const LanguagesPage      = lazy(() => import('@/modules/settings/languages/Langu
 const OrdersPage         = lazy(() => import('@/modules/orders/OrdersPageContainer'))
 const OrderDetailPage    = lazy(() => import('@/modules/orders/OrderDetailPage'))
 const ReturnsPage        = lazy(() => import('@/modules/returns/ReturnsPage'))
+const AccountingPage      = lazy(() => import('@/modules/accounting/AccountingPage'))
+const FreelanceFlowPage   = lazy(() => import('@/modules/freelanceflow/FreelanceFlowPage'))
+const FreelanceProjectPage = lazy(() => import('@/modules/freelanceflow/ProjectDetailPage'))
 const PosShell           = lazy(() => import('@/modules/pos/PosShell'))
 const SellView           = lazy(() => import('@/modules/pos/SellView'))
 const HistoryView        = lazy(() => import('@/modules/pos/HistoryView'))
@@ -281,6 +284,9 @@ export const router = createBrowserRouter([{
       },
       { path: 'orders/:id',        element: <S><OrderDetailPage /></S> },
       { path: 'returns',           element: <S><ReturnsPage /></S> },
+      { path: 'accounting',                   element: <S><AccountingPage /></S> },
+      { path: 'freelanceflow',                element: <S><FreelanceFlowPage /></S> },
+      { path: 'freelanceflow/projects/:id',  element: <S><FreelanceProjectPage /></S> },
 
       // Promotions (coupon/campaign/promo discount engine)
       { path: 'promotions',           element: <S><PromotionsPage /></S> },

@@ -398,7 +398,7 @@ function SetupChecklistStep({ onDone }: { onDone: () => void }) {
           <LayoutGrid className="w-6 h-6 text-[var(--lito-teal)]" />
         </div>
         <h2 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
-          You're all set! 🎉
+          You're all set!
         </h2>
         <p className="font-body text-sm text-[var(--text-muted)]">
           Here's what to do next to launch your website.

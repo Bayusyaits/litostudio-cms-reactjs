@@ -110,7 +110,7 @@ export default function SettingsView() {
   const settings = useQuery({ queryKey: ['pos', 'settings', siteId], queryFn: () => posService.settings(siteId) })
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
-      <h1 className="font-display text-2xl text-[var(--text-primary)] m-0">POS settings</h1>
+      <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] m-0">POS settings</h1>
       {settings.isLoading && <p className="font-body text-sm">Loading…</p>}
       {settings.isError && <p className="font-body text-sm text-[var(--cms-danger)]">{getErrorMessage(settings.error)}</p>}
       {settings.data && <Form siteId={siteId} initial={settings.data} canEdit={isOwner} />}

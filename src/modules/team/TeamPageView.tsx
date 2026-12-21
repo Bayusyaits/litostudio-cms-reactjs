@@ -31,6 +31,22 @@ interface Props {
   currentUserIsOwner: boolean
   /** False on Free and Starter. */
   canInvite: boolean
+  /** Owners and admins set staff ID numbers. */
+  canEditStaffNumber?: boolean
+  onSaveStaffNumber?: (userId: string, value: string) => void
+}
+
+/** The staff ID number printed on receipts. Saved when the box is left or Enter is pressed. */
+function StaffNumberCell({ member, editable, onSave }: { member: TeamMember; editable: boolean; onSave?: (userId: string, value: string) => void }) {
+  const saved = member.staff_number ?? ''
+  const [value, setValue] = useState(saved)
+  if (!editable) return <span className="font-body text-xs text-[var(--text-muted)]">{saved || '—'}</span>
+  const commit = () => { const v = value.trim(); if (v !== saved) onSave?.(member.user_id, v) }
+  return (
+    <input className="cms-input w-32" aria-label={`Staff ID of ${member.full_name ?? member.email}`} placeholder="STF-001" maxLength={30}
+      value={value} onChange={(e) => setValue(e.target.value)} onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} />
+  )
 }
 
 function RoleBadge({ role }: { role: OrgRole }) {
@@ -185,6 +201,7 @@ function buildMemberColumns(
   onChangeRole: (id: string, role: OrgRole) => void,
   onRemove: (id: string) => void,
   currentUserIsOwner: boolean,
+  staff: { editable: boolean; onSave?: (userId: string, value: string) => void },
 ): EDTColumn<TeamMember>[] {
   return [
     {
@@ -209,6 +226,11 @@ function buildMemberColumns(
       key: 'role',
       label: 'Role',
       render: (member) => <RoleBadge role={member.role} />,
+    },
+    {
+      key: 'staff_number',
+      label: 'Staff ID',
+      render: (member) => <StaffNumberCell member={member} editable={staff.editable} onSave={staff.onSave} />,
     },
     {
       key: 'status',
@@ -243,14 +265,14 @@ function buildMemberColumns(
 
 export function TeamPageView({
   members, isLoading, onInvite, inviting, inviteError,
-  onChangeRole, onRemove, currentUserIsOwner, canInvite,
+  onChangeRole, onRemove, currentUserIsOwner, canInvite, canEditStaffNumber = false, onSaveStaffNumber,
 }: Props) {
-  const columns = buildMemberColumns(onChangeRole, onRemove, currentUserIsOwner)
+  const columns = buildMemberColumns(onChangeRole, onRemove, currentUserIsOwner, { editable: canEditStaffNumber, onSave: onSaveStaffNumber })
 
   return (
     <div className="cms-page p-8 overflow-y-auto h-full">
       <div className="mb-6">
-        <h1 className="font-display text-[28px] font-normal text-[var(--text-muted)]">Team</h1>
+        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Team</h1>
         <p className="font-body text-xs text-[var(--text-muted)] mt-[3px]">
           {members.length} member{members.length !== 1 ? 's' : ''}
         </p>

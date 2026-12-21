@@ -3,12 +3,10 @@ import { Link } from 'react-router-dom'
 import { Skeleton, EnterpriseDataTable } from '@litostudio/ui-cms'
 import type { DashboardStats, DashboardRecentItem, Organization, Site, CommerceReadiness, LowStockProduct, EDTColumn } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
-import { formatDate } from '@/lib/utils'
+import { formatDate, formatIdr } from '@/lib/utils'
 import { GetStarted } from './GetStarted'
-
-function formatIdr(value: number): string {
-  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value)
-}
+import { StatCard, type StatCardProps } from '@/components/molecules/StatCard'
+import { DashboardAccounting } from '@/modules/accounting/DashboardAccounting'
 
 /**
  * Proactive commerce setup banner — only rendered when cart is enabled on at
@@ -125,44 +123,6 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
-interface StatCardProps {
-  icon: React.ElementType
-  iconBg: string
-  iconColor: string
-  label: string
-  value: number | string
-  loading: boolean
-}
-function StatCard({ icon: Icon, iconBg, iconColor, label, value, loading }: StatCardProps) {
-  return (
-    <div className="cms-card flex-1 min-w-[160px] px-6 py-5">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          {loading ? (
-            <>
-              <Skeleton className="h-7 w-16 mb-1" />
-              <Skeleton className="h-3 w-24" />
-            </>
-          ) : (
-            <>
-              <div className="font-display text-[32px] font-normal text-[var(--text-primary)] leading-none">
-                {value}
-              </div>
-              <div className="font-body text-xs text-[var(--text-muted)] mt-1">{label}</div>
-            </>
-          )}
-        </div>
-        <div
-          className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
-          style={{ background: iconBg }}
-        >
-          <Icon size={17} style={{ color: iconColor }} />
-        </div>
-      </div>
-    </div>
-  )
-}
-
 const recentColumns: EDTColumn<DashboardRecentItem>[] = [
   {
     key: 'title',
@@ -225,6 +185,8 @@ export function DashboardPageView({ stats, recent, loading, org: _org, site: _si
       <div className="flex gap-4 mb-6 flex-wrap">
         {statCards.map(c => <StatCard key={c.label} {...c} />)}
       </div>
+
+      <DashboardAccounting />
 
       <GetStarted />
 

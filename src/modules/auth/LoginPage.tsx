@@ -7,6 +7,7 @@ import { LogIn } from 'lucide-react'
 import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
 import { GoogleAuthButton } from './GoogleAuthButton'
+import { ConsentNotice } from './LegalConsent'
 import { ActivationExpired, isActivationExpired } from './ActivationExpired'
 import { rememberSignupPlan } from './signupPlan'
 import { useAuthStore } from '@/stores/auth.store'
@@ -161,6 +162,8 @@ export default function LoginPage() {
           Create account
         </Link>
       </p>
+
+      <ConsentNotice />
     </div>
   )
 }

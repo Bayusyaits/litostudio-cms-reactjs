@@ -1,7 +1,10 @@
 // Printable receipt for 58mm or 80mm paper. Only the receipt itself is printed.
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { PosSale, PosSettings } from '@litostudio/ui-cms'
-import { formatIdr } from '@/lib/utils'
+import { Download } from 'lucide-react'
+import { Button, buildReceiptPdf, getErrorMessage, useToast } from '@litostudio/ui-cms'
+import type { PosSale, PosSettings, ReceiptPdfLine } from '@litostudio/ui-cms'
+import { downloadBlob, formatIdr } from '@/lib/utils'
 import { code39 } from '../barcode'
 import { FULFILLMENT_LABELS, PAYMENT_LABELS } from '../labels'
 
@@ -22,6 +25,9 @@ function Barcode({ value }: { value: string }) {
   )
 }
 
+/** 3273010101900001 -> 3273********0001: the paper can be read by anyone, the full number stays in the sale record. */
+const maskNik = (nik?: string) => (nik && nik.length > 8 ? `${nik.slice(0, 4)}${'*'.repeat(nik.length - 8)}${nik.slice(-4)}` : nik)
+
 export function Receipt({ sale, siteName, settings }: { sale: PosSale; siteName: string; settings: PosSettings | undefined }) {
   const m = sale.metadata
   const width = settings?.paper_width ?? 80
@@ -31,16 +37,62 @@ export function Receipt({ sale, siteName, settings }: { sale: PosSale; siteName:
   const info = [
     ['Receipt', number],
     ['Cashier', m.served_by ?? m.cashier_email],
+    ['Staff ID', m.staff_number],
     ['Date', new Date(sale.created_at).toLocaleString('id-ID')],
     ['Client', sale.customer_name],
     ['Phone', sale.customer_phone],
+    ['NIK', maskNik(m.customer_nik)],
     ['Order', m.fulfillment && `${FULFILLMENT_LABELS[m.fulfillment]}${m.table ? ` · Table ${m.table}` : ''}`],
   ]
+
+  const toast = useToast()
+  const [saving, setSaving] = useState(false)
+  /** The same receipt as a PDF, named after the cashier who made the sale. */
+  async function download() {
+    setSaving(true)
+    try {
+      const lines: ReceiptPdfLine[] = [
+        { kind: 'text', text: 'RECEIPT', bold: true, align: 'center' },
+        { kind: 'text', text: siteName, bold: true, align: 'center' },
+        ...(m.store ? [{ kind: 'text', text: m.store.address, align: 'center' } as const, ...(m.store.phone ? [{ kind: 'text', text: `Tel. ${m.store.phone}`, align: 'center' } as const] : [])] : []),
+        ...(settings?.receipt_header ? [{ kind: 'text', text: settings.receipt_header, align: 'center' } as const] : []),
+        { kind: 'rule' },
+        ...info.filter(([, v]) => !!v).map(([label, value]) => ({ kind: 'text', text: `${label}: ${value}` } as const)),
+        { kind: 'rule' },
+        ...sale.order_items.flatMap((i, n): ReceiptPdfLine[] => [
+          { kind: 'text', text: `${n + 1}. ${i.name}` },
+          { kind: 'pair', left: `${i.quantity} x ${money(i.unit_price)}`, right: money(i.total_price) },
+        ]),
+        { kind: 'rule' },
+        { kind: 'pair', left: 'Subtotal', right: money(sale.subtotal) },
+        ...discounts.filter(([, v]) => !!v).map(([label, v]): ReceiptPdfLine => ({ kind: 'pair', left: label, right: `- ${money(v)}` })),
+        ...(m.service_charge ? [{ kind: 'pair', left: `Service ${m.service_rate}%`, right: money(m.service_charge) } as const] : []),
+        ...(Number(sale.tax_amount) > 0 ? [{ kind: 'pair', left: m.tax_inclusive ? `Includes tax ${m.tax_rate}%` : `Tax ${m.tax_rate}%`, right: money(sale.tax_amount) } as const] : []),
+        ...(Number(sale.shipping_cost) > 0 ? [{ kind: 'pair', left: 'Delivery', right: money(sale.shipping_cost!) } as const] : []),
+        { kind: 'pair', left: 'Total', right: money(sale.total_amount), bold: true },
+        ...(m.payments ?? []).map((p): ReceiptPdfLine => ({ kind: 'pair', left: PAYMENT_LABELS[p.method], right: money(p.amount) })),
+        ...(m.change ? [{ kind: 'pair', left: 'Change', right: money(m.change) } as const] : []),
+        ...(settings?.receipt_footer ? [{ kind: 'text', text: settings.receipt_footer, bold: true, align: 'center' } as const] : []),
+        { kind: 'text', text: number, align: 'center' },
+      ]
+      const bytes = await buildReceiptPdf(lines, width === 58 ? 58 : 80)
+      downloadBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), `receipt-${number}.pdf`)
+    } catch (err) {
+      toast.show({ message: 'Could not build the PDF', description: getErrorMessage(err), variant: 'error' })
+    } finally { setSaving(false) }
+  }
 
   const paper = (
     <>
         <div className="text-center font-bold text-lg tracking-widest">RECEIPT</div>
         <div className="text-center font-semibold text-sm">{siteName}</div>
+        {m.store && (
+          <div className="text-center">
+            {m.store.name !== siteName && <div className="font-semibold">{m.store.name}</div>}
+            <div>{m.store.address}</div>
+            {m.store.phone && <div>Tel. {m.store.phone}</div>}
+          </div>
+        )}
         {settings?.receipt_header && <div className="text-center whitespace-pre-line">{settings.receipt_header}</div>}
         {sale.status === 'refunded' && <div className="text-center font-bold">REFUNDED</div>}
         {rule}
@@ -72,6 +124,9 @@ export function Receipt({ sale, siteName, settings }: { sale: PosSale; siteName:
   return (
     <>
       <div className="cms-card p-4 w-full mx-auto font-mono text-xs space-y-1 text-[var(--text-primary)]" style={{ maxWidth: width === 58 ? 240 : 320 }}>{paper}</div>
+      <div className="mx-auto mt-2 flex justify-center">
+        <Button skin="cms" variant="secondary" size="sm" loading={saving} onClick={download} leftIcon={<Download className="w-4 h-4" />}>Download PDF</Button>
+      </div>
       {/* The printed copy sits directly in <body>, so nothing of the CMS layout can clip it or add pages. */}
       {createPortal(
         <div className="pos-print font-mono text-xs space-y-1">

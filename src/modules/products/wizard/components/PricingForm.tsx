@@ -5,6 +5,8 @@
 interface PricingFormValues {
   price: string
   compareAtPrice: string
+  /** What one unit costs the business. Optional; feeds profit in Accounting and is never shown to customers. */
+  costPrice?: string
   currency: string
   isFeatured: boolean
   preOrder: boolean
@@ -59,6 +61,12 @@ export function PricingForm({ values, onChange }: PricingFormProps) {
               Must be higher than Price, or it won't show as a discount (currently displays as {values.price === values.compareAtPrice ? 'the same price twice' : 'a strikethrough below the real price'}).
             </p>
           )}
+        </div>
+        <div className="space-y-1.5">
+          <label className="cms-label" htmlFor="product-cost-price">Cost price</label>
+          <input id="product-cost-price" type="number" min={0} className="cms-input w-full" value={values.costPrice ?? ''}
+            onChange={(e) => onChange('costPrice', e.target.value)} placeholder="Optional, what one unit costs you" />
+          <p className="font-body text-xs text-[var(--text-muted)]">Used for profit in Accounting. Customers never see it.</p>
         </div>
       </div>
 

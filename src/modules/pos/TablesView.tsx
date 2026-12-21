@@ -54,7 +54,7 @@ export default function TablesView() {
   const count = settings.data?.table_count ?? 0
   return (
     <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4 font-body text-[var(--text-primary)]">
-      <h1 className="font-display text-2xl m-0">Floor plan</h1>
+      <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] m-0">Floor plan</h1>
       {settings.data && count === 0 && <p className="text-sm text-[var(--text-muted)]">No tables yet. The owner can set the number of tables in Settings.</p>}
       <ul className="m-0 p-0 list-none grid gap-6" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))' }}>
         {Array.from({ length: count }, (_, i) => String(i + 1)).map((table) => {

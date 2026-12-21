@@ -30,9 +30,9 @@ export function CustomerPicker({ siteId, loyalty }: { siteId: string; loyalty: b
     <div className="space-y-2" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setActive(null) }}>
       <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
         <span>Customer{loyalty && customer.points !== null && ` · Member · ${customer.points} points`}</span>
-        {(customer.name || customer.phone || customer.email) && (
+        {(customer.name || customer.phone || customer.email || customer.nik) && (
           <button type="button" className="underline bg-transparent border-0 cursor-pointer text-[var(--text-muted)]"
-            onClick={() => update({ customer: { name: '', email: '', phone: '', points: null } })}>Reset</button>
+            onClick={() => update({ customer: { name: '', email: '', phone: '', points: null, nik: '' } })}>Reset</button>
         )}
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -65,6 +65,14 @@ export function CustomerPicker({ siteId, loyalty }: { siteId: string; loyalty: b
             )}
           </div>
         ))}
+      </div>
+      <div className="space-y-1">
+        <input className="cms-input" inputMode="numeric" maxLength={16} placeholder="NIK (16 digits, optional)" aria-label="Customer NIK" autoComplete="off"
+          value={customer.nik ?? ''} aria-invalid={!!customer.nik && customer.nik.length !== 16}
+          onChange={(e) => update({ customer: { ...customer, nik: e.target.value.replace(/\D/g, '') } })} />
+        <p className={`m-0 text-xs ${customer.nik && customer.nik.length !== 16 ? 'text-[var(--s-danger)]' : 'text-[var(--text-muted)]'}`}>
+          {customer.nik && customer.nik.length !== 16 ? 'NIK must be 16 digits.' : 'Printed on the receipt. Not saved in the customer list or open bills.'}
+        </p>
       </div>
       {loyalty && !customer.email.trim() && !!(customer.name || customer.phone) && <p className="m-0 text-xs text-[var(--text-muted)]">Add an email to earn loyalty points.</p>}
     </div>

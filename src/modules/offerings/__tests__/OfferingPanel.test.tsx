@@ -58,4 +58,20 @@ describe('OfferingPanel', () => {
     await waitFor(() => expect(put).toHaveBeenCalled())
     expect(put.mock.calls[0]![1]).toEqual({ relations: [] })
   })
+  it('titles the product-side panel "Related Services" with a plain-language hint, as a card title', async () => {
+    get.mockResolvedValue(offering({ is_service: false }))
+    open()
+    const title = await screen.findByRole('heading', { name: 'Related Services' })
+    expect(title.tagName).toBe('H3')
+    expect(title.className).toContain('font-body')
+    expect(screen.getByText(/Installation, maintenance and other services sold with this product/)).toBeTruthy()
+    expect(screen.getByText('Save links')).toBeTruthy()
+  })
+
+  it('titles the service-side panel "Related products"', async () => {
+    get.mockResolvedValue(offering({}))
+    open()
+    expect(await screen.findByRole('heading', { name: 'Related products' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Booking' })).toBeTruthy()
+  })
 })

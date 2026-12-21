@@ -114,7 +114,7 @@ function AddonCard({ item, onInstall, onToggle, onConfigure, isInstalling, isTog
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-[var(--font-heading)] text-sm font-semibold text-[var(--text-primary)]">
+            <span className="font-display text-sm font-semibold text-[var(--text-primary)]">
               {addon.name}
             </span>
             <TierBadge tier={addon.tier} />
@@ -401,7 +401,7 @@ export function AddonsPageView({
       {/* Main content */}
       <div className="flex-1 min-w-0 overflow-y-auto px-10 py-8">
         <div className="mb-7">
-          <h1 className="font-[var(--font-heading)] text-[22px] font-semibold text-[var(--text-primary)] m-0">
+          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] m-0">
             Add-Ons
           </h1>
           <p className="font-body text-[13px] text-[var(--text-secondary)] mt-1.5 mb-0">
@@ -472,7 +472,7 @@ export function AddonsPageView({
         <div className="w-80 shrink-0 border-l border-[var(--lito-border)] bg-[var(--cms-card-bg)] overflow-y-auto">
           <div className="px-6 py-4 border-b border-[var(--lito-border)] flex items-center justify-between">
             <div>
-              <div className="font-[var(--font-heading)] text-sm font-semibold text-[var(--text-primary)]">
+              <div className="font-display text-sm font-semibold text-[var(--text-primary)]">
                 {selectedOrgAddon.addons?.name}
               </div>
               <div className="font-body text-[11px] text-[var(--text-secondary)] mt-0.5">

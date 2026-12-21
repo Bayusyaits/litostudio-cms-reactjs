@@ -23,7 +23,7 @@ export interface CartLine {
 }
 export interface CartData {
   lines: CartLine[]
-  customer: { name: string; email: string; phone: string; points: number | null }
+  customer: { name: string; email: string; phone: string; points: number | null; /** National ID. Kept out of quotes and drafts; sent only with the sale. */ nik?: string }
   /** Unset = the first order type of this business. */
   fulfillment?: PosFulfillment
   table: string
@@ -34,7 +34,7 @@ export interface CartData {
 
 export const EMPTY_CART: CartData = {
   lines: [],
-  customer: { name: '', email: '', phone: '', points: null },
+  customer: { name: '', email: '', phone: '', points: null, nik: '' },
   fulfillment: undefined,
   table: '',
   promoCodes: [],
@@ -64,6 +64,9 @@ interface CartState extends CartData {
   draftKey: string
   /** The open bill in the basket, and the sale id it was opened with (to tell whether it changed). */
   bill: { id: string; updated_at: string; saleId: string } | null
+  /** The shop the till sells for (a shipping origin). Unset = the website's default one. Stays after a sale. */
+  storeId?: string
+  setStore: (id: string | undefined) => void
   openBill: (hold: PosHold) => boolean
   /** Empties the basket when the till moves to another website. */
   openSite: (siteId: string) => void
@@ -87,7 +90,9 @@ export const usePosCart = create<CartState>((set, get) => {
     saleId: newId(),
     draftKey: newId(),
     bill: null,
-    openSite: (siteId) => { if (get().siteId !== siteId) set({ ...EMPTY_CART, siteId, saleId: newId(), draftKey: newId(), bill: null }) },
+    storeId: undefined,
+    setStore: (storeId) => set({ storeId }),
+    openSite: (siteId) => { if (get().siteId !== siteId) set({ ...EMPTY_CART, siteId, saleId: newId(), draftKey: newId(), bill: null, storeId: undefined }) },
     openBill: (hold) => {
       const data = hold.cart as Partial<CartData> | null
       if (!Array.isArray(data?.lines)) return false
@@ -147,7 +152,7 @@ export function toCartInput(siteId: string, cart: CartData): PosCartInput {
 }
 
 export const customerOf = (c: PosCustomer): CartData['customer'] =>
-  ({ name: c.name ?? '', email: c.email ?? '', phone: c.phone ?? '', points: c.points })
+  ({ name: c.name ?? '', email: c.email ?? '', phone: c.phone ?? '', points: c.points, nik: '' })
 
 /** A line for one product (or one of its variants), or null when it has no price. */
 export function productLine(product: PosProduct, variantId?: string, quantity = 1, extra: { note?: string; booking?: PosBooking } = {}): CartLine | null {

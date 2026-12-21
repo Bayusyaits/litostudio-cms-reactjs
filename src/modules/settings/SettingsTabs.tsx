@@ -20,7 +20,7 @@ export default function SettingsTabs() {
   return (
     <div className="h-full overflow-y-auto">
       <div className="px-8 pt-8 max-w-[760px]">
-        <h1 className="font-display text-[28px] font-normal text-[var(--text-muted)] m-0">Settings</h1>
+        <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] m-0">Settings</h1>
         <nav aria-label="Settings sections" className="flex gap-6 border-b border-[var(--lito-border)] mt-4 mb-6">
           {tabs.map((t) => (
             <NavLink key={t.to} to={t.to} end className={({ isActive }) => `py-2 -mb-px border-b-2 font-body text-sm no-underline ${isActive ? 'border-[var(--lito-teal)] text-[var(--text-primary)] font-semibold' : 'border-transparent text-[var(--text-muted)]'}`}>

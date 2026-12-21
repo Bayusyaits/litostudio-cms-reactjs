@@ -9,7 +9,7 @@ import {
   Briefcase, Quote, DollarSign, Tv2, MessageCircle,
   Store, ShoppingBag, Mail, Inbox, Bot, Link2, Rocket, FileSpreadsheet,
   Building2, Languages, Truck, Scale, Percent, Award, Settings2, Upload,
-  RotateCcw, Newspaper, LayoutGrid, Lock, PanelTop, PanelBottom, CreditCard, Plug, ShieldCheck,
+  RotateCcw, Newspaper, LayoutGrid, Lock, PanelTop, PanelBottom, CreditCard, Plug, ShieldCheck, Receipt,
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
@@ -17,7 +17,7 @@ import { type MenuNode } from '@/services/menu.service'
 import { WorkspaceSwitcher, useWebsiteStore } from '@litostudio/ui-cms'
 
 // 2026-08-10 (MARKETING-PRICING-PLAN.md, user-confirmed via AskUserQuestion —
-// "Show locked with 🔒 + upsell tooltip"): locked/lockReason are optional so
+// "Show locked with + upsell tooltip"): locked/lockReason are optional so
 // FALLBACK_NAV (no gating info available while the tree endpoint hasn't
 // loaded) doesn't need every entry updated — `undefined` renders unlocked,
 // same fail-open trade-off already documented on FALLBACK_NAV below.
@@ -54,6 +54,8 @@ const ICONS: Record<string, React.ElementType> = {
   Plug,
   // 2026-12-10: Settings › Security / two-factor (migrations/20261210110000_cms_menu_security.sql)
   ShieldCheck,
+  // 2026-12-21: Commerce › Accounting (migrations/20261221130000_cms_menu_accounting.sql)
+  Receipt,
 }
 
 // Fail-open fallback — used only while the menu tree is loading/erroring, or

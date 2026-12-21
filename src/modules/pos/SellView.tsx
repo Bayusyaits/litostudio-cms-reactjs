@@ -99,8 +99,12 @@ export default function SellView() {
       // A draft must be up to date before the sale claims it. An order never saved as one can be sold without.
       await saveDraft(siteId).catch((e: unknown) => { if (usePosCart.getState().bill) throw e })
       const state = usePosCart.getState()
+      const input = toCartInput(siteId, { ...cartData(state), fulfillment: orderType })
+      const nik = state.customer.nik?.trim()
       return posService.sell({
-        ...toCartInput(siteId, { ...cartData(state), fulfillment: orderType }),
+        ...input,
+        customer: nik ? { ...input.customer, nik } : input.customer,
+        store_id: state.storeId,
         client_sale_id: state.saleId,
         payments,
         hold: state.bill ? { id: state.bill.id, updated_at: state.bill.updated_at } : undefined,

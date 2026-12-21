@@ -335,7 +335,7 @@ export function PagesPageView({
     <div className="flex-1 overflow-y-auto px-7 py-6">
       <div className="flex justify-between items-center mb-5">
         <div>
-          <h1 className="font-display text-[22px] font-semibold text-[var(--text-primary)]">Pages</h1>
+          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Pages</h1>
           <p className="font-body text-[13px] text-[var(--text-muted)] mt-0.5">
             {meta.total} page{meta.total !== 1 ? 's' : ''} total · Toggle placement flags to control navigation
           </p>

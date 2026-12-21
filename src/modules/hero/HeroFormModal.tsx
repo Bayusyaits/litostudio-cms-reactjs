@@ -212,7 +212,7 @@ export function HeroFormModal({ slide, siteId, onClose, onSaved }: Props) {
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--lito-border)]">
-          <h2 className="font-heading text-lg font-semibold text-[var(--text-primary)]">
+          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
             {isEdit ? 'Edit Slide' : 'New Slide'}
           </h2>
           <button

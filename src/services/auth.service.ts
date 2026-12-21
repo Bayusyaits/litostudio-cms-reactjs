@@ -25,6 +25,7 @@ export const authService = {
     email: string
     password: string
     full_name: string
+    accept_terms: boolean
     plan?: string
   }, captcha = ''): Promise<{ id: string; email: string; email_confirmed: boolean }> {
     return withIdempotencyKey(`sign-up:${params.email.toLowerCase()}`, async (headers) => {
@@ -111,7 +112,9 @@ export const authService = {
       data: { access_token: string; refresh_token: string | null; expires_at: number; user: { id: string; email: string; full_name: string | null; avatar_url: string | null } }
     }>(`${BASE}/exchange-code`, {
       code, code_verifier: codeVerifier, intent: sessionStorage.getItem('oauth_intent') ?? 'signin',
+      accept_terms: sessionStorage.getItem('oauth_accept_terms') === '1',
     })
+    sessionStorage.removeItem('oauth_accept_terms')
     return res.data
   },
 
