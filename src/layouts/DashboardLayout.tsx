@@ -12,6 +12,7 @@ import { SubscriptionBanner } from '@/components/organisms/SubscriptionBanner'
 import { DashboardSkeleton } from '@litostudio/ui-cms'
 import { useWorkspaceHydration } from '@/hooks/useWorkspaceHydration'
 import { useTokenRefresh } from '@/hooks/useTokenRefresh'
+import { useRealtime } from '@/hooks/useRealtime'
 import { getWorkspaceState } from '@/lib/workspace'
 import { useAnalyticsIdentify } from '@/hooks/useAnalyticsIdentify'
 
@@ -109,6 +110,7 @@ export function DashboardLayout() {
 
   // ── Proactive token refresh (keeps session alive up to 6 hours) ─────────────
   useTokenRefresh()
+  useRealtime()
 
   // ── Auto-hydrate org + site stores from API ───────────────────────────────
   // This runs whenever user.org_id is set but org/activeSite are null.

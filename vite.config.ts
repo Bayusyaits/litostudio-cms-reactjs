@@ -38,6 +38,7 @@ export default defineConfig({
         // overriding it via env -- hardcoding it removes that failure mode entirely.
         target: 'http://localhost:3001',
         changeOrigin: true,
+        ws: true, // the realtime socket at /api/v1/realtime
       },
     },
   },
