@@ -1,5 +1,8 @@
+import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { authService } from '@/services/auth.service'
 import { NavLink, useLocation, Link } from 'react-router-dom'
+import { useInboxCounts } from '@/hooks/useInboxCounts'
 import { useMenuTree } from '@/hooks/useMenuTree'
 import {
   LayoutDashboard, FileText, BookOpen, Image, Film, MapPin,
@@ -145,6 +148,23 @@ function useActiveNavPath(sections: NavSection[]): string | null {
   return matches.reduce((longest, p) => (p.length > longest.length ? p : longest))
 }
 
+// Menu path -> inbox with something waiting for the team.
+const INBOX_KEY: Record<string, 'support' | 'chat' | 'comments' | 'messages'> = {
+  '/support': 'support', '/chat': 'chat', '/comments': 'comments', '/messages': 'messages',
+}
+
+function NavBadge({ count }: { count: number }) {
+  if (count <= 0) return null
+  return (
+    <span
+      aria-label={`${count} unread`}
+      className="ml-auto shrink-0 min-w-[18px] h-[18px] px-[5px] rounded-full bg-[#D92D20] text-white text-[10px] font-semibold leading-[18px] text-center font-body"
+    >
+      {count > 99 ? '99+' : count}
+    </span>
+  )
+}
+
 function UserWidget() {
   const { user, fullLogout } = useAuthStore()
   const initials = user?.full_name
@@ -210,6 +230,12 @@ export function AppSidebar() {
   // the real enforcement point regardless of what this menu shows.
   const sections: NavSection[] = menuQuery.data ? treeToSections(menuQuery.data) : FALLBACK_NAV
   const activeNavPath = useActiveNavPath(sections)
+  const inbox = useInboxCounts().data
+  const qc = useQueryClient()
+  const { pathname } = useLocation()
+  // Opening or leaving an inbox changes what is unread, so re-check on every page change.
+  useEffect(() => { void qc.invalidateQueries({ queryKey: ['inbox'] }) }, [pathname, qc])
+  const unread = (to: string) => { const k = INBOX_KEY[to]; return k ? inbox?.[k] ?? 0 : 0 }
 
   if (!sidebarOpen) return null
 
@@ -276,6 +302,7 @@ export function AppSidebar() {
                   >
                     <Icon size={15} className="shrink-0 opacity-85" />
                     <span className="leading-none truncate">{label}</span>
+                    <NavBadge count={unread(to)} />
                   </NavLink>
                 )
               ))}

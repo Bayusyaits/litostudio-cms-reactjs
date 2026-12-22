@@ -36,6 +36,7 @@ export function useRealtime(): void {
     let stopped = false
 
     const onEvent = (e: LiveEvent) => {
+      if (e.type !== 'order.created' && e.type !== 'order.paid') void qc.invalidateQueries({ queryKey: ['inbox'] })
       if (e.type === 'message.created') {
         void qc.invalidateQueries({ queryKey: ['messages'] })
         toast.show({ variant: 'info', message: 'New message', description: e.label, action: { label: 'Open', onClick: () => navigate('/messages') } })
