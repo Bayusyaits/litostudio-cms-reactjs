@@ -49,7 +49,7 @@ export function TicketDrawer({ id, channel, onClose }: { id: string | null; chan
         <div className="space-y-4">
           <div className="flex items-center gap-2 flex-wrap">
             <StatusBadge skin="cms" status={ticket.status} />
-            <span className="font-body text-xs text-[var(--text-muted)]">{waitingOn(ticket, channel)}</span>
+            {ticket.status !== 'resolved' && ticket.status !== 'closed' && <span className="font-body text-xs text-[var(--text-muted)]">{waitingOn(ticket, channel)}</span>}
             {ticket.reference_id && <span className="font-body text-xs text-[var(--text-muted)]">· {humanize(ticket.reference_type)}: {ticket.reference_id}</span>}
           </div>
 
