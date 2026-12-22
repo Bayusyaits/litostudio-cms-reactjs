@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Drawer, StatusBadge, TicketThread, mediaService, getErrorMessage, useToast, useWebsiteStore } from '@litostudio/ui-cms'
 import { X } from 'lucide-react'
+import { SelectField } from '@/components/molecules/SelectField'
 import { supportService, type SupportChannel, type TicketAttachment, type TicketPriority, type TicketStatus } from '@/services/support.service'
 import { humanize, waitingOn } from './format'
 
@@ -54,16 +55,10 @@ export function TicketDrawer({ id, channel, onClose }: { id: string | null; chan
 
           {staff ? (
             <div className="grid grid-cols-2 gap-3">
-              <label className="font-body text-xs">Status
-                <select className="cms-input mt-1 w-full" value={ticket.status} disabled={update.isPending} onChange={(e) => update.mutate({ status: e.target.value as TicketStatus })}>
-                  {STATUSES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
-                </select>
-              </label>
-              <label className="font-body text-xs">Priority
-                <select className="cms-input mt-1 w-full" value={ticket.priority} disabled={update.isPending} onChange={(e) => update.mutate({ priority: e.target.value as TicketPriority })}>
-                  {PRIORITIES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}
-                </select>
-              </label>
+              <SelectField label="Status" value={ticket.status} onChange={(v) => update.mutate({ status: v as TicketStatus })}
+                options={STATUSES.map((s) => ({ value: s, label: humanize(s) }))} />
+              <SelectField label="Priority" value={ticket.priority} onChange={(v) => update.mutate({ priority: v as TicketPriority })}
+                options={PRIORITIES.map((s) => ({ value: s, label: humanize(s) }))} />
             </div>
           ) : (
             ticket.status !== 'closed' && <Button skin="cms" variant="ghost" size="sm" disabled={close.isPending} onClick={() => close.mutate()}>Close this request</Button>

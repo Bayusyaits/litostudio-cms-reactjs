@@ -7,7 +7,10 @@ vi.mock('@/lib/utils', () => ({ formatRelative: () => 'just now' }))
 vi.mock('@litostudio/ui-cms', () => {
   const Btn = ({ children, onClick, disabled }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean }) => <button type="button" onClick={onClick} disabled={disabled}>{children}</button>
   return {
-    http, Button: Btn, mediaService: { upload: vi.fn() },
+    http, Button: Btn,
+    Select: ({ id, value, onChange, options }: { id?: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) => (
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+    ), mediaService: { upload: vi.fn() },
     useToast: () => ({ show }), useWebsiteStore: () => ({ activeSite: { id: 's1' } }),
     getErrorMessage: (e: unknown) => (e instanceof Error ? e.message : 'error'),
     StatusBadge: ({ status }: { status: string }) => <span>{status}</span>,

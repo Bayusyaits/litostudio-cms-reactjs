@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Modal, mediaService, getErrorMessage, useToast, useWebsiteStore } from '@litostudio/ui-cms'
 import { X } from 'lucide-react'
+import { SelectField } from '@/components/molecules/SelectField'
 import { supportService, type TicketAttachment, type TicketPriority, type NewRequest } from '@/services/support.service'
 
 const REFERENCES: { value: NonNullable<NewRequest['reference_type']>; label: string }[] = [
@@ -63,27 +64,18 @@ export function NewRequestModal({ open, onClose }: { open: boolean; onClose: () 
   return (
     <Modal open={open} onClose={onClose} width={560} closeIcon={<X className="w-4 h-4" />} title="Contact Lito Studio support" subtitle="Tell us what you need. We reply here and by email.">
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); if (valid && !create.isPending) create.mutate() }}>
-        <Field id="sr-category" label="What do you need help with?" hint={selected?.description ?? undefined}>
-          <select id="sr-category" className="cms-input" value={form.category} onChange={(e) => set('category', e.target.value)} required>
-            <option value="">Choose a category</option>
-            {categories.data?.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-          </select>
-        </Field>
+        <div className="space-y-1.5">
+          <SelectField label="What do you need help with?" value={form.category} onChange={(v) => set('category', v)}
+            options={(categories.data ?? []).map((c) => ({ value: c.slug, label: c.name }))} />
+          {selected?.description && <p className="font-body text-xs text-[var(--text-muted)]">{selected.description}</p>}
+        </div>
         <Field id="sr-subject" label="Subject">
           <input id="sr-subject" className="cms-input" value={form.subject} maxLength={200} onChange={(e) => set('subject', e.target.value)} placeholder="A short summary" required />
         </Field>
-        <Field id="sr-priority" label="Priority">
-          <select id="sr-priority" className="cms-input" value={form.priority} onChange={(e) => set('priority', e.target.value as TicketPriority)}>
-            {PRIORITIES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-          </select>
-        </Field>
+        <SelectField label="Priority" value={form.priority} onChange={(v) => set('priority', v as TicketPriority)} options={PRIORITIES} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field id="sr-reftype" label="Related to (optional)">
-            <select id="sr-reftype" className="cms-input" value={form.reference_type} onChange={(e) => set('reference_type', e.target.value as typeof form.reference_type)}>
-              <option value="">Nothing specific</option>
-              {REFERENCES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </select>
-          </Field>
+          <SelectField label="Related to (optional)" value={form.reference_type} onChange={(v) => set('reference_type', v as typeof form.reference_type)}
+            options={[{ value: '', label: 'Nothing specific' }, ...REFERENCES]} />
           <Field id="sr-refid" label="Name or number">
             <input id="sr-refid" className="cms-input" value={form.reference_id} maxLength={120} onChange={(e) => set('reference_id', e.target.value)} placeholder="shop.example.com, INV-0042" />
           </Field>
