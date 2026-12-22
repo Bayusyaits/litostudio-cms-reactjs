@@ -45,7 +45,7 @@ export function ChatBubble({ m }: { m: ChatMessage }) {
       {m.kind === 'ticket' && a && (
         <div className="flex items-center gap-2 rounded-[8px] bg-black/10 p-2">
           <span className="w-9 h-9 rounded-[6px] bg-white/25 grid place-items-center text-sm font-bold" aria-hidden>#</span>
-          <span className="min-w-0"><strong className="block truncate text-[13px]">Ticket {a.number}</strong><small className="opacity-80 text-[11px]">Sent to the visitor in the chat</small></span>
+          <span className="min-w-0"><strong className="block truncate text-[13px]">Ticket {a.number}</strong><small className="opacity-80 text-[11px]">{a.subject || 'Sent to the visitor in the chat'}</small></span>
         </div>
       )}
       {(m.kind === 'image' || m.kind === 'video') && a && <small className="opacity-70 text-[11px]">{a.host}</small>}
