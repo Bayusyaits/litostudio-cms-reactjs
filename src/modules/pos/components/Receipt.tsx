@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Download } from 'lucide-react'
-import { Button, buildReceiptPdf, getErrorMessage, useToast } from '@litostudio/ui-cms'
+import { Button, buildReceiptPdf, formatDateTime, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import type { PosSale, PosSettings, ReceiptPdfLine } from '@litostudio/ui-cms'
 import { downloadBlob, formatIdr } from '@/lib/utils'
 import { code39 } from '../barcode'
@@ -38,7 +38,7 @@ export function Receipt({ sale, siteName, settings }: { sale: PosSale; siteName:
     ['Receipt', number],
     ['Cashier', m.served_by ?? m.cashier_email],
     ['Staff ID', m.staff_number],
-    ['Date', new Date(sale.created_at).toLocaleString('id-ID')],
+    ['Date', formatDateTime(sale.created_at)],
     ['Client', sale.customer_name],
     ['Phone', sale.customer_phone],
     ['NIK', maskNik(m.customer_nik)],

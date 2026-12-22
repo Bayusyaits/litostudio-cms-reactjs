@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Select, useToast, useWebsiteStore, getErrorMessage } from '@litostudio/ui-cms'
+import { Select, formatDateTime, getErrorMessage, useToast, useWebsiteStore } from '@litostudio/ui-cms'
 import { freelanceflowService, type TaskStatus } from '@/services/freelanceflow.service'
 import { customerUrl, label, money } from './format'
 
@@ -129,7 +129,7 @@ export default function ProjectDetailPage() {
         {[...events].reverse().map((e) => (
           <div key={e.id} className="font-body text-sm">
             <span>{e.message ?? label(e.type)}</span>
-            <span className="text-xs text-[var(--text-muted)]"> · {new Date(e.created_at).toLocaleString()} · {e.visibility === 'customer' ? 'client sees' : 'internal'}</span>
+            <span className="text-xs text-[var(--text-muted)]"> · {formatDateTime(e.created_at)} · {e.visibility === 'customer' ? 'client sees' : 'internal'}</span>
           </div>
         ))}
       </section>

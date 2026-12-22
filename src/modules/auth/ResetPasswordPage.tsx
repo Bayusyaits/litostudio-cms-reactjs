@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { KeyRound, CheckCircle, AlertCircle } from 'lucide-react'
-import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
+import { BusyScope, Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
 
 const schema = z.object({
@@ -102,7 +102,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <BusyScope busy={isSubmitting} className="block space-y-5">
       <div>
         <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
           Set new password
@@ -148,6 +148,6 @@ export default function ResetPasswordPage() {
           Reset password
         </Button>
       </form>
-    </div>
+    </BusyScope>
   )
 }

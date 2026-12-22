@@ -90,6 +90,8 @@ export interface AccountingList {
   from_date: string; to_date: string; totals: AccountingTotals; truncated: boolean
   /** Whoever asked for this list: named on the exported file. */
   exported_by?: { name: string; staff_number: string | null }
+  /** The letterhead of the PDF; only sent with the full download (all=true). */
+  issuer?: { name: string; address: string | null; phone: string | null; email: string | null; logo_url: string | null }
 }
 export interface AccountingFilters {
   period?: Period; from_date?: string; to_date?: string; type?: string; payment?: string; channel?: string; store_id?: string; q?: string

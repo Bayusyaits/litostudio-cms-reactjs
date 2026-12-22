@@ -6,7 +6,7 @@
 // ever exposes one or two next actions (no need for a separate route).
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DataTable, Select, Modal, type DataTableColumn as Column } from '@litostudio/ui-cms'
+import { DataTable, Modal, Select, formatDateTime, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { returnsService, type OrderReturn, type OrderReturnStatus } from '@/services/returns.service'
 
 const STATUSES: OrderReturnStatus[] = [
@@ -96,7 +96,7 @@ export default function ReturnsPage() {
     },
     {
       key: 'created_at', header: 'Requested', width: '110px',
-      render: (r) => <span className="font-body text-xs text-[var(--text-muted)]">{new Date(r.created_at).toLocaleDateString()}</span>,
+      render: (r) => <span className="font-body text-xs text-[var(--text-muted)]">{formatDateTime(r.created_at)}</span>,
     },
     {
       key: 'actions', header: '', width: '100px',

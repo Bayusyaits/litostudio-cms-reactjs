@@ -14,14 +14,12 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Loader2, Percent, Clock, Wallet, Pencil } from 'lucide-react'
-import { Button, Select } from '@litostudio/ui-cms'
+import { Button, Select, formatDateTime } from '@litostudio/ui-cms'
 import { affiliateService } from '@/services/affiliate.service'
 
 function fmtDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('en-GB', {
-    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  })
+  return formatDateTime(iso)
 }
 
 function formatCurrency(amount: number): string {
@@ -203,7 +201,7 @@ export default function AffiliatePartnerDetailPage() {
               </div>
             </div>
             <div className="md:col-span-4 flex justify-end gap-2 pt-1">
-              <Button skin="cms" variant="secondary" size="sm" type="button" onClick={() => setEditing(false)}>Cancel</Button>
+              <Button disabled={updateMutation.isPending} skin="cms" variant="secondary" size="sm" type="button" onClick={() => setEditing(false)}>Cancel</Button>
               <Button skin="cms" type="submit" size="sm" disabled={!canSaveEdit}>{updateMutation.isPending ? 'Saving…' : 'Save changes'}</Button>
             </div>
           </form>

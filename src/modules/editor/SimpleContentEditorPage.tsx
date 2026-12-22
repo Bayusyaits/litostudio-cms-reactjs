@@ -45,7 +45,7 @@ import { OfferingPanel } from '@/modules/offerings/OfferingPanel'
 // own service rather than adding a second category client. See
 // taxonomy.service.ts's file-header comment for why this was broken before.
 import { categoryService, tagService, type Category } from '@/services/taxonomy.service'
-import { useWebsiteStore, Combobox } from '@litostudio/ui-cms'
+import { useWebsiteStore, Combobox, useUnsavedChangesGuard } from '@litostudio/ui-cms'
 import { formatRelative }                    from '@/lib/utils'
 
 import { ContentEditorLayout }                   from '@/components/organisms/ContentEditorLayout'
@@ -1609,6 +1609,12 @@ export default function SimpleContentEditorPage() {
     setExtras((prev) => ({ ...prev, [key]: value }))
   }, [])
 
+  // Asks before leaving with edits that were not saved (the language switch reloads the fields, so it starts over).
+  const { dialog: unsavedDialog, markSaved } = useUnsavedChangesGuard(
+    { title, slug, excerpt, body, coverImage, tags, status, scheduledAt, metaTitle, metaDesc, extras },
+    { ready: isNew || !!entity, resetKey: locale },
+  )
+
   // Auto-generate slug from title in CREATE mode
   useEffect(() => {
     if (isNew && !slugLocked && title) setSlug(slugify(title))
@@ -1758,6 +1764,7 @@ export default function SimpleContentEditorPage() {
           if (nextStatus) setStatus(nextStatus)
           setLastSaved(formatRelative(new Date().toISOString()))
           void queryClient.invalidateQueries({ queryKey: [module] })
+          markSaved()
           navigate(`/${module}/${newEntity.id}/edit`, { replace: true })
         } else {
           if (!id) return
@@ -1778,6 +1785,7 @@ export default function SimpleContentEditorPage() {
           if (nextStatus) setStatus(nextStatus)
           setLastSaved(formatRelative(new Date().toISOString()))
           void queryClient.invalidateQueries({ queryKey: [module] })
+          markSaved()
         }
       } catch (err) {
         console.error('[SimpleContentEditor] save error', err)
@@ -1787,7 +1795,7 @@ export default function SimpleContentEditorPage() {
       }
     },
     [config, module, id, isNew, title, slug, excerpt, body, metaTitle, metaDesc,
-     coverImage, tags, status, scheduledAt, extras, activeSite, queryClient, navigate, locale],
+     coverImage, tags, status, scheduledAt, extras, activeSite, queryClient, navigate, locale, markSaved],
   )
 
   const handleSave    = useCallback(() => doSave(), [doSave])
@@ -1849,6 +1857,8 @@ export default function SimpleContentEditorPage() {
   // ── Render ───────────────────────────────────────────────────────────
 
   return (
+    <>
+    {unsavedDialog}
     <ContentEditorLayout
       title={isNew ? `New ${config.label}` : `Edit ${config.label}`}
       subtitle={isNew
@@ -2025,5 +2035,6 @@ export default function SimpleContentEditorPage() {
         </div>
       )}
     </ContentEditorLayout>
+    </>
   )
 }

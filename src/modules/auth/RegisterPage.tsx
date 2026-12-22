@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { UserPlus, CheckCircle } from 'lucide-react'
-import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
+import { BusyScope, Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
 import { useCaptcha } from './useCaptcha'
 import { GoogleAuthButton } from './GoogleAuthButton'
@@ -32,6 +32,7 @@ type RegisterForm = z.infer<typeof registerSchema>
 
 export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
+  const [googleBusy, setGoogleBusy] = useState(false)
   const [success, setSuccess] = useState(false)
   const [expiredEmail, setExpiredEmail] = useState<string | null>(null)
   const navigate = useNavigate()
@@ -92,7 +93,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <BusyScope busy={isSubmitting || googleBusy} className="block space-y-5">
       <div>
         <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
           Create your account
@@ -102,7 +103,7 @@ export default function RegisterPage() {
         </p>
       </div>
 
-      <GoogleAuthButton label="Sign up with Google" onError={setError} consent={{ accepted: acceptedTerms === true }} beforeRedirect={() => sessionStorage.removeItem('oauth_return_to')} />
+      <GoogleAuthButton onBusyChange={setGoogleBusy} label="Sign up with Google" onError={setError} consent={{ accepted: acceptedTerms === true }} beforeRedirect={() => sessionStorage.removeItem('oauth_return_to')} />
 
       <div className="relative flex items-center gap-3">
         <div className="flex-1 h-px bg-[var(--lito-border)]" />
@@ -175,6 +176,6 @@ export default function RegisterPage() {
           Sign in
         </Link>
       </p>
-    </div>
+    </BusyScope>
   )
 }

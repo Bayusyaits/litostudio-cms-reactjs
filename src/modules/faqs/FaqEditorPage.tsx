@@ -18,7 +18,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { faqsService, faqCategoriesService } from '@/services/content.service'
-import { useWebsiteStore } from '@litostudio/ui-cms'
+import { useWebsiteStore, useUnsavedChangesGuard } from '@litostudio/ui-cms'
 import { ContentEditorLayout } from '@/components/organisms/ContentEditorLayout'
 import { TagInput } from '@/components/molecules/TagInput'
 import { Switch } from '@/components/atoms/Switch'
@@ -109,6 +109,12 @@ export default function FaqEditorPage() {
     setAnswer(tr?.answer ?? '')
   }, [faq, locale])
 
+  // Asks before leaving with edits that were not saved (the language switch reloads the fields, so it starts over).
+  const { dialog: unsavedDialog, markSaved } = useUnsavedChangesGuard(
+    { question, answer, categoryId, tags, isFeatured, status, sortOrder },
+    { ready: isNew || !!faq, resetKey: locale },
+  )
+
   const doSave = useCallback(async () => {
     setSaveError(null)
     if (!question.trim()) { setSaveError('Question is required'); return }
@@ -128,6 +134,7 @@ export default function FaqEditorPage() {
           translations: [{ locale, question: question.trim(), answer: answer.trim() }],
         })
         void queryClient.invalidateQueries({ queryKey: ['faqs'] })
+        markSaved()
         navigate(`/faqs/${created.id}/edit`, { replace: true })
       } else {
         await faqsService.update(id!, {
@@ -141,12 +148,13 @@ export default function FaqEditorPage() {
         void queryClient.invalidateQueries({ queryKey: ['faqs'] })
         void queryClient.invalidateQueries({ queryKey: ['faq', id] })
       }
+      markSaved()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Save failed. Please try again.')
     } finally {
       setIsSaving(false)
     }
-  }, [isNew, question, answer, categoryId, tags, isFeatured, status, sortOrder, activeSite, id, navigate, queryClient, locale])
+  }, [isNew, question, answer, categoryId, tags, isFeatured, status, sortOrder, activeSite, id, navigate, queryClient, locale, markSaved])
 
   if (!isNew && isLoading) return <DashboardSkeleton />
   if (!isNew && error) {
@@ -158,6 +166,8 @@ export default function FaqEditorPage() {
   }
 
   return (
+    <>
+    {unsavedDialog}
     <ContentEditorLayout
       title={isNew ? 'New FAQ' : 'Edit FAQ'}
       subtitle={isNew ? 'FAQs › New' : `FAQs › ${question || id}`}
@@ -256,5 +266,6 @@ export default function FaqEditorPage() {
         </div>
       )}
     </ContentEditorLayout>
+    </>
   )
 }

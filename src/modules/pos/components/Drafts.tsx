@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { Trash2 } from 'lucide-react'
-import { Button, getErrorMessage, posService, useToast } from '@litostudio/ui-cms'
+import { Button, formatDateTime, getErrorMessage, posService, useToast } from '@litostudio/ui-cms'
 import type { PosHold } from '@litostudio/ui-cms'
 import { billItems, usePosCart } from '../posCart'
 import { saveDraft } from '../posDraft'
@@ -45,7 +45,7 @@ export function Drafts({ siteId }: { siteId: string }) {
         <li key={h.id} className="cms-card p-3 flex items-center gap-3 font-body text-sm text-[var(--text-primary)]">
           <div className="flex-1 min-w-0">
             <div className="font-semibold truncate">{h.label}{h.id === activeId && <span className="font-normal text-[var(--text-muted)]"> · open now</span>}</div>
-            <div className="text-xs text-[var(--text-muted)]">{billItems(h)} items · {new Date(h.updated_at).toLocaleString('id-ID')}</div>
+            <div className="text-xs text-[var(--text-muted)]">{billItems(h)} items · {formatDateTime(h.updated_at)}</div>
           </div>
           <Button skin="cms" size="sm" aria-label={`Continue ${h.label}`} onClick={() => void resume(h)}>Continue</Button>
           <Button skin="cms" variant="ghost" size="icon" aria-label={`Delete ${h.label}`} disabled={remove.isPending} onClick={() => remove.mutate(h.id)}><Trash2 className="w-4 h-4" /></Button>

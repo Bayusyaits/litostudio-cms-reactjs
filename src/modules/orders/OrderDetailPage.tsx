@@ -19,7 +19,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ManualPaymentPanel, Select, getErrorMessage, useToast } from '@litostudio/ui-cms'
+import { ManualPaymentPanel, Select, formatDateTime, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { ArrowLeft, Loader2, Package, CreditCard, Truck, Clock, Tag } from 'lucide-react'
 import { ordersService } from '@/services/content.service'
@@ -34,7 +34,7 @@ function formatCurrency(amount: number, currency = 'IDR') {
 }
 function fmtDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return formatDateTime(iso)
 }
 
 export default function OrderDetailPage() {
@@ -56,6 +56,11 @@ export default function OrderDetailPage() {
   // feedback, one of the specific "silent failure" bugs already named in
   // PagesPageContainer.tsx's own comment ("orders' status update") when
   // that file was fixed earlier.
+  const trackingMutation = useMutation({
+    mutationFn: () => ordersService.refreshTracking(id),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['orders', 'detail', id] }) },
+    onError: (err) => { toast.show({ message: 'Could not refresh tracking', description: getErrorMessage(err), variant: 'error' }) },
+  })
   const statusMutation = useMutation({
     mutationFn: (status: OrderStatus) => ordersService.updateStatus(id, { status }),
     onSuccess: (res) => {
@@ -239,7 +244,29 @@ export default function OrderDetailPage() {
               <span className="text-[var(--text-muted)]">Courier status</span>
               <span>{trackingStatus ?? '—'}</span>
             </div>
+            {order.biteship_order_id && (
+              <div className="flex items-center justify-between">
+                <span className="text-[var(--text-muted)]">Courier page</span>
+                <span className="flex items-center gap-3">
+                  {order.biteship_tracking_link && <a href={order.biteship_tracking_link} target="_blank" rel="noopener noreferrer" className="underline">Open</a>}
+                  <button type="button" className="underline" disabled={trackingMutation.isPending} onClick={() => trackingMutation.mutate()}>
+                    {trackingMutation.isPending ? 'Refreshing…' : 'Refresh'}
+                  </button>
+                </span>
+              </div>
+            )}
           </div>
+          {(order.shipment_history?.length ?? 0) > 0 && (
+            <ol className="mt-4 space-y-2 border-l-2 border-[var(--border-default)] pl-4" aria-label="Courier history">
+              {[...(order.shipment_history ?? [])].sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at)).map((h) => (
+                <li key={h.id} className="text-xs">
+                  <span className={h.is_problem ? 'font-semibold text-[var(--s-danger)]' : 'font-semibold'}>{h.label}</span>
+                  <span className="text-[var(--text-muted)]"> · {formatDateTime(h.occurred_at)}</span>
+                  {h.note && <p className="text-[var(--text-muted)]">{h.note}</p>}
+                </li>
+              ))}
+            </ol>
+          )}
           {!waybillId && (
             <p className="text-[11px] text-[var(--text-muted)] mt-3 flex items-center gap-1.5">
               <Truck className="w-3.5 h-3.5" /> No shipment booked yet — courier tracking populates once the order is packed.

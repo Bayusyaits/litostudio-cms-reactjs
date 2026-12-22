@@ -13,6 +13,8 @@ interface Props {
   signInEmail?: () => string
   /** Sign-up pages pass the state of their consent checkbox: Google never opens until it is ticked. */
   consent?: { accepted: boolean }
+  /** Tells the page when the redirect is starting, so it can switch its own form off. */
+  onBusyChange?: (busy: boolean) => void
 }
 
 /**
@@ -21,8 +23,9 @@ interface Props {
  * plus "Use a different Google account". Both routes use the same PKCE flow;
  * Supabase creates the user on first sign-in, so login and signup are one path.
  */
-export function GoogleAuthButton({ label, onError, beforeRedirect, signInEmail, consent }: Props) {
-  const [loading, setLoading] = useState(false)
+export function GoogleAuthButton({ label, onError, beforeRedirect, signInEmail, consent, onBusyChange }: Props) {
+  const [loading, setLoadingState] = useState(false)
+  const setLoading = (v: boolean) => { setLoadingState(v); onBusyChange?.(v) }
   const [account] = useState(() => loadGoogleAccountHint('cms'))
 
   const start = async (forceChooser: boolean) => {

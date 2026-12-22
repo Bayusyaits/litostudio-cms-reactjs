@@ -11,6 +11,7 @@ vi.mock('@litostudio/ui-cms', () => ({
   useWebsiteStore: () => ({ activeSite: { id: 's1' } }),
   draftMediaStore: { resolveUrl: vi.fn(), resolveUrls: vi.fn() },
   isPublishedStatus: () => false,
+  useUnsavedChangesGuard: () => ({ dialog: null, markSaved: () => {}, isDirty: () => false }),
 }))
 vi.mock('@/components/organisms/ContentEditorLayout', () => ({ ContentEditorLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div> }))
 vi.mock('@/components/molecules/PublishCard', () => ({ PublishCard: () => null }))

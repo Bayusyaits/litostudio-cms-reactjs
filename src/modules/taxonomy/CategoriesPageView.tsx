@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Tag, Trash2, Plus, FolderOpen } from 'lucide-react'
-import { EnterpriseDataTable, FIELD_LIMITS } from '@litostudio/ui-cms'
+import { EnterpriseDataTable, FIELD_LIMITS, formatDateTime } from '@litostudio/ui-cms'
 import type { EDTColumn } from '@litostudio/ui-cms'
 import type { Category, CategoryCreateRequest } from '@/services/taxonomy.service'
 import { CsvImportButton } from '@/modules/csv/CsvImportButton'
@@ -64,7 +64,7 @@ function buildCategoryColumns(onDelete: (id: string) => void, canManage: boolean
       sortable: true,
       render: (cat) => (
         <span className="font-body text-xs text-[var(--text-muted)]">
-          {new Date(cat.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+          {formatDateTime(cat.created_at)}
         </span>
       ),
     },

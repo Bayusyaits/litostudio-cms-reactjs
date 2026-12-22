@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { format, formatDistanceToNow, parseISO } from 'date-fns'
+import { formatDistanceToNow, parseISO } from 'date-fns'
+import { formatDateTime } from '@litostudio/ui-cms'
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs))
@@ -23,12 +24,7 @@ export function formatIdr(n: number): string {
 }
 
 export function formatDate(dateStr: string | null | undefined): string {
-  if (!dateStr) return '—'
-  try {
-    return format(parseISO(dateStr), 'dd MMM yyyy')
-  } catch {
-    return '—'
-  }
+  return formatDateTime(dateStr) || '—'
 }
 
 export function formatRelative(dateStr: string | null | undefined): string {

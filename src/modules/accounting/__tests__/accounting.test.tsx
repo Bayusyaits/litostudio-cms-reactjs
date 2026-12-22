@@ -19,6 +19,8 @@ vi.mock('@litostudio/ui-cms', async () => {
     getErrorMessage: (e: unknown) => (e instanceof Error ? e.message : 'error'),
     Skeleton: () => <div data-testid="skeleton" />,
     useFocusTrap: () => {},
+    formatDateTime: (v: string | Date | null | undefined) => (v ? new Date(v).toISOString().slice(0, 10) : ''),
+    BusyScope: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     draftMediaStore: { resolveUrl: async (u: string) => u },
     ImageUploader: ({ onChange }: { onChange: (u: string | null) => void }) => <button type="button" onClick={() => onChange('https://cdn.test/receipt.png')}>Pick receipt</button>,
     Input: ({ error: _e, ...p }: Record<string, unknown>) => <input {...p} />,
@@ -230,7 +232,7 @@ describe('profit and loss', () => {
     wrap(<AccountingPage />)
     const note = await screen.findByText(/Cost prices are set for 60% of item sales/)
     expect(note.textContent).toMatch(/count as free/)
-    expect(note.textContent).toMatch(/today's cost price/)
+    expect(note.textContent).toMatch(/cost price from the day it was made/)
   })
 
   it.each([null, 0])('asks the owner to add cost prices when coverage is %s', async (coverage) => {

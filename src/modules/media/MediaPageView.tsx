@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AppImage, Skeleton, SearchInput, EmptyState, EnterpriseDataTable, Select, Button } from '@litostudio/ui-cms'
+import { AppImage, Button, EmptyState, EnterpriseDataTable, SearchInput, Select, Skeleton, formatDateTime } from '@litostudio/ui-cms'
 import { KNOWN_SOURCE_MODULES, sourceModuleLabel } from '@litostudio/ui-cms'
 import { FolderOpen, Trash2, Grid, List, Search, X, Plus, Play } from 'lucide-react'
 import { formatBytes, isImageMime } from '@/lib/utils'
@@ -193,7 +193,7 @@ function buildMediaColumns(onRequestDelete: (item: Media) => void): EDTColumn<Me
       key: 'created_at',
       label: 'Added',
       sortable: true,
-      render: (item) => <span className="text-xs text-[var(--text-muted)]">{new Date(item.created_at).toLocaleDateString()}</span>,
+      render: (item) => <span className="text-xs text-[var(--text-muted)]">{formatDateTime(item.created_at)}</span>,
     },
     {
       key: 'actions',

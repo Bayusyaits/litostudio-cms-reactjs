@@ -1,5 +1,5 @@
-// Profit and loss for the period: net sales, cost of goods, expenses and an estimated profit. Cost comes from the cost
-// price on each product; items without one count as free, so the section says how much of the sales it covers.
+// Profit and loss for the period: net sales, cost of goods, expenses and an estimated profit. Cost is the product's cost
+// price on the day it was sold; items without one count as free, so the section says how much of the sales it covers.
 import { Scale } from 'lucide-react'
 import { DataTable, type DataTableColumn } from '@litostudio/ui-cms'
 import { formatIdr } from '@/lib/utils'
@@ -39,11 +39,11 @@ export function ProfitLossSection({ range }: { range: RangeSel }) {
       </div>
       {error && <p role="alert" className="font-body text-sm text-[var(--s-danger)]">Could not load profit and loss.</p>}
       {p && (p.cost_coverage_pct === null || p.cost_coverage_pct === 0) && (
-        <p role="note" className="font-body text-xs text-[var(--text-muted)]">Cost of goods is not counted yet. Add a cost price to your products (Pricing step) to see gross profit.</p>
+        <p role="note" className="font-body text-xs text-[var(--text-muted)]">Cost of goods is not counted yet. Add a cost price to your products (Pricing step); it is counted for sales made from then on.</p>
       )}
       {p && p.cost_coverage_pct !== null && p.cost_coverage_pct > 0 && p.cost_coverage_pct < 100 && (
         <p role="note" className="font-body text-xs text-[var(--s-draft-fg)]">
-          Cost prices are set for {p.cost_coverage_pct}% of item sales. Items without one count as free, so profit here may be higher than the real figure. Cost is today's cost price, not the price on the day of sale.
+          Cost prices are set for {p.cost_coverage_pct}% of item sales. Items without one count as free, so profit here may be higher than the real figure. Each sale keeps the cost price from the day it was made, so later edits do not change past profit.
         </p>
       )}
       {p?.truncated && <p role="status" className="font-body text-xs text-[var(--s-draft-fg)]">Some orders were not read; figures may be low. Narrow the period.</p>}

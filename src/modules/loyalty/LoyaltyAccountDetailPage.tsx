@@ -17,16 +17,14 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Loader2, Award, Clock, PlusCircle, MinusCircle } from 'lucide-react'
-import { Button } from '@litostudio/ui-cms'
+import { Button, formatDateTime } from '@litostudio/ui-cms'
 import { loyaltyService } from '@/services/loyalty.service'
 
 const MIN_REASON_LENGTH = 10
 
 function fmtDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('en-GB', {
-    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  })
+  return formatDateTime(iso)
 }
 
 export default function LoyaltyAccountDetailPage() {

@@ -21,7 +21,7 @@ import { z } from 'zod'
 import { useQuery, useQueries, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Save, Loader2 } from 'lucide-react'
 import { FIELD_LIMITS, Select, MultiSelect, type MultiSelectPrimitiveOption } from '@litostudio/ui-cms'
-import { useWebsiteStore } from '@litostudio/ui-cms'
+import { useWebsiteStore, useUnsavedChangesGuard } from '@litostudio/ui-cms'
 import { promotionsService, productsService, collectionsService } from '@/services/content.service'
 import { Switch } from '@/components/atoms/Switch'
 import { StepUpConfirmDialog } from '@/components/StepUpConfirmDialog'
@@ -249,6 +249,13 @@ export default function PromotionFormPage() {
 
   const [saveError, setSaveError] = useState<string | null>(null)
 
+  // Asks before leaving with edits that were not saved.
+  const formValues = watch()
+  const { dialog: unsavedDialog, markSaved } = useUnsavedChangesGuard(
+    { formValues, products: [...selectedProductIds].sort(), collections: [...selectedCollectionIds].sort() },
+    { ready: !isEdit || !!existing },
+  )
+
   const saveMutation = useMutation({
     mutationFn: async (values: FormValues) => {
       const payload = {
@@ -307,6 +314,7 @@ export default function PromotionFormPage() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['promotions', activeSite?.id] })
+      markSaved()
       navigate('/promotions')
     },
     onError: (err: unknown) => {
@@ -359,6 +367,8 @@ export default function PromotionFormPage() {
   // <form> wraps the whole ContentEditorLayout so the sidebar's submit button
   // still triggers the same handleSubmit(onSubmit) as before.
   return (
+    <>
+    {unsavedDialog}
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="h-full">
       <ContentEditorLayout
         title={isEdit ? 'Edit Promotion' : 'New Promotion'}
@@ -605,5 +615,6 @@ export default function PromotionFormPage() {
         }}
       />
     </form>
+    </>
   )
 }

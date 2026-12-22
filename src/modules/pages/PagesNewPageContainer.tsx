@@ -6,7 +6,7 @@ import { useState, useId, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTemplateManifest, Select } from '@litostudio/ui-cms'
-import { useWebsiteStore, http } from '@litostudio/ui-cms'
+import { useWebsiteStore, http, useUnsavedChangesGuard } from '@litostudio/ui-cms'
 import { pagesService }      from '@litostudio/ui-cms'
 import type { PageDefinition } from '@litostudio/templates'
 import { FileText, ChevronLeft, Plus, AlertCircle, CheckCircle2, Lock } from 'lucide-react'
@@ -43,6 +43,9 @@ export default function PagesNewPageContainer() {
   const [slugChecking, setSlugChecking] = useState(false)
   const [slugAvailable, setSlugAvailable] = useState<boolean | null>(null)
   const [error,        setError]        = useState<string | null>(null)
+
+  // Asks before leaving with a page that was started but not created.
+  const { dialog: unsavedDialog, markSaved } = useUnsavedChangesGuard({ selectedSlug, customSlug, title, parentId })
 
   const allPagesQuery = useQuery({
     queryKey: ['pages-all', activeSite?.id ?? ''],
@@ -101,6 +104,7 @@ export default function PagesNewPageContainer() {
         try { await pagesService.toggleFooter(page.id, true) }
         catch { /* non-fatal — editor's own toggle remains available */ }
       }
+      markSaved()
       navigate(`/pages/${page.id}/edit`, { replace: true })
     },
     onError: (err: unknown) => setError(err instanceof Error ? err.message : 'Failed to create page'),
@@ -212,6 +216,8 @@ export default function PagesNewPageContainer() {
   const showParentField = !parentGatingActive || !selectedPreset || selectedPreset.canHaveParent !== false
 
   return (
+    <>
+    {unsavedDialog}
     <div className="flex-1 overflow-y-auto px-7 py-6 max-w-[680px]">
       {/* Back */}
       <button
@@ -485,5 +491,6 @@ export default function PagesNewPageContainer() {
         </div>
       </form>
     </div>
+    </>
   )
 }

@@ -1,7 +1,7 @@
 // modules/loyalty/LoyaltyAccountsPageView.tsx
 import { Link } from 'react-router-dom'
 import { Award, Search, X, ChevronLeft, ChevronRight } from 'lucide-react'
-import { SearchInput, DataTable, Button, type DataTableColumn as Column } from '@litostudio/ui-cms'
+import { Button, DataTable, SearchInput, formatDateTime, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import type { LoyaltyAccount, LoyaltyAccountsListMeta } from '@/services/loyalty.service'
 
 interface Filter {
@@ -21,9 +21,7 @@ interface Props {
 
 function fmtDateTime(iso: string | null | undefined): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('en-GB', {
-    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  })
+  return formatDateTime(iso)
 }
 
 export function LoyaltyAccountsPageView({ accounts, meta, isLoading, error, filter, setFilter }: Props) {

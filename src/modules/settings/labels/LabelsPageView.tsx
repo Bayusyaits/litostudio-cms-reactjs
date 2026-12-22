@@ -106,7 +106,7 @@ function CreateModal({
           </div>
 
           <div className="flex gap-2 pt-2 justify-end">
-            <Button skin="cms" type="button" variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
+            <Button disabled={creating} skin="cms" type="button" variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
             <Button skin="cms" type="submit" size="sm" disabled={creating || !form.key || !form.value}>
               {creating ? 'Saving…' : 'Create Label'}
             </Button>
@@ -169,7 +169,7 @@ function BulkModal({
         )}
 
         <div className="flex gap-2 justify-end">
-          <Button skin="cms" variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
+          <Button disabled={bulkImporting} skin="cms" variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
           <Button skin="cms" size="sm" disabled={bulkImporting || !bulkJson.trim()} onClick={onBulkImport}>
             {bulkImporting ? 'Importing…' : 'Import'}
           </Button>

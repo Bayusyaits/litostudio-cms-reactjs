@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, X } from 'lucide-react'
-import { Button, ConfirmDialog, EnterpriseDataTable, Modal, getErrorMessage, posService, useToast, Select } from '@litostudio/ui-cms'
+import { Button, ConfirmDialog, EnterpriseDataTable, Modal, Select, formatDateTime, getErrorMessage, posService, useToast } from '@litostudio/ui-cms'
 import type { PosSale, PosSaleRow } from '@litostudio/ui-cms'
 import { formatIdr } from '@/lib/utils'
 import { shippingOriginsService } from '@/services/shipping-origins.service'
@@ -107,7 +107,7 @@ export default function HistoryView() {
         )}
         columns={[
           { key: 'receipt', label: 'Receipt', minWidth: 150, render: (r) => r.metadata?.receipt_no ?? `#${r.id.slice(0, 8).toUpperCase()}` },
-          { key: 'created_at', label: 'Time', minWidth: 160, render: (r) => new Date(r.created_at).toLocaleString('id-ID') },
+          { key: 'created_at', label: 'Time', minWidth: 160, render: (r) => formatDateTime(r.created_at) },
           { key: 'customer_name', label: 'Customer', minWidth: 140, render: (r) => r.customer_name ?? 'Walk-in' },
           { key: 'served_by', label: 'Served by', minWidth: 140, render: (r) => r.metadata?.served_by ?? '—' },
           { key: 'items', label: 'Items', align: 'right', minWidth: 70, render: (r) => r.order_items.reduce((s, i) => s + i.quantity, 0) },

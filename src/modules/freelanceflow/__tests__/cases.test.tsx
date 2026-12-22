@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router-dom'
 const { show, http } = vi.hoisted(() => ({ show: vi.fn(), http: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }))
 vi.mock('@litostudio/ui-cms', () => ({
   http,
+  formatDateTime: (v: string | Date | null | undefined) => (v ? new Date(v).toISOString().slice(0, 10) : ''),
   useToast: () => ({ show }),
   getErrorMessage: (e: unknown) => (e instanceof Error ? e.message : 'error'),
   Modal: ({ open, children, title }: { open: boolean; children: React.ReactNode; title?: string }) => (open ? <div role="dialog" aria-label={title}>{children}</div> : null),

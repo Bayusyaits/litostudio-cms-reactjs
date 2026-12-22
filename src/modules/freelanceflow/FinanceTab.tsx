@@ -1,11 +1,11 @@
 // Earnings and payouts for one site. Amounts, commission and eligibility are all decided by the backend; this only displays them.
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DataTable, useToast, getErrorMessage, type DataTableColumn as Column } from '@litostudio/ui-cms'
+import { DataTable, formatDateTime, getErrorMessage, type DataTableColumn as Column, useToast } from '@litostudio/ui-cms'
 import { freelanceflowService, type LedgerEntry, type Payout } from '@/services/freelanceflow.service'
 import { label, money } from './format'
 
-const date = (s: string) => new Date(s).toLocaleDateString('id-ID')
+const date = (s: string) => formatDateTime(s)
 
 export function FinanceTab({ siteId }: { siteId: string }) {
   const qc = useQueryClient()

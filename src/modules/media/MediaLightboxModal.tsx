@@ -14,7 +14,7 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { Copy, Download, Minus, Plus, RotateCcw, Loader2 } from 'lucide-react'
-import { Modal, Select, Button, useToast, KNOWN_SOURCE_MODULES, sourceModuleLabel } from '@litostudio/ui-cms'
+import { Button, KNOWN_SOURCE_MODULES, Modal, Select, formatDateTime, sourceModuleLabel, useToast } from '@litostudio/ui-cms'
 import type { Media } from '@litostudio/ui-cms'
 import { formatBytes } from '@/lib/utils'
 import { FileTypeIcon } from './mediaIcons'
@@ -209,7 +209,7 @@ export function MediaLightboxModal({ item, onClose, onRetag }: MediaLightboxModa
           <MetaRow label="Size" value={item.file_size ? formatBytes(item.file_size) : '—'} />
           <MetaRow label="Dimensions" value={item.width && item.height ? `${item.width} × ${item.height}` : '—'} />
           <MetaRow label="Type" value={item.mime_type} />
-          <MetaRow label="Uploaded" value={new Date(item.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })} />
+          <MetaRow label="Uploaded" value={formatDateTime(item.created_at)} />
           {item.source_domain && <MetaRow label="Source" value={item.source_domain} />}
 
           <div>

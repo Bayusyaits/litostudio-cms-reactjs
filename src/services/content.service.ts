@@ -423,6 +423,9 @@ export const ordersService = {
     const data = await http.patch<ApiResponse<Order>>(`/api/v1/cms/content/orders/${id}/status`, payload)
     return data.data
   },
+  refreshTracking(id: string) {
+    return http.post(`/api/v1/cms/content/orders/${id}/tracking/refresh`, {})
+  },
   confirmPayment(id: string) {
     return http.post(`/api/v1/cms/content/orders/${id}/confirm-payment`, {})
   },

@@ -126,7 +126,7 @@ export function ShippingOriginForm({ initial, onSubmit, onCancel, submitting, er
       )}
 
       <div className="flex gap-2 justify-end pt-1">
-        <button type="button" onClick={onCancel} className="cms-btn cms-btn-ghost cms-btn-sm">Cancel</button>
+        <button disabled={submitting} type="button" onClick={onCancel} className="cms-btn cms-btn-ghost cms-btn-sm">Cancel</button>
         <button type="submit" disabled={!canSubmit || submitting} className="cms-btn cms-btn-primary cms-btn-sm">
           {submitting ? 'Saving…' : initial ? 'Save changes' : 'Add origin'}
         </button>

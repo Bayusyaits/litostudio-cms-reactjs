@@ -20,7 +20,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { careersService } from '@/services/content.service'
-import { useWebsiteStore } from '@litostudio/ui-cms'
+import { useWebsiteStore, useUnsavedChangesGuard } from '@litostudio/ui-cms'
 import { ContentEditorLayout } from '@/components/organisms/ContentEditorLayout'
 import { Switch } from '@/components/atoms/Switch'
 import { LocaleSwitcher } from '@/components/molecules/LocaleSwitcher'
@@ -118,6 +118,12 @@ export default function JobEditorPage() {
     setBenefits(tr?.benefits ?? '')
   }, [job, locale])
 
+  // Asks before leaving with edits that were not saved (the language switch reloads the fields, so it starts over).
+  const { dialog: unsavedDialog, markSaved } = useUnsavedChangesGuard(
+    { title, description, requirements, benefits, slug, department, location, employmentType, isRemote, salaryMin, salaryMax, salaryCurrency, applicationType, externalApplyUrl, isFeatured, status, sortOrder },
+    { ready: isNew || !!job, resetKey: locale },
+  )
+
   const doSave = useCallback(async () => {
     setSaveError(null)
     if (!title.trim()) { setSaveError('Job title is required'); return }
@@ -149,18 +155,20 @@ export default function JobEditorPage() {
         if (!activeSite?.id) throw new Error('No active site selected')
         const created = await careersService.create({ site_id: activeSite.id, ...payload })
         void queryClient.invalidateQueries({ queryKey: ['careers'] })
+        markSaved()
         navigate(`/careers/${created.id}/edit`, { replace: true })
       } else {
         await careersService.update(id!, payload)
         void queryClient.invalidateQueries({ queryKey: ['careers'] })
         void queryClient.invalidateQueries({ queryKey: ['job-posting', id] })
       }
+      markSaved()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Save failed. Please try again.')
     } finally {
       setIsSaving(false)
     }
-  }, [isNew, title, description, requirements, benefits, slug, department, location, employmentType, isRemote, salaryMin, salaryMax, salaryCurrency, applicationType, externalApplyUrl, isFeatured, status, sortOrder, activeSite, id, navigate, queryClient, locale])
+  }, [isNew, title, description, requirements, benefits, slug, department, location, employmentType, isRemote, salaryMin, salaryMax, salaryCurrency, applicationType, externalApplyUrl, isFeatured, status, sortOrder, activeSite, id, navigate, queryClient, locale, markSaved])
 
   if (!isNew && isLoading) return <DashboardSkeleton />
   if (!isNew && error) {
@@ -172,6 +180,8 @@ export default function JobEditorPage() {
   }
 
   return (
+    <>
+    {unsavedDialog}
     <ContentEditorLayout
       title={isNew ? 'New Job Posting' : 'Edit Job Posting'}
       subtitle={isNew ? 'Careers › New' : `Careers › ${title || id}`}
@@ -269,5 +279,6 @@ export default function JobEditorPage() {
         </div>
       )}
     </ContentEditorLayout>
+    </>
   )
 }

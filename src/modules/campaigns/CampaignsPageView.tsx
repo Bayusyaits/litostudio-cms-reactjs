@@ -4,6 +4,7 @@ import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColu
 import { formatRelative } from '@/lib/utils'
 import type { Campaign } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
+import { formatDateTime } from '@litostudio/ui-cms'
 
 function getCampaignTitle(c: Campaign): string {
   return c.translations?.[0]?.title ?? c.slug ?? '—'
@@ -74,8 +75,8 @@ export function CampaignsPageView({
       width: '160px',
       render: (c) => (
         <span className="font-body text-xs text-[var(--text-muted)]">
-          {c.start_date ? new Date(c.start_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
-          {c.end_date ? ` → ${new Date(c.end_date).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}
+          {c.start_date ? formatDateTime(c.start_date) : '—'}
+          {c.end_date ? ` → ${formatDateTime(c.end_date)}` : ''}
         </span>
       ),
     },

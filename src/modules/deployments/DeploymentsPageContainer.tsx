@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { http, EnterpriseDataTable, Select, TourLauncher, deployTour, useListQueryState, useToast, getErrorMessage } from '@litostudio/ui-cms'
+import { EnterpriseDataTable, Select, TourLauncher, deployTour, formatDateTime, getErrorMessage, http, useListQueryState, useToast } from '@litostudio/ui-cms'
 import type { EDTColumn } from '@litostudio/ui-cms'
 import type { ApiResponse } from '@/types/api.types'
 import { useOrgStore } from '@litostudio/ui-cms'
@@ -64,7 +64,7 @@ function deployRule({ plan_name, interval_label }: DeployStatus) {
 
 function formatDate(d: string | null) {
   if (!d) return '—'
-  return new Date(d).toLocaleString()
+  return formatDateTime(d)
 }
 
 const deploymentColumns: EDTColumn<Deployment>[] = [

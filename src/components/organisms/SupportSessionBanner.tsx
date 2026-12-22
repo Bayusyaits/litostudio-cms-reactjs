@@ -1,5 +1,5 @@
 // Always visible while a platform admin works inside a customer's organization (DECISIONS #6).
-import { http, useOrgStore } from '@litostudio/ui-cms'
+import { formatTime, http, useOrgStore } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 
 export function SupportSessionBanner() {
@@ -14,7 +14,7 @@ export function SupportSessionBanner() {
       useAuthStore.getState().fullLogout('/login')
     }
   }
-  const until = new Date(support.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const until = formatTime(support.expiresAt)
 
   return (
     <div role="status" className="flex flex-wrap items-center justify-center gap-3 px-5 py-2 bg-[#8A6520] text-white">

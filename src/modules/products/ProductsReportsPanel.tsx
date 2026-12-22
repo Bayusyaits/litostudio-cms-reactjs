@@ -8,67 +8,15 @@ import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { Button, FormField, Select, useWebsiteStore, useToast, getErrorMessage } from '@litostudio/ui-cms'
 import { productsService } from '@/services/content.service'
-import type { ReportResult } from '@/types/reports.types'
+import { ReportTable } from '@/components/organisms/ReportTable'
 
 type ReportId = 'by-category' | 'bestsellers' | 'stock'
 
 const REPORT_OPTIONS: { value: ReportId; label: string }[] = [
-  { value: 'by-category', label: 'Produk per Kategori' },
-  { value: 'bestsellers', label: 'Produk Terlaris' },
-  { value: 'stock', label: 'Stok per SKU (Persiapan Stock Opname)' },
+  { value: 'by-category', label: 'Products by category' },
+  { value: 'bestsellers', label: 'Bestsellers' },
+  { value: 'stock', label: 'Stock per SKU (stock-take prep)' },
 ]
-
-function formatCell(value: unknown): string {
-  if (value === null || value === undefined || value === '') return '—'
-  if (typeof value === 'number') return new Intl.NumberFormat('id-ID').format(value)
-  return String(value)
-}
-
-function ReportTable({ data, isLoading }: { data?: ReportResult; isLoading: boolean }) {
-  if (isLoading) {
-    return <div className="cms-card p-8 text-center font-body text-sm text-[var(--text-muted)]">Memuat laporan…</div>
-  }
-  if (!data || data.rows.length === 0) {
-    return <div className="cms-card p-8 text-center font-body text-sm text-[var(--text-muted)]">Tidak ada data untuk filter ini.</div>
-  }
-
-  return (
-    <div className="cms-card overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left border-collapse">
-        <thead>
-          <tr className="border-b border-[var(--lito-border)]">
-            {data.columns.map(c => (
-              <th key={c.key} className="font-body text-[11px] font-medium uppercase tracking-wide text-[var(--text-muted)] px-3 py-2 whitespace-nowrap">
-                {c.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.rows.map((row, i) => (
-            <tr key={i} className="border-b border-[rgba(217,210,199,0.3)] last:border-0">
-              {data.columns.map(c => (
-                <td key={c.key} className="font-body text-sm text-[var(--text-primary)] px-3 py-2 whitespace-nowrap">
-                  {formatCell(row[c.key])}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {data.summary && Object.keys(data.summary).length > 0 && (
-        <div className="px-3 py-3 border-t border-[var(--lito-border)] flex gap-6 flex-wrap">
-          {Object.entries(data.summary).map(([label, value]) => (
-            <div key={label}>
-              <div className="font-body text-[11px] text-[var(--text-muted)]">{label}</div>
-              <div className="font-body text-sm font-medium text-[var(--text-primary)]">{String(value)}</div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
 
 export function ProductsReportsPanel() {
   const { activeSite } = useWebsiteStore()
@@ -101,7 +49,7 @@ export function ProductsReportsPanel() {
       await productsService.downloadReport(reportId, params, `laporan-produk-${reportId}.xlsx`)
     }
     catch (err) {
-      toast.show({ message: 'Gagal mengunduh laporan', description: getErrorMessage(err), variant: 'error' })
+      toast.show({ message: 'Could not download the report', description: getErrorMessage(err), variant: 'error' })
     }
     finally {
       setDownloading(false)
@@ -110,7 +58,7 @@ export function ProductsReportsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex items-end gap-3 flex-wrap">
         <Select
           className="w-72"
           value={reportId}
@@ -119,8 +67,8 @@ export function ProductsReportsPanel() {
         />
         {reportId === 'bestsellers' && (
           <>
-            <FormField label="Dari" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-40" />
-            <FormField label="Sampai" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-40" />
+            <FormField label="From" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-40" />
+            <FormField label="To" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-40" />
           </>
         )}
         <Button
@@ -128,17 +76,17 @@ export function ProductsReportsPanel() {
           leftIcon={<Download className="w-3.5 h-3.5" />}
           onClick={handleDownload} loading={downloading} disabled={!activeSite}
         >
-          Unduh Excel
+          Download Excel
         </Button>
       </div>
 
       {reportId === 'by-category' && (
         <p className="font-body text-xs text-[var(--text-muted)]">
-          Nilai dihitung dari harga jual produk aktif — bukan nilai persediaan akuntansi (belum ada kolom harga modal/HPP di database).
+          Values use the selling price of active products, not accounting inventory value (products have no cost-price column here).
         </p>
       )}
 
-      {error && <p className="font-body text-sm text-[var(--s-danger)]">Gagal memuat laporan.</p>}
+      {error && <p className="font-body text-sm text-[var(--s-danger)]">Could not load the report.</p>}
 
       <ReportTable data={data} isLoading={isLoading} />
     </div>

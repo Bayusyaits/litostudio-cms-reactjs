@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useWebsiteStore, draftMediaStore, isPublishedStatus } from '@litostudio/ui-cms'
+import { draftMediaStore, formatTime, isPublishedStatus, useUnsavedChangesGuard, useWebsiteStore } from '@litostudio/ui-cms'
 import type { ContentStatus } from '@litostudio/ui-cms'
 
 import { ContentEditorLayout } from '@/components/organisms/ContentEditorLayout'
@@ -153,6 +153,16 @@ export default function ProductWizardPage() {
   const [minStock, setMinStock] = useState('')
   const [inventoryQuantity, setInventoryQuantity] = useState('0')
   const [inventoryTrackStock, setInventoryTrackStock] = useState(true)
+
+  // Asks before leaving with edits that were not saved (autosave counts as saving; the language switch reloads fields).
+  const { dialog: unsavedDialog, markSaved } = useUnsavedChangesGuard(
+    {
+      name, slug, sku, description, sortOrder, productType, tags, status, scheduledAt, categoryId, brandId, coverImage, images, videoUrl,
+      price, compareAtPrice, costPrice, isFeatured, preOrder, daysToShip, isDigital, digitalFileUrl, weightGrams, lengthCm, widthCm,
+      heightCm, biteshipCategory, metaTitle, metaDescription, hasSizeGuide, sizeGuideColumns, sizeGuideRows, minStock, inventoryQuantity, inventoryTrackStock,
+    },
+    { ready: !id || !!product, resetKey: locale },
+  )
 
   // ── Hydrate entity-level (non-translated) fields (EDIT mode) ──────────
   // Deliberately does NOT depend on `locale` — everything here (slug, SKU,
@@ -397,6 +407,7 @@ export default function ProductWizardPage() {
         savedProductId = created.id
         setProductId(created.id)
         void queryClient.invalidateQueries({ queryKey: ['products', activeSite?.id] })
+        markSaved()
         navigate(`/products/${created.id}/edit`, { replace: true })
       } else {
         await productsService.update(savedProductId, payload)
@@ -412,7 +423,8 @@ export default function ProductWizardPage() {
         await productsService.upsertTranslation(savedProductId, locale, { meta_title: metaTitle, meta_description: metaDescription })
       }
 
-      setLastSaved(new Date().toLocaleTimeString())
+      setLastSaved(formatTime(new Date()))
+      markSaved()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Failed to save product')
     } finally {
@@ -423,7 +435,7 @@ export default function ProductWizardPage() {
     coverImage, images, videoUrl, price, compareAtPrice, costPrice, isFeatured, preOrder, daysToShip,
     isDigital, digitalFileUrl, weightGrams, lengthCm, widthCm, heightCm, biteshipCategory,
     description, minStock, inventoryQuantity, inventoryTrackStock, hasVariants, product?.extra, navigate, queryClient,
-    metaTitle, metaDescription, locale, hasSizeGuide, sizeGuideColumns, sizeGuideRows,
+    metaTitle, metaDescription, locale, hasSizeGuide, sizeGuideColumns, sizeGuideRows, markSaved,
   ])
 
   // ── Autosave (EDIT mode only, 2s debounce) — same pattern as the old
@@ -464,6 +476,8 @@ export default function ProductWizardPage() {
   }
 
   return (
+    <>
+    {unsavedDialog}
     <ContentEditorLayout
       title={isNew ? 'New Product' : name || 'Edit Product'}
       subtitle={`Products${name ? ` / ${name}` : ''}`}
@@ -653,5 +667,6 @@ export default function ProductWizardPage() {
         )}
       </WizardShell>
     </ContentEditorLayout>
+    </>
   )
 }

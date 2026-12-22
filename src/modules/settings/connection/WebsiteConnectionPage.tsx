@@ -7,10 +7,10 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, KeyRound } from 'lucide-react'
-import { Button, Input, getErrorMessage, siteConnectionService, useToast, useWebsiteStore } from '@litostudio/ui-cms'
+import { Button, Input, formatDateTime, getErrorMessage, siteConnectionService, useToast, useWebsiteStore } from '@litostudio/ui-cms'
 import type { CreatedSiteAccessToken } from '@litostudio/ui-cms'
 
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—')
+const date = (iso: string | null) => (iso ? formatDateTime(iso) : '—')
 
 function CopyBox({ label, value }: { label: string; value: string }) {
   const toast = useToast()

@@ -14,6 +14,8 @@ import { ThemePreview } from '@/components/molecules/ThemePreview'
 import { ImageUploader } from '@litostudio/ui-cms'
 import type { TrustedDevice } from '@/services/devices.service'
 import { ThemeColorsCard } from './ThemeColorsCard'
+import { formatDateTime } from '@litostudio/ui-cms'
+import { SignInHistory } from './SignInHistory'
 
 type ColorMode = 'light' | 'dark' | 'system'
 
@@ -612,7 +614,7 @@ export function SettingsPageView({
                       )}
                     </div>
                     <div className="font-body text-[11px] text-[var(--text-muted)]">
-                      Last active {fmtRelative(d.last_seen_at)} · First seen {new Date(d.first_seen_at).toLocaleDateString()}
+                      Last active {fmtRelative(d.last_seen_at)} · First seen {formatDateTime(d.first_seen_at)}
                     </div>
                   </div>
                 </div>
@@ -642,6 +644,14 @@ export function SettingsPageView({
             ))}
           </div>
         )}
+      </SectionCard>
+
+      <SectionCard
+        icon={ShieldCheck}
+        title="Sign-in history"
+        description="Your recent sign-ins and where they came from, worked out from the IP address. If one is not you, change your password."
+      >
+        <SignInHistory />
       </SectionCard>
       </>)}
     </div>

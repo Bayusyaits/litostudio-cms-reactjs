@@ -54,13 +54,13 @@ function CurrencyEditor({ language, onSave, disabled }: {
   const dirty = code !== language.currency_code || symbol !== language.currency_symbol
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center justify-end gap-1.5">
       <input
         type="text"
         value={code}
         onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 6))}
         disabled={disabled}
-        className="cms-input h-[28px] w-[64px] text-[11px] font-mono uppercase"
+        className="cms-input !h-[28px] !w-[64px] shrink-0 !px-2 text-[11px] font-mono uppercase"
         aria-label={`Currency code for ${language.name}`}
         placeholder="e.g. USD"
       />
@@ -69,7 +69,7 @@ function CurrencyEditor({ language, onSave, disabled }: {
         value={symbol}
         onChange={(e) => setSymbol(e.target.value.slice(0, 4))}
         disabled={disabled}
-        className="cms-input h-[28px] w-[44px] text-[11px] text-center"
+        className="cms-input !h-[28px] !w-[44px] shrink-0 !px-1 text-[11px] text-center"
         aria-label={`Currency symbol for ${language.name}`}
         placeholder="e.g. $"
       />
@@ -144,7 +144,7 @@ export function LanguagesPageView({
             {languages.map((lang) => (
               <div
                 key={lang.locale}
-                className={`flex items-center justify-between gap-4 px-4 py-3 rounded-lg border border-[var(--lito-border)] ${lang.is_active ? 'bg-[var(--cms-card-bg)]' : 'bg-[var(--cms-surface-3)] opacity-70'}`}
+                className={`grid grid-cols-[minmax(0,1fr)_184px_88px_72px] items-center gap-4 px-4 py-3 rounded-lg border border-[var(--lito-border)] ${lang.is_active ? 'bg-[var(--cms-card-bg)]' : 'bg-[var(--cms-surface-3)] opacity-70'}`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="font-mono text-[10px] font-semibold uppercase text-[var(--text-muted)] bg-[var(--cms-surface-3)] rounded px-1.5 py-0.5 shrink-0">
@@ -163,22 +163,23 @@ export function LanguagesPageView({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
-                  <CurrencyEditor language={lang} onSave={(code, symbol) => onSaveCurrency(lang.locale, code, symbol)} disabled={saving || !canEdit} />
+                <CurrencyEditor language={lang} onSave={(code, symbol) => onSaveCurrency(lang.locale, code, symbol)} disabled={saving || !canEdit} />
 
+                <div className="flex justify-center">
                   {!lang.is_default && (
                     <button
                       type="button"
                       onClick={() => onSetPrimary(lang.locale)}
                       disabled={saving || !lang.is_active || !canEdit}
                       title={!canEdit ? 'Contact store owner to modify settings' : !lang.is_active ? 'Enable this language first' : 'Set as primary language'}
-                      className="cms-btn cms-btn-sm h-[28px] px-2.5 text-[11px]"
+                      className="cms-btn cms-btn-sm h-[28px] whitespace-nowrap px-2.5 text-[11px]"
                     >
                       Set primary
                     </button>
                   )}
+                </div>
 
-                  <label className="flex items-center gap-1.5 font-body text-[11px] text-[var(--text-muted)] cursor-pointer select-none">
+                <label className="flex items-center gap-1.5 font-body text-[11px] text-[var(--text-muted)] cursor-pointer select-none">
                     <input
                       type="checkbox"
                       checked={lang.is_active}
@@ -187,8 +188,7 @@ export function LanguagesPageView({
                       onChange={(e) => onSetActive(lang.locale, e.target.checked)}
                     />
                     Active
-                  </label>
-                </div>
+                </label>
               </div>
             ))}
           </div>

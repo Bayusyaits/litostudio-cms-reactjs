@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-const built = vi.hoisted(() => ({ input: null as null | { meta?: string[] } }))
-vi.mock('@litostudio/ui-cms', () => ({ buildTablePdf: async (i: { meta?: string[] }) => { built.input = i; return new Uint8Array() } }))
+const built = vi.hoisted(() => ({ input: null as null | { details?: Array<[string, string]>; letterhead?: { name: string; lines?: string[] } } }))
+vi.mock('@litostudio/ui-cms', () => ({ formatDateTime: (v: string | Date | null | undefined) => (v ? new Date(v).toISOString().slice(0, 10) : ''), buildTablePdf: async (i: NonNullable<typeof built.input>) => { built.input = i; return new Uint8Array() } }))
 
 import { buildAccountingPdf } from '../accountingPdf'
 import type { AccountingList } from '@/services/accounting.service'
@@ -12,12 +12,21 @@ const list = (exported_by?: AccountingList['exported_by']): AccountingList => ({
 })
 
 describe('accounting PDF', () => {
+  const exportedBy = () => built.input!.details!.find(([l]) => l === 'Exported by')?.[1]
+
   it('names the staff who downloaded it, with the staff ID number when there is one', async () => {
     await buildAccountingPdf(list({ name: 'Rina Staff', staff_number: 'STF-007' }), '')
-    expect(built.input!.meta!.some((l) => /^Exported by Rina Staff \(Staff ID STF-007\) on /.test(l))).toBe(true)
+    expect(exportedBy()).toBe('Rina Staff (Staff ID STF-007)')
     await buildAccountingPdf(list({ name: 'Rina Staff', staff_number: null }), '')
-    expect(built.input!.meta!.some((l) => /^Exported by Rina Staff on /.test(l))).toBe(true)
+    expect(exportedBy()).toBe('Rina Staff')
     await buildAccountingPdf(list(), '')
-    expect(built.input!.meta!.some((l) => l.startsWith('Exported by'))).toBe(false)
+    expect(exportedBy()).toBeUndefined()
+  })
+
+  it('puts the shop and the logged-in user on the letterhead, without empty lines', async () => {
+    await buildAccountingPdf({ ...list(), issuer: { name: 'Lito Studio', address: 'Jl. Merdeka 1, Bandung', phone: null, email: 'rina@lito.id', logo_url: null } }, '')
+    expect(built.input!.letterhead).toMatchObject({ name: 'Lito Studio', lines: ['Jl. Merdeka 1, Bandung', 'rina@lito.id'] })
+    await buildAccountingPdf(list(), '')
+    expect(built.input!.letterhead).toBeUndefined()
   })
 })

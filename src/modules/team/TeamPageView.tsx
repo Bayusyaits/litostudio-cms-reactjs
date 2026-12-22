@@ -4,7 +4,7 @@ import { useForm, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Users, UserPlus, MoreHorizontal, Trash2 } from 'lucide-react'
-import { AppImageThumb, EnterpriseDataTable, Select } from '@litostudio/ui-cms'
+import { AppImageThumb, EnterpriseDataTable, Select, formatDateTime } from '@litostudio/ui-cms'
 import type { TeamMember, InvitePayload } from '@/services/team.service'
 import type { OrgRole, EDTColumn } from '@litostudio/ui-cms'
 
@@ -243,7 +243,7 @@ function buildMemberColumns(
       sortable: true,
       render: (member) => (
         <span className="text-xs text-[var(--text-muted)]">
-          {new Date(member.joined_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
+          {formatDateTime(member.joined_at)}
         </span>
       ),
     },

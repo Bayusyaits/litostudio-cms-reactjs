@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Mail, CheckCircle } from 'lucide-react'
-import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
+import { BusyScope, Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
 import { useCaptcha } from './useCaptcha'
 
@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <BusyScope busy={isSubmitting} className="block space-y-5">
       <div>
         <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
           Forgot your password?
@@ -104,6 +104,6 @@ export default function ForgotPasswordPage() {
           Sign in
         </Link>
       </p>
-    </div>
+    </BusyScope>
   )
 }

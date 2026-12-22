@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Clock, Copy, CreditCard, Landmark, Loader2, XCircle, Upload, ArrowRight } from 'lucide-react'
-import { Button, Input, getErrorMessage, mediaService, orgService, planPaymentService, uploadFile, useToast } from '@litostudio/ui-cms'
+import { Button, Input, formatDateTime, getErrorMessage, mediaService, orgService, planPaymentService, uploadFile, useToast } from '@litostudio/ui-cms'
 import { ordersService } from '@/services/content.service'
 import type { PlanPayment, PlanPaymentMethod } from '@litostudio/ui-cms'
 
@@ -175,7 +175,7 @@ export default function PaymentPage() {
           {(payment?.status === 'paid' || alreadyActive) && (
             <>
               <Notice tone="ok" icon={<CheckCircle2 className="w-4 h-4" />} title="Payment confirmed — plan is active">
-                {state?.plan_expires_at ? `Active until ${new Date(state.plan_expires_at).toLocaleDateString('id-ID', { dateStyle: 'long' })}.` : 'Enjoy your new features.'}
+                {state?.plan_expires_at ? `Active until ${formatDateTime(state.plan_expires_at)}.` : 'Enjoy your new features.'}
               </Notice>
               <Button skin="cms" className="w-full" rightIcon={<ArrowRight className="w-4 h-4" />} onClick={toDashboard}>Go to dashboard</Button>
             </>

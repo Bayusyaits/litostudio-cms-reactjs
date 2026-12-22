@@ -106,7 +106,7 @@ export function CheckoutOptionsCard() {
           </fieldset>
           <div className="flex gap-2">
             <Button skin="cms" type="button" loading={saving} disabled={!valid} onClick={() => void save()}>Save</Button>
-            <button type="button" className="cms-btn" onClick={() => setDraft(null)}>Cancel</button>
+            <button disabled={saving} type="button" className="cms-btn" onClick={() => setDraft(null)}>Cancel</button>
           </div>
         </>
       )}

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { orgService, planPaymentService, type SubscriptionState } from '@litostudio/ui-cms'
+import { formatDateTime, orgService, planPaymentService, type SubscriptionState } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 
 /** Reminder window mirrors the backend (7d monthly / 30d yearly); the API only sends days_left, so show from 30d. */
@@ -8,7 +8,7 @@ const SHOW_REMINDER_WITHIN_DAYS = 30
 
 function message(s: SubscriptionState): { tone: 'warn' | 'bad'; text: string } | null {
   const op = s.open_payment
-  if (op?.status === 'pending') return { tone: 'warn', text: `Waiting for your ${op.plan_key} payment — complete it before ${new Date(op.expires_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}.` }
+  if (op?.status === 'pending') return { tone: 'warn', text: `Waiting for your ${op.plan_key} payment — complete it before ${formatDateTime(op.expires_at)}.` }
   if (op?.status === 'awaiting_verification') return { tone: 'warn', text: `Your ${op.plan_key} transfer is awaiting verification.` }
   if (s.plan === 'free' || s.days_left === null) return null
   if (s.status === 'blocked') return { tone: 'bad', text: `Your ${s.plan} plan is blocked — payment is overdue. Paid features are locked on the CMS and your website.` }

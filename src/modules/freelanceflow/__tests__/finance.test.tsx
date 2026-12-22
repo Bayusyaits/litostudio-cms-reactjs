@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 const { show, http } = vi.hoisted(() => ({ show: vi.fn(), http: { get: vi.fn(), post: vi.fn(), patch: vi.fn() } }))
 vi.mock('@litostudio/ui-cms', () => ({
   http,
+  formatDateTime: (v: string | Date | null | undefined) => (v ? new Date(v).toISOString().slice(0, 10) : ''),
   useToast: () => ({ show }),
   getErrorMessage: (e: unknown) => (e instanceof Error ? e.message : 'error'),
   DataTable: ({ data, columns, emptyTitle }: { data: Record<string, unknown>[]; columns: { key: string; render?: (r: never) => React.ReactNode }[]; emptyTitle: string }) => (

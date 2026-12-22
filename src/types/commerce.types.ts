@@ -77,6 +77,9 @@ export interface Order {
   biteship_order_id?: string | null
   biteship_waybill_id?: string | null
   biteship_tracking_status?: string | null
+  biteship_tracking_link?: string | null
+  /** One row per distinct courier status, from pickup to delivery and failures. */
+  shipment_history?: { id: string; status: string; label: string; note: string | null; is_problem: boolean; occurred_at: string }[]
   currency: string
   subtotal: number
   tax_amount: number

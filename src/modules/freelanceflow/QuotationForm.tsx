@@ -60,7 +60,7 @@ export function QuotationForm({ siteId, open, onClose }: { siteId: string; open:
 
         <p className="font-body text-sm">Total: <strong>{money(sumMilestones(milestones.map((m) => ({ amount: m.amount || 0 }))))}</strong></p>
         <div className="flex justify-end gap-2">
-          <button type="button" className="cms-btn cms-btn-ghost cms-btn-sm" onClick={onClose}>Cancel</button>
+          <button disabled={create.isPending} type="button" className="cms-btn cms-btn-ghost cms-btn-sm" onClick={onClose}>Cancel</button>
           <button type="submit" className="cms-btn cms-btn-primary cms-btn-sm" disabled={!valid || create.isPending}>Create draft</button>
         </div>
       </form>

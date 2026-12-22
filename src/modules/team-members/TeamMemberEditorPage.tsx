@@ -11,7 +11,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { teamMembersService } from '@/services/content.service'
-import { useWebsiteStore } from '@litostudio/ui-cms'
+import { useWebsiteStore, useUnsavedChangesGuard } from '@litostudio/ui-cms'
 import { ContentEditorLayout } from '@/components/organisms/ContentEditorLayout'
 import { Switch } from '@/components/atoms/Switch'
 import { LocaleSwitcher } from '@/components/molecules/LocaleSwitcher'
@@ -94,6 +94,12 @@ export default function TeamMemberEditorPage() {
     setBio(tr?.bio ?? '')
   }, [member, locale])
 
+  // Asks before leaving with edits that were not saved (the language switch reloads the fields, so it starts over).
+  const { dialog: unsavedDialog, markSaved } = useUnsavedChangesGuard(
+    { name, role, bio, slug, photo, department, email, linkedin, twitter, instagram, website, isFeatured, status, sortOrder },
+    { ready: isNew || !!member, resetKey: locale },
+  )
+
   const doSave = useCallback(async () => {
     setSaveError(null)
     if (!name.trim()) { setSaveError('Name is required'); return }
@@ -126,6 +132,7 @@ export default function TeamMemberEditorPage() {
           translations: [{ locale, name: name.trim(), role: role.trim(), bio: bio.trim() }],
         })
         void queryClient.invalidateQueries({ queryKey: ['team-members'] })
+        markSaved()
         navigate(`/team-members/${created.id}/edit`, { replace: true })
       } else {
         await teamMembersService.update(id!, {
@@ -142,12 +149,13 @@ export default function TeamMemberEditorPage() {
         void queryClient.invalidateQueries({ queryKey: ['team-members'] })
         void queryClient.invalidateQueries({ queryKey: ['team-member', id] })
       }
+      markSaved()
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Save failed. Please try again.')
     } finally {
       setIsSaving(false)
     }
-  }, [isNew, name, role, bio, slug, photo, department, email, linkedin, twitter, instagram, website, isFeatured, status, sortOrder, activeSite, id, navigate, queryClient, locale])
+  }, [isNew, name, role, bio, slug, photo, department, email, linkedin, twitter, instagram, website, isFeatured, status, sortOrder, activeSite, id, navigate, queryClient, locale, markSaved])
 
   if (!isNew && isLoading) return <DashboardSkeleton />
   if (!isNew && error) {
@@ -159,6 +167,8 @@ export default function TeamMemberEditorPage() {
   }
 
   return (
+    <>
+    {unsavedDialog}
     <ContentEditorLayout
       title={isNew ? 'New Team Member' : 'Edit Team Member'}
       subtitle={isNew ? 'Team Members › New' : `Team Members › ${name || id}`}
@@ -235,5 +245,6 @@ export default function TeamMemberEditorPage() {
         </div>
       )}
     </ContentEditorLayout>
+    </>
   )
 }

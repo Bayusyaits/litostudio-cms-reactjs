@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { LogIn } from 'lucide-react'
-import { Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
+import { BusyScope, Button, FormField, getErrorMessage } from '@litostudio/ui-cms'
 import { authService } from '@/services/auth.service'
 import { GoogleAuthButton } from './GoogleAuthButton'
 import { ConsentNotice } from './LegalConsent'
@@ -20,6 +20,7 @@ type LoginForm = z.infer<typeof loginSchema>
 
 export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
+  const [googleBusy, setGoogleBusy] = useState(false)
   const [expiredEmail, setExpiredEmail] = useState<string | null>(null)
   const { setAuth } = useAuthStore()
   const navigate = useNavigate()
@@ -73,7 +74,7 @@ export default function LoginPage() {
   if (expiredEmail) return <ActivationExpired email={expiredEmail} />
 
   return (
-    <div className="space-y-5">
+    <BusyScope busy={isSubmitting || googleBusy} className="block space-y-5">
       <div className="space-y-1 text-center">
         <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
           Sign in to your workspace
@@ -101,7 +102,7 @@ export default function LoginPage() {
         </div>
       )}
 
-      <GoogleAuthButton label="Continue with Google" onError={setError} beforeRedirect={persistReturnTo} signInEmail={() => getValues('email') ?? ''} />
+      <GoogleAuthButton onBusyChange={setGoogleBusy} label="Continue with Google" onError={setError} beforeRedirect={persistReturnTo} signInEmail={() => getValues('email') ?? ''} />
 
       {/* Divider */}
       <div className="relative flex items-center gap-3">
@@ -164,6 +165,6 @@ export default function LoginPage() {
       </p>
 
       <ConsentNotice />
-    </div>
+    </BusyScope>
   )
 }

@@ -2,7 +2,7 @@
 import { lazy, Suspense } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AccountRow, AccountSection, AccountSettings, AvatarRow, EmailRow, GoogleRow, PhoneNumberManager, NameRow, PasswordSection, useOrgStore, type AccountTab, Select } from '@litostudio/ui-cms'
+import { AccountRow, AccountSection, AccountSettings, AvatarRow, EmailRow, GoogleRow, NameRow, PasswordSection, PhoneNumberManager, Select, formatDateTime, type AccountTab, useOrgStore } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { accountService, authService } from '@/services/auth.service'
@@ -66,7 +66,7 @@ export default function AccountPage() {
             </AccountRow>
           )}
           <AccountRow label="Last signed in" hint={profile?.last_sign_in?.device ?? 'Your most recent sign-in'}>
-            <span>{lastSignIn ? new Date(lastSignIn).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</span>
+            <span>{lastSignIn ? formatDateTime(lastSignIn) : '—'}</span>
           </AccountRow>
           <AccountRow label="Log out" hint="End your session in this browser">
             <button type="button" className="cms-btn" onClick={() => void signOut()}>Log out</button>

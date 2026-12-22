@@ -13,69 +13,17 @@ import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
 import { Button, FormField, Select, useWebsiteStore, useToast, getErrorMessage } from '@litostudio/ui-cms'
 import { ordersService } from '@/services/content.service'
-import type { ReportResult } from '@/types/reports.types'
+import { ReportTable } from '@/components/organisms/ReportTable'
 
 type ReportId = 'sales' | 'payments' | 'returns' | 'discounts' | 'warehouse'
 
 const REPORT_OPTIONS: { value: ReportId; label: string }[] = [
-  { value: 'sales', label: 'Penjualan (Harian/Bulanan)' },
-  { value: 'payments', label: 'Rekonsiliasi Pembayaran' },
-  { value: 'returns', label: 'Retur & Refund' },
-  { value: 'discounts', label: 'Diskon & Promosi' },
-  { value: 'warehouse', label: 'Gudang (Kemas/Kirim & Manifest)' },
+  { value: 'sales', label: 'Sales (daily / monthly)' },
+  { value: 'payments', label: 'Payment reconciliation' },
+  { value: 'returns', label: 'Returns & refunds' },
+  { value: 'discounts', label: 'Discounts & promotions' },
+  { value: 'warehouse', label: 'Warehouse (packing & manifest)' },
 ]
-
-function formatCell(value: unknown): string {
-  if (value === null || value === undefined || value === '') return '—'
-  if (typeof value === 'number') return new Intl.NumberFormat('id-ID').format(value)
-  return String(value)
-}
-
-function ReportTable({ data, isLoading }: { data?: ReportResult; isLoading: boolean }) {
-  if (isLoading) {
-    return <div className="cms-card p-8 text-center font-body text-sm text-[var(--text-muted)]">Memuat laporan…</div>
-  }
-  if (!data || data.rows.length === 0) {
-    return <div className="cms-card p-8 text-center font-body text-sm text-[var(--text-muted)]">Tidak ada data untuk filter ini.</div>
-  }
-
-  return (
-    <div className="cms-card overflow-x-auto">
-      <table className="w-full min-w-[640px] text-left border-collapse">
-        <thead>
-          <tr className="border-b border-[var(--lito-border)]">
-            {data.columns.map(c => (
-              <th key={c.key} className="font-body text-[11px] font-medium uppercase tracking-wide text-[var(--text-muted)] px-3 py-2 whitespace-nowrap">
-                {c.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.rows.map((row, i) => (
-            <tr key={i} className="border-b border-[rgba(217,210,199,0.3)] last:border-0">
-              {data.columns.map(c => (
-                <td key={c.key} className="font-body text-sm text-[var(--text-primary)] px-3 py-2 whitespace-nowrap">
-                  {formatCell(row[c.key])}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {data.summary && Object.keys(data.summary).length > 0 && (
-        <div className="px-3 py-3 border-t border-[var(--lito-border)] flex gap-6 flex-wrap">
-          {Object.entries(data.summary).map(([label, value]) => (
-            <div key={label}>
-              <div className="font-body text-[11px] text-[var(--text-muted)]">{label}</div>
-              <div className="font-body text-sm font-medium text-[var(--text-primary)]">{String(value)}</div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
 
 export function OrdersReportsPanel() {
   const { activeSite } = useWebsiteStore()
@@ -110,7 +58,7 @@ export function OrdersReportsPanel() {
       await ordersService.downloadReport(reportId, params, `laporan-orders-${reportId}.xlsx`)
     }
     catch (err) {
-      toast.show({ message: 'Gagal mengunduh laporan', description: getErrorMessage(err), variant: 'error' })
+      toast.show({ message: 'Could not download the report', description: getErrorMessage(err), variant: 'error' })
     }
     finally {
       setDownloading(false)
@@ -121,7 +69,7 @@ export function OrdersReportsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex items-end gap-3 flex-wrap">
         <Select
           className="w-64"
           value={reportId}
@@ -133,7 +81,7 @@ export function OrdersReportsPanel() {
             className="w-36"
             value={groupBy}
             onChange={(v) => setGroupBy(v as 'day' | 'month')}
-            options={[{ value: 'day', label: 'Per Hari' }, { value: 'month', label: 'Per Bulan' }]}
+            options={[{ value: 'day', label: 'Per day' }, { value: 'month', label: 'Per month' }]}
           />
         )}
         {reportId === 'warehouse' && (
@@ -141,13 +89,13 @@ export function OrdersReportsPanel() {
             className="w-56"
             value={warehouseView}
             onChange={(v) => setWarehouseView(v as 'packing' | 'manifest')}
-            options={[{ value: 'packing', label: 'Daftar Kemas/Kirim' }, { value: 'manifest', label: 'Manifest Pengiriman' }]}
+            options={[{ value: 'packing', label: 'Packing list' }, { value: 'manifest', label: 'Shipping manifest' }]}
           />
         )}
         {showDateFilter && (
           <>
-            <FormField label="Dari" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-40" />
-            <FormField label="Sampai" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-40" />
+            <FormField label="From" type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="w-40" />
+            <FormField label="To" type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="w-40" />
           </>
         )}
         <Button
@@ -155,11 +103,11 @@ export function OrdersReportsPanel() {
           leftIcon={<Download className="w-3.5 h-3.5" />}
           onClick={handleDownload} loading={downloading} disabled={!activeSite}
         >
-          Unduh Excel
+          Download Excel
         </Button>
       </div>
 
-      {error && <p className="font-body text-sm text-[var(--s-danger)]">Gagal memuat laporan.</p>}
+      {error && <p className="font-body text-sm text-[var(--s-danger)]">Could not load the report.</p>}
 
       <ReportTable data={data} isLoading={isLoading} />
     </div>

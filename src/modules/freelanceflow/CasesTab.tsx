@@ -2,11 +2,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { DataTable, Modal, useToast, getErrorMessage, type DataTableColumn as Column } from '@litostudio/ui-cms'
+import { DataTable, Modal, formatDateTime, getErrorMessage, type DataTableColumn as Column, useToast } from '@litostudio/ui-cms'
 import { freelanceflowService, type FfCase } from '@/services/freelanceflow.service'
 import { label, money } from './format'
 
-const date = (s: string) => new Date(s).toLocaleDateString('id-ID')
+const date = (s: string) => formatDateTime(s)
 const who = (a: string) => (a === 'customer' ? 'Customer' : a === 'staff' ? 'Freelancer / platform' : 'System')
 
 function CaseDialog({ id, onClose }: { id: string; onClose: () => void }) {

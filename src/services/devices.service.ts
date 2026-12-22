@@ -17,7 +17,30 @@ export interface TrustedDevice {
   is_current: boolean
 }
 
+export interface SignIn {
+  id: string
+  created_at: string
+  last_active: string
+  revoked_at: string | null
+  expires_at: string
+  browser: string | null
+  operating_system: string | null
+  device_type: string | null
+  ip_address: string | null
+  city: string | null
+  region: string | null
+  country_code: string | null
+  country_name: string | null
+  latitude: number | null
+  longitude: number | null
+}
+
 export const devicesService = {
+  async history(): Promise<SignIn[]> {
+    const res = await http.get<{ success: boolean; data: SignIn[] }>(`${BASE}/history`)
+    return res.data
+  },
+
   async list(): Promise<TrustedDevice[]> {
     const res = await http.get<{ success: boolean; data: TrustedDevice[] }>(BASE)
     return res.data

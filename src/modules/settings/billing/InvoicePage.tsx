@@ -8,10 +8,10 @@ import { formatIdr } from '@/lib/utils'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, Printer } from 'lucide-react'
-import { Button, planPaymentService } from '@litostudio/ui-cms'
+import { Button, formatDateTime, planPaymentService } from '@litostudio/ui-cms'
 import { STATUS } from './paymentStatus'
 
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' }) : '—')
+const date = (iso: string | null) => (iso ? formatDateTime(iso) : '—')
 
 function Meta({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="flex gap-3"><dt className="w-28 text-[#6b6560]">{label}</dt><dd>{children}</dd></div>
