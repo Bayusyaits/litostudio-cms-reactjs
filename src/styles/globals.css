@@ -1021,3 +1021,22 @@ input[type="checkbox"] { accent-color: var(--lito-ink); cursor: pointer; }
 .sa-modal-head { padding: 20px 24px 4px; flex-shrink: 0; }
 .sa-modal-body { padding: 16px 24px 20px; overflow-y: auto; }
 .sa-modal-foot { padding: 16px 24px; border-top: 1px solid var(--lito-border); display: flex; gap: 8px; justify-content: flex-end; flex-shrink: 0; }
+
+/* Drawer (right slide-over): shared Drawer.tsx renders these; only cms-superadmin defined them, so in apps/cms the
+   panel had no background and the header stacked. Keep in sync with the superadmin copy. */
+@keyframes saSlideIn { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sa-drawer-overlay {
+  position: fixed; inset: 0; z-index: 400; background: rgba(17,17,17,0.32);
+  backdrop-filter: blur(1px); display: flex; justify-content: flex-end;
+  animation: saFadeIn 160ms ease-out both;
+}
+.sa-drawer {
+  height: 100%; max-width: 100vw; background: var(--cms-card-bg); box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; animation: saSlideIn 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+.sa-drawer-head {
+  padding: 20px 24px; border-bottom: 1px solid var(--lito-border);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-shrink: 0;
+}
+.sa-drawer-body { flex: 1; overflow-y: auto; padding: 24px; }
+.sa-drawer-foot { padding: 16px 24px; border-top: 1px solid var(--lito-border); display: flex; gap: 8px; justify-content: flex-end; flex-shrink: 0; }
