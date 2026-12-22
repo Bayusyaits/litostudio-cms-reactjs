@@ -2,10 +2,10 @@
 // useRealtime (chat.message), which refreshes these queries; the thread also refreshes every 15 s as a safety net.
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link2, MessageCircle, Package, Send, Ticket } from 'lucide-react'
+import { Briefcase, Check, Link2, MessageCircle, Package, ReceiptText, Send, Ticket } from 'lucide-react'
 import { Button, getErrorMessage } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
-import { chatService, visitorLabel, type ChatStatus, type Conversation, type Outgoing } from '@/services/chat.service'
+import { chatService, urlProblem, visitorLabel, type ChatStatus, type Conversation, type Outgoing } from '@/services/chat.service'
 import { ChatBubble } from './ChatBubble'
 
 const TABS: { key: ChatStatus; label: string }[] = [{ key: 'open', label: 'Open' }, { key: 'closed', label: 'Closed' }]
@@ -16,9 +16,9 @@ export default function ChatPage() {
   const [selected, setSelected] = useState<Conversation | null>(null)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
-  const [panel, setPanel] = useState<'' | 'link' | 'product'>('')
+  const [panel, setPanel] = useState<'' | 'link' | 'product' | 'service' | 'order'>('')
   const [linkDraft, setLinkDraft] = useState('')
-  const [productLink, setProductLink] = useState('')
+  const [productLink, setProductLink] = useState('') // the pasted site link of whichever of product, service or order is open
   const [search, setSearch] = useState('')
   const end = useRef<HTMLDivElement>(null)
 
@@ -42,7 +42,7 @@ export default function ChatPage() {
     onError: (e) => setError(getErrorMessage(e)),
   })
   const products = useQuery({
-    queryKey: ['chat', 'products', current?.id, search], enabled: !!current && panel === 'product',
+    queryKey: ['chat', 'products', current?.id, search], enabled: !!current && ['product', 'service', 'order'].includes(panel),
     queryFn: () => chatService.products(current!.id, search.trim()), staleTime: 30_000,
   })
   const makeTicket = useMutation({
@@ -55,6 +55,15 @@ export default function ChatPage() {
     onSuccess: (_d, next) => { setSelected(null); setStatus(next === 'closed' ? 'open' : 'closed'); void qc.invalidateQueries({ queryKey: ['chat'] }) },
     onError: (e) => setError(getErrorMessage(e)),
   })
+
+  // One check for every pasted address, so a typo is explained here instead of failing on the server.
+  const submitLink = (kind: 'file' | 'product' | 'service' | 'order', value: string) => {
+    const link = value.trim()
+    const problem = link ? urlProblem(link, kind === 'file' ? 'file' : 'site') : ''
+    if (problem) { setError(problem); return }
+    if (link && !send.isPending) send.mutate(kind === 'file' ? { link } : { [kind]: { link } })
+  }
+  const openPanel = (p: typeof panel) => { setPanel(panel === p ? '' : p); setError(''); setProductLink('') }
 
   return (
     <div className="p-6">
@@ -117,38 +126,62 @@ export default function ChatPage() {
               {current.status === 'open' ? (
                 <div className="border-t border-[var(--lito-border)]">
                   {panel === 'link' && (
-                    <form className="flex gap-2 px-3 pt-3" onSubmit={(e) => { e.preventDefault(); if (linkDraft.trim() && !send.isPending) send.mutate({ link: linkDraft.trim() }) }}>
-                      <input value={linkDraft} onChange={(e) => setLinkDraft(e.target.value)} type="url" maxLength={2000} aria-label="Link to a picture, video or PDF" placeholder="https:// link to a picture, video or PDF"
+                    <form className="flex gap-2 px-3 pt-3" onSubmit={(e) => { e.preventDefault(); submitLink('file', linkDraft) }}>
+                      <input value={linkDraft} onChange={(e) => setLinkDraft(e.target.value)} type="url" inputMode="url" maxLength={2000} aria-label="Link to a picture, video or PDF" placeholder="https:// link to a picture, video or PDF"
                         className="flex-1 px-3 py-2 border border-[var(--lito-border)] rounded-[6px] font-body text-sm bg-[var(--cms-surface-2)] text-[var(--cms-field-text)] outline-none" />
-                      <Button skin="cms" type="submit" disabled={!linkDraft.trim() || send.isPending}>Send file</Button>
+                      <button type="submit" disabled={!linkDraft.trim() || send.isPending} aria-label="Add this file" title="Add this file" className="w-9 h-9 grid place-items-center rounded-[6px] border border-[var(--lito-border)] disabled:opacity-40"><Check className="w-4 h-4" aria-hidden /></button>
                     </form>
                   )}
-                  {panel === 'product' && (
+                  {(panel === 'product' || panel === 'service' || panel === 'order') && (
                     <div className="px-3 pt-3 grid gap-2 max-h-56 overflow-y-auto">
-                      <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" placeholder="Search products by name"
-                        className="px-3 py-2 border border-[var(--lito-border)] rounded-[6px] font-body text-sm bg-[var(--cms-surface-2)] text-[var(--cms-field-text)] outline-none" />
-                      {!!products.data?.ordered.length && <p className="font-body text-[11px] font-medium text-[var(--text-muted)]">Ordered by this customer</p>}
-                      {products.data?.ordered.map((p) => (
-                        <button key={p.product_id} type="button" disabled={send.isPending} onClick={() => send.mutate({ product: { id: p.product_id } })} className="flex items-center gap-2 text-left p-1.5 rounded-[6px] border border-[var(--lito-border)] font-body text-sm">
-                          {p.image && <img src={p.image} alt="" className="w-9 h-9 rounded-[6px] object-cover" />}{p.name}
-                        </button>
-                      ))}
-                      {!!products.data?.catalog.length && <p className="font-body text-[11px] font-medium text-[var(--text-muted)]">Catalogue</p>}
-                      {products.data?.catalog.map((p) => (
-                        <button key={p.product_id} type="button" disabled={send.isPending} onClick={() => send.mutate({ product: { id: p.product_id } })} className="text-left p-1.5 rounded-[6px] border border-[var(--lito-border)] font-body text-sm">{p.name}</button>
-                      ))}
-                      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (productLink.trim() && !send.isPending) send.mutate({ product: { link: productLink.trim() } }) }}>
-                        <input value={productLink} onChange={(e) => setProductLink(e.target.value)} type="url" aria-label="Product link" placeholder="Or paste a product link from your website"
+                      {panel === 'product' && (
+                        <>
+                          <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" placeholder="Search products by name"
+                            className="px-3 py-2 border border-[var(--lito-border)] rounded-[6px] font-body text-sm bg-[var(--cms-surface-2)] text-[var(--cms-field-text)] outline-none" />
+                          {!!products.data?.ordered.length && <p className="font-body text-[11px] font-medium text-[var(--text-muted)]">Ordered by this customer</p>}
+                          {products.data?.ordered.map((p) => (
+                            <button key={p.product_id} type="button" disabled={send.isPending} onClick={() => send.mutate({ product: { id: p.product_id } })} className="flex items-center gap-2 text-left p-1.5 rounded-[6px] border border-[var(--lito-border)] font-body text-sm">
+                              {p.image && <img src={p.image} alt="" className="w-9 h-9 rounded-[6px] object-cover" />}{p.name}
+                            </button>
+                          ))}
+                          {!!products.data?.catalog.length && <p className="font-body text-[11px] font-medium text-[var(--text-muted)]">Catalogue</p>}
+                          {products.data?.catalog.map((p) => (
+                            <button key={p.product_id} type="button" disabled={send.isPending} onClick={() => send.mutate({ product: { id: p.product_id } })} className="text-left p-1.5 rounded-[6px] border border-[var(--lito-border)] font-body text-sm">{p.name}</button>
+                          ))}
+                        </>
+                      )}
+                      {panel === 'service' && (
+                        <>
+                          <p className="font-body text-[11px] font-medium text-[var(--text-muted)]">{products.data?.services.length ? 'Services' : 'No services yet'}</p>
+                          {products.data?.services.map((p) => (
+                            <button key={p.product_id} type="button" disabled={send.isPending} onClick={() => send.mutate({ service: { id: p.product_id } })} className="flex items-center gap-2 text-left p-1.5 rounded-[6px] border border-[var(--lito-border)] font-body text-sm">
+                              {p.image && <img src={p.image} alt="" className="w-9 h-9 rounded-[6px] object-cover" />}{p.name}
+                            </button>
+                          ))}
+                        </>
+                      )}
+                      {panel === 'order' && (
+                        <>
+                          <p className="font-body text-[11px] font-medium text-[var(--text-muted)]">{products.data?.orders.length ? 'Orders of this customer' : 'No orders found for this visitor (guests and unconfirmed emails have none). Paste an order link instead.'}</p>
+                          {products.data?.orders.map((o) => (
+                            <button key={o.order_id} type="button" disabled={send.isPending} onClick={() => send.mutate({ order: { id: o.order_id } })} className="text-left p-1.5 rounded-[6px] border border-[var(--lito-border)] font-body text-sm">
+                              {o.number} · {o.status.replace(/_/g, ' ')}{o.total != null ? ` · ${o.currency ?? ''} ${o.total.toLocaleString()}` : ''}
+                            </button>
+                          ))}
+                        </>
+                      )}
+                      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); submitLink(panel, productLink) }}>
+                        <input value={productLink} onChange={(e) => setProductLink(e.target.value)} type="url" inputMode="url" aria-label={`${panel} link`} placeholder={`Or paste a ${panel} link from your website`}
                           className="flex-1 px-3 py-2 border border-[var(--lito-border)] rounded-[6px] font-body text-sm bg-[var(--cms-surface-2)] text-[var(--cms-field-text)] outline-none" />
-                        <Button skin="cms" type="submit" disabled={!productLink.trim() || send.isPending}>Send</Button>
+                        <button type="submit" disabled={!productLink.trim() || send.isPending} aria-label="Add this link" title="Add this link" className="w-9 h-9 grid place-items-center rounded-[6px] border border-[var(--lito-border)] disabled:opacity-40"><Check className="w-4 h-4" aria-hidden /></button>
                       </form>
                     </div>
                   )}
                   <form className="flex gap-2 p-3" onSubmit={(e) => { e.preventDefault(); if (draft.trim() && !send.isPending) send.mutate({ body: draft.trim() }) }}>
-                    <button type="button" aria-pressed={panel === 'link'} aria-label="Send a link to a picture, video or PDF" title="Picture, video or PDF link" onClick={() => setPanel(panel === 'link' ? '' : 'link')}
-                      className={`w-9 h-9 grid place-items-center rounded-[6px] ${panel === 'link' ? 'bg-[var(--cms-surface-2)]' : ''}`}><Link2 className="w-4 h-4" aria-hidden /></button>
-                    <button type="button" aria-pressed={panel === 'product'} aria-label="Send a product" title="Send a product" onClick={() => setPanel(panel === 'product' ? '' : 'product')}
-                      className={`w-9 h-9 grid place-items-center rounded-[6px] ${panel === 'product' ? 'bg-[var(--cms-surface-2)]' : ''}`}><Package className="w-4 h-4" aria-hidden /></button>
+                    {([['link', 'Picture, video or PDF link', Link2], ['product', 'Send a product', Package], ['service', 'Send a service', Briefcase], ['order', 'Send an order', ReceiptText]] as const).map(([key, label, Icon]) => (
+                      <button key={key} type="button" aria-pressed={panel === key} aria-label={label} title={label} onClick={() => openPanel(key)}
+                        className={`w-9 h-9 grid place-items-center rounded-[6px] ${panel === key ? 'bg-[var(--cms-surface-2)]' : ''}`}><Icon className="w-4 h-4" aria-hidden /></button>
+                    ))}
                     <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} placeholder="Write a reply" aria-label="Reply"
                       className="flex-1 px-3 py-2 border border-[var(--lito-border)] rounded-[6px] font-body text-sm bg-[var(--cms-surface-2)] text-[var(--cms-field-text)] outline-none" />
                     <Button skin="cms" type="submit" disabled={!draft.trim() || send.isPending}><Send className="w-3.5 h-3.5 mr-1.5" aria-hidden />Send</Button>

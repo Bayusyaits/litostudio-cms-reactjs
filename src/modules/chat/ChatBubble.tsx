@@ -30,6 +30,18 @@ export function ChatBubble({ m }: { m: ChatMessage }) {
           <span className="min-w-0"><strong className="block truncate text-[13px]">{a.name}</strong><small className="opacity-70 text-[11px]">Product{a.price != null ? ` · ${a.currency ?? ''} ${a.price.toLocaleString()}` : ''}</small></span>
         </div>
       )}
+      {m.kind === 'service' && a && (
+        <div className="flex items-center gap-2 rounded-[8px] bg-black/10 p-2">
+          {a.image && <img src={a.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="w-11 h-11 rounded-[6px] object-cover" />}
+          <span className="min-w-0"><strong className="block truncate text-[13px]">{a.name}</strong><small className="opacity-70 text-[11px]">Service{a.price != null ? ` · ${a.currency ?? ''} ${a.price.toLocaleString()}` : ''}</small></span>
+        </div>
+      )}
+      {m.kind === 'order' && a && (
+        <div className="flex items-center gap-2 rounded-[8px] bg-black/10 p-2">
+          <span className="w-9 h-9 rounded-[6px] bg-white/25 grid place-items-center text-sm font-bold" aria-hidden>#</span>
+          <span className="min-w-0"><strong className="block truncate text-[13px]">Order {a.number}</strong><small className="opacity-70 text-[11px]">{(a.status ?? '').replace(/_/g, ' ')}{a.total != null ? ` · ${a.currency ?? ''} ${a.total.toLocaleString()}` : ''}</small></span>
+        </div>
+      )}
       {m.kind === 'ticket' && a && (
         <div className="flex items-center gap-2 rounded-[8px] bg-black/10 p-2">
           <span className="w-9 h-9 rounded-[6px] bg-white/25 grid place-items-center text-sm font-bold" aria-hidden>#</span>
