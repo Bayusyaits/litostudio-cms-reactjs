@@ -10,14 +10,23 @@ const REL = 'noopener noreferrer nofollow'
 
 export function ChatBubble({ m }: { m: ChatMessage }) {
   const [broken, setBroken] = useState(false)
+  const [shown, setShown] = useState(false)
   const a = m.attachment
   const mine = m.sender === 'staff'
+  // A visitor's picture or video lives on someone else's server: loading it tells that server who is reading. Staff choose to load it.
+  const hold = !mine && !shown && !!a && (m.kind === 'image' || m.kind === 'video')
   return (
     <div className={`max-w-[80%] px-3 py-2 rounded-[10px] font-body text-sm break-words flex flex-col gap-1 ${mine ? 'self-end bg-[var(--lito-teal,#0f766e)] text-white' : 'self-start bg-[var(--cms-surface-2)]'}`}>
-      {m.kind === 'image' && a && (broken
+      {hold && a && (
+        <button type="button" onClick={() => setShown(true)} className="flex items-center gap-2 rounded-[8px] bg-black/10 p-2 text-left">
+          <span className="w-9 h-9 rounded-[6px] bg-white/25 grid place-items-center text-xs font-bold" aria-hidden>{m.kind === 'image' ? 'IMG' : 'VID'}</span>
+          <span className="min-w-0"><strong className="block truncate text-[13px]">Load {m.kind === 'image' ? 'picture' : 'video'}</strong><small className="opacity-70 text-[11px]">From {a.host}. Only load files you trust.</small></span>
+        </button>
+      )}
+      {!hold && m.kind === 'image' && a && (broken
         ? <a href={a.url} target="_blank" rel={REL} className="underline">{a.name}</a>
         : <a href={a.url} target="_blank" rel={REL}><img src={a.url} alt={a.name} loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="rounded-[8px] max-h-56 w-full object-cover" /></a>)}
-      {m.kind === 'video' && a && <video src={a.url} controls preload="metadata" playsInline controlsList="nodownload noremoteplayback" className="rounded-[8px] max-h-56 w-full bg-black/20" />}
+      {!hold && m.kind === 'video' && a && <video src={a.url} controls preload="metadata" playsInline controlsList="nodownload noremoteplayback" className="rounded-[8px] max-h-56 w-full bg-black/20" />}
       {m.kind === 'pdf' && a && (
         <a href={a.url} target="_blank" rel={REL} className="flex items-center gap-2 rounded-[8px] bg-black/10 p-2 no-underline text-inherit">
           <span className="w-9 h-9 rounded-[6px] bg-red-600 text-white grid place-items-center"><FileText className="w-4 h-4" aria-hidden /></span>
@@ -48,7 +57,7 @@ export function ChatBubble({ m }: { m: ChatMessage }) {
           <span className="min-w-0"><strong className="block truncate text-[13px]">Ticket {a.number}</strong><small className="opacity-80 text-[11px]">{a.subject || 'Sent to the visitor in the chat'}</small></span>
         </div>
       )}
-      {(m.kind === 'image' || m.kind === 'video') && a && <small className="opacity-70 text-[11px]">{a.host}</small>}
+      {!hold && (m.kind === 'image' || m.kind === 'video') && a && <small className="opacity-70 text-[11px]">{a.host}</small>}
       {m.body && m.kind !== 'ticket' && <span className="whitespace-pre-wrap">{m.body}</span>}
       <time className="block text-[10px] opacity-70">{formatRelative(m.created_at)}</time>
     </div>
