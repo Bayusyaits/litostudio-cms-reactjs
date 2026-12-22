@@ -7,7 +7,7 @@ import { Button, DataTable, SearchInput, StatusBadge, getErrorMessage, type Data
 import { formatRelative } from '@/lib/utils'
 import { supportService, type StatusFilter, type SupportChannel, type Ticket } from '@/services/support.service'
 import { TicketDrawer } from './TicketDrawer'
-import { NewRequestDrawer } from './NewRequestDrawer'
+import { NewRequestModal } from './NewRequestModal'
 import { humanize, waitingOn } from './format'
 
 const LIMIT = 20
@@ -100,7 +100,7 @@ export default function SupportPage() {
       </div>
 
       <TicketDrawer id={openId} channel={channel} onClose={() => setOpenId(null)} />
-      <NewRequestDrawer open={composing} onClose={() => { setComposing(false); setChannel('platform'); setStatus('opened'); setPage(0) }} />
+      <NewRequestModal open={composing} onClose={() => { setComposing(false); setChannel('platform'); setStatus('opened'); setPage(0) }} />
     </div>
   )
 }

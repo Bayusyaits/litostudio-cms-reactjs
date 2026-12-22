@@ -12,6 +12,7 @@ vi.mock('@litostudio/ui-cms', () => {
     getErrorMessage: (e: unknown) => (e instanceof Error ? e.message : 'error'),
     StatusBadge: ({ status }: { status: string }) => <span>{status}</span>,
     SearchInput: ({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) => <input aria-label="search" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />,
+    Modal: ({ open, children, title }: { open: boolean; children: React.ReactNode; title: string }) => (open ? <div role="dialog" aria-label={title}>{children}</div> : null),
     Drawer: ({ open, children, title, footer }: { open: boolean; children: React.ReactNode; title: string; footer?: React.ReactNode }) => (open ? <div role="dialog" aria-label={title}>{children}{footer}</div> : null),
     TicketThread: ({ messages, canReply, allowInternal }: { messages: { id: string; body: string }[]; canReply: boolean; allowInternal: boolean }) => (
       <div>{messages.map((m) => <p key={m.id}>{m.body}</p>)}{canReply && <span>composer</span>}{allowInternal && <span>internal-switch</span>}</div>
