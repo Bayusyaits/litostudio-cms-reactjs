@@ -1,10 +1,16 @@
 import type { EngagementRow } from '@litostudio/ui-cms'
-import { useState } from 'react'
-import { Package, Trash2, Plus, Pencil, LayoutTemplate, Search, X, Upload } from 'lucide-react'
-import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
-import { formatRelative } from '@/lib/utils'
+import { useMemo, useState } from 'react'
+import { Package, Trash2, Plus, Pencil, LayoutTemplate, Search, X, Upload, CornerDownRight } from 'lucide-react'
+import { Button, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
+import { formatMoney, formatRelative } from '@/lib/utils'
 import type { Product, ProductType } from '@/types/content.types'
+import { InlineCell } from '@/components/molecules/InlineCell'
+import { StatusSelect } from '@/components/molecules/StatusSelect'
 import { ProductsReportsPanel } from './ProductsReportsPanel'
+
+type ProductVariant = NonNullable<Product['variants']>[number]
+/** A table row: a product, or one of its variants (id `v:<variantId>`, variantOf set). */
+type ListRow = Product & { variantOf?: ProductVariant; parentId?: string }
 
 const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   product: 'Product',
@@ -44,9 +50,7 @@ function ProductTypeBadge({ type }: { type: ProductType }) {
 // `currency` field. A normally-IDR-priced product previously rendered as
 // e.g. "$150,000.00" in this list.
 function formatPrice(price: number | null, currency?: string | null): string {
-  if (price === null) return '—'
-  const cur = currency || 'IDR'
-  return new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : 'en-US', { style: 'currency', currency: cur }).format(price)
+  return price === null ? '—' : formatMoney(price, currency)
 }
 
 /** Warning at <5, danger at <3 — same thresholds as the buyer-facing
@@ -86,6 +90,10 @@ interface Props {
   onSelect: (id: string, checked: boolean) => void
   onSelectAll: (checked: boolean) => void
   onNew: () => void
+  /** Saves one edited variant cell (name, price, status) of a product; rejects when the save fails. */
+  onVariantSave: (productId: string, variantId: string, payload: Record<string, unknown>, patch: (v: ProductVariant) => ProductVariant) => Promise<void>
+  /** Saves one edited cell; rejects when the save fails. */
+  onInlineSave: (id: string, payload: Record<string, unknown>, patchRow: (row: Product) => Product) => Promise<void>
   onImport: () => void
   onEdit: (id: string) => void
   onOpenEditor: (id: string) => void
@@ -112,7 +120,7 @@ export function ProductsPageView({
   products, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
   onNew, onImport, onEdit, onOpenEditor, onDelete, onBulkDelete,
-  scanButton, engagement,
+  scanButton, engagement, onInlineSave, onVariantSave,
 }: Props) {
   const [tab, setTab] = useState<'products' | 'reports'>('products')
 
@@ -123,7 +131,7 @@ export function ProductsPageView({
   // filtered/paginated there, so the list here is already correct — no
   // client-side re-filtering needed or wanted.
 
-  const columns: Column<Product>[] = [
+  const baseColumns: Column<Product>[] = [
     {
       key: 'name',
       header: 'Name',
@@ -152,11 +160,12 @@ export function ProductsPageView({
               : null}
             <Package className={`w-4 h-4 text-[var(--text-muted)] ${product.cover_image ? 'hidden' : ''}`} aria-hidden />
           </div>
-          <div>
-            <p className="font-body text-sm font-medium text-[var(--text-muted)] truncate max-w-[260px]">
-              {product.name}
-            </p>
-            <p className="font-body text-xs text-[var(--text-muted)]">{product.slug}</p>
+          <div className="min-w-0 w-[260px]">
+            <InlineCell
+              label={`Name of ${product.name}`} value={product.name} required maxLength={200}
+              onSave={(v) => onInlineSave(product.id, { translation: { locale: 'id', title: v } }, (r) => ({ ...r, name: String(v) }))}
+            />
+            <p className="font-body text-xs text-[var(--text-muted)] pl-2">{product.slug}</p>
           </div>
         </div>
       ),
@@ -175,21 +184,23 @@ export function ProductsPageView({
     {
       key: 'sku',
       header: 'SKU',
-      width: '130px',
+      width: '150px',
       render: (product) => (
-        <span className="font-body text-xs text-[var(--text-muted)] font-mono">
-          {product.sku || '—'}
-        </span>
+        <InlineCell
+          label={`SKU of ${product.name}`} value={product.sku ?? null} placeholder="SKU-001" maxLength={64}
+          onSave={(v) => onInlineSave(product.id, { sku: v || null }, (r) => ({ ...r, sku: v ? String(v) : null }))}
+        />
       ),
     },
     {
       key: 'price',
       header: 'Price',
-      width: '110px',
+      width: '160px',
       render: (product) => (
-        <span className="font-body text-sm text-[var(--text-primary)]">
-          {formatPrice(product.price, product.currency)}
-        </span>
+        <InlineCell
+          label={`Price of ${product.name}`} type="number" min={0} align="right" value={product.price} placeholder="150000" currency={product.currency}
+          onSave={(v) => onInlineSave(product.id, { price: v }, (r) => ({ ...r, price: v as number | null }))}
+        />
       ),
     },
     {
@@ -219,14 +230,22 @@ export function ProductsPageView({
       header: 'Order',
       width: '80px',
       render: (product) => (
-        <span className="font-body text-xs text-[var(--text-muted)]">{product.sort_order}</span>
+        <InlineCell
+          label={`Order of ${product.name}`} type="number" integer min={0} align="right" value={product.sort_order} required placeholder="0"
+          onSave={(v) => onInlineSave(product.id, { sort_order: v }, (r) => ({ ...r, sort_order: Number(v) }))}
+        />
       ),
     },
     {
       key: 'status',
       header: 'Status',
-      width: '120px',
-      render: (product) => <StatusBadge skin="cms" status={product.status} />,
+      width: '140px',
+      render: (product) => (
+        <StatusSelect
+          value={product.status} label={`Status of ${product.name}`}
+          onSave={(v) => onInlineSave(product.id, { status: v }, (r) => ({ ...r, status: v as Product['status'] }))}
+        />
+      ),
     },
     {
       key: 'updated_at',
@@ -258,6 +277,58 @@ export function ProductsPageView({
       ),
     },
   ]
+
+  // Variants sit under their product, indented. They only fill name, SKU, price and stock; the rest stays blank.
+  const rows: ListRow[] = useMemo(() => products.flatMap((p) => [
+    p as ListRow,
+    ...(p.variants ?? []).map((v) => ({ ...p, id: `v:${v.id}`, variantOf: v, parentId: p.id }) as ListRow),
+  ]), [products])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const columns: Column<ListRow>[] = useMemo(() => baseColumns.map((c) => ({
+    ...c,
+    render: (row: ListRow, i: number) => {
+      const v = row.variantOf
+      if (!v) return c.render?.(row, i)
+      if (c.key === 'name') {
+        const opts = Object.values(v.options ?? {}).join(' / ')
+        return (
+          <div className="flex items-center gap-1 pl-6 w-[260px]">
+            <CornerDownRight className="w-3.5 h-3.5 text-[var(--text-muted)] flex-shrink-0" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <InlineCell
+                label={`Name of variant ${v.name}`} value={v.name} required maxLength={120}
+                onSave={(x) => onVariantSave(row.parentId!, v.id, { name: x }, (o) => ({ ...o, name: String(x) }))}
+              />
+              {opts && <p className="font-body text-xs text-[var(--text-muted)] pl-2">{opts}</p>}
+            </div>
+          </div>
+        )
+      }
+      const save = (payload: Record<string, unknown>, patch: (x: ProductVariant) => ProductVariant) => onVariantSave(row.parentId!, v.id, payload, patch)
+      if (c.key === 'sku') return <span className="font-body text-xs text-[var(--text-muted)] font-mono pl-2 whitespace-nowrap">{v.sku || '—'}</span>
+      if (c.key === 'price') {
+        return (
+          <InlineCell
+            label={`Price of ${v.name}`} type="number" min={0} align="right" value={v.price} placeholder={formatPrice(row.price, row.currency)}
+            currency={row.currency}
+            onSave={(x) => save({ price: x }, (o) => ({ ...o, price: x as number | null }))}
+          />
+        )
+      }
+      if (c.key === 'stock_total') return <span className="font-body text-xs text-[var(--text-muted)]">{v.stock_total ?? '—'}</span>
+      if (c.key === 'status') {
+        return (
+          <StatusSelect
+            value={v.status} label={`Status of ${v.name}`} options={['active', 'archived']}
+            onSave={(x) => save({ status: x }, (o) => ({ ...o, status: x }))}
+          />
+        )
+      }
+      return null
+    },
+  })), [products, engagement, onInlineSave, onVariantSave])
+  // A variant row is not a product: it cannot be ticked for bulk delete.
+  const onSelectRow = (id: string, checked: boolean) => { if (!id.startsWith('v:')) onSelect(id, checked) }
 
   return (
     <div className="p-6 space-y-5 overflow-y-auto">
@@ -326,12 +397,12 @@ export function ProductsPageView({
 
           <div className="cms-card overflow-hidden">
             <DataTable
-              data={products}
+              data={rows}
               columns={columns}
               keyField="id"
               loading={isLoading}
               selectedIds={selectedIds}
-              onSelect={onSelect}
+              onSelect={onSelectRow}
               onSelectAll={onSelectAll}
               emptyTitle="No products yet"
               emptyDescription="Create your first product, service or package"

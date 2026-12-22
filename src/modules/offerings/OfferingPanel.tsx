@@ -122,15 +122,15 @@ function OfferingForm({ productId, offering }: { productId: string; offering: Of
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
                     {settings.booking_type === 'slot' && (
                       <>
-                        {field('Duration (minutes)', <input className="cms-input" type="number" min={5} max={1440} value={settings.duration_minutes ?? ''} onChange={(e) => set({ duration_minutes: number(e.target.value) })} />)}
+                        {field('Duration (minutes)', <input className="cms-input" placeholder="60" type="number" min={5} max={1440} value={settings.duration_minutes ?? ''} onChange={(e) => set({ duration_minutes: number(e.target.value) })} />)}
                         {field('Opens', <input className="cms-input" type="time" value={settings.open_time} onChange={(e) => set({ open_time: e.target.value })} />)}
                         {field('Closes', <input className="cms-input" type="time" value={settings.close_time} onChange={(e) => set({ close_time: e.target.value })} />)}
                       </>
                     )}
                     {field(settings.booking_type === 'slot' ? 'Bookings per time slot' : 'Bookings per day (empty = no limit)',
-                      <input className="cms-input" type="number" min={1} value={settings.capacity ?? ''} onChange={(e) => set({ capacity: number(e.target.value) })} />)}
-                    {field('Days of notice', <input className="cms-input" type="number" min={0} max={365} value={settings.lead_days} onChange={(e) => set({ lead_days: Number(e.target.value) })} />)}
-                    {field('Bookable up to (days ahead)', <input className="cms-input" type="number" min={1} max={730} value={settings.max_advance_days} onChange={(e) => set({ max_advance_days: Number(e.target.value) || 1 })} />)}
+                      <input className="cms-input" placeholder="3" type="number" min={1} value={settings.capacity ?? ''} onChange={(e) => set({ capacity: number(e.target.value) })} />)}
+                    {field('Days of notice', <input className="cms-input" placeholder="2" type="number" min={0} max={365} value={settings.lead_days} onChange={(e) => set({ lead_days: Number(e.target.value) })} />)}
+                    {field('Bookable up to (days ahead)', <input className="cms-input" placeholder="90" type="number" min={1} max={730} value={settings.max_advance_days} onChange={(e) => set({ max_advance_days: Number(e.target.value) || 1 })} />)}
                   </div>
 
                   {settings.booking_type !== 'deadline' && (
@@ -164,9 +164,9 @@ function OfferingForm({ productId, offering }: { productId: string; offering: Of
                     />
                   </div>
                   {settings.location_mode === 'studio' && field('Studio address',
-                    <input className="cms-input" value={settings.studio_address ?? ''} maxLength={500} onChange={(e) => set({ studio_address: e.target.value })} />)}
+                    <input className="cms-input" placeholder="e.g. Jl. Braga No. 10, Bandung" value={settings.studio_address ?? ''} maxLength={500} onChange={(e) => set({ studio_address: e.target.value })} />)}
                   {field('Technicians or staff the customer can ask for (comma separated, optional)',
-                    <input className="cms-input" value={technicians} onChange={(e) => setTechnicians(e.target.value)} />)}
+                    <input className="cms-input" placeholder="e.g. Rina, Dimas" value={technicians} onChange={(e) => setTechnicians(e.target.value)} />)}
                 </>
               )}
             </>
@@ -195,6 +195,7 @@ function OfferingForm({ productId, offering }: { productId: string; offering: Of
                 type="number"
                 min={0}
                 max={100}
+                placeholder="10"
                 value={r.discount_percent}
                 onChange={(e) => setRelation(r.id, { discount_percent: Math.min(100, Math.max(0, Number(e.target.value))) })}
               />

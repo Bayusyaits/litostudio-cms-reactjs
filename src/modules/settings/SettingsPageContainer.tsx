@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { orgService, themeService, useOrgStore, useWebsiteStore, getErrorMessage, TemplateSwitchModal } from '@litostudio/ui-cms'
-import { useThemeStore } from '@/stores/theme.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { SettingsPageView } from './SettingsPageView'
 import { useState, useCallback } from 'react'
@@ -21,7 +20,6 @@ export default function SettingsPageContainer({ section }: { section: 'general' 
   // (TeamPageContainer.tsx's currentUserIsOwner).
   const { user } = useAuthStore()
   const canEdit = user?.org_role === 'admin' || user?.org_role === 'owner'
-  const { colorMode, setColorMode } = useThemeStore()
   const resetEditor = useEditorStore((s) => s.reset)
   const [saveError, setSaveError]     = useState<string | null>(null)
   const [saveSuccess, setSaveSuccess] = useState(false)
@@ -192,8 +190,6 @@ export default function SettingsPageContainer({ section }: { section: 'general' 
         activeSite={activeSite}
         canEdit={canEdit}
         canEditOrg={user?.org_role === 'owner'}
-        colorMode={colorMode}
-        onSetColorMode={setColorMode}
         onSaveOrg={(payload) => updateOrgMutation.mutate(payload)}
         onSaveSite={(payload) => updateSiteMutation.mutate(payload)}
         saving={updateOrgMutation.isPending || updateSiteMutation.isPending}

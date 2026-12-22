@@ -87,7 +87,7 @@ export function PricingFormDialog({ item, siteId, onClose }: { item?: PricingPac
         <SelectField label="Currency" value={currency} onChange={setCurrency}
           options={[...new Set([currency, 'IDR', 'USD', 'SGD', 'EUR'])].map((c) => ({ value: c, label: c }))} />
         <FormField label="Billing period" value={period} onChange={(e) => setPeriod(e.target.value)} placeholder="e.g. per session" maxLength={40} />
-        <FormField label="Sort order" type="number" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value))} />
+        <FormField label="Sort order" placeholder="0" type="number" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value))} />
         <SelectField label="Status" value={status} onChange={(v) => setStatus(v as ContentStatus)}
           options={[{ value: 'draft', label: 'Draft (hidden)' }, { value: 'active', label: 'Published' }, { value: 'archived', label: 'Archived' }]} />
       </div>

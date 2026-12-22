@@ -7,19 +7,31 @@ export interface Conversation {
   id: string; site_id: string; customer_id: string | null; visitor_key: string; visitor_name: string | null; visitor_email: string | null
   status: ChatStatus; last_message_at: string; last_message_preview: string | null; unread_staff: number; created_at: string
   ticket_id: string | null; ticket_number: string | null
+  wants_human: boolean; suspended: boolean; cs_code: string | null; last_seen_at: string | null; presence: Presence
 }
+/** green online, orange on the website with the chat closed, red left the website, grey not seen for a day */
+export type Presence = 'online' | 'away' | 'offline' | 'inactive'
 export type MessageKind = 'text' | 'image' | 'video' | 'pdf' | 'product' | 'service' | 'order' | 'ticket'
 export interface OrderCard { order_id: string; number: string; status: string; payment_status: string | null; total: number | null; currency: string | null; placed_at: string }
 export interface FileAttachment { url: string; name: string; host: string; size: number | null }
 export interface ProductCard { product_id: string; slug: string; name: string; image: string | null; price: number | null; currency: string | null }
-export interface ChatMessage { id: string; sender: 'visitor' | 'staff'; body: string; kind: MessageKind; attachment: (FileAttachment & ProductCard & Partial<OrderCard> & { number?: string; ticket_id?: string; subject?: string }) | null; created_at: string }
+export interface ChatMessage { id: string; sender: 'visitor' | 'staff' | 'system' | 'ai'; body: string; kind: MessageKind; attachment: (FileAttachment & ProductCard & Partial<OrderCard> & { number?: string; ticket_id?: string; subject?: string }) | null; created_at: string }
 type Ref = { id?: string; link?: string }
 export interface AttachPick { kind: Exclude<MessageKind, 'text'>; ref: Ref; attachment: Partial<FileAttachment & ProductCard & OrderCard> & { number?: string; subject?: string; status?: string } }
 export interface Outgoing { body?: string; link?: string; product?: Ref; service?: Ref; order?: Ref; ticket?: Ref }
 
+export interface AiSettings {
+  enabled: boolean; delay_seconds: number; notes: string; has_own_key: boolean; key_last4: string | null
+  trial_used: number; trial_max: number; trial_available: boolean; last_error: string | null
+}
+export type AiSettingsInput = Partial<Pick<AiSettings, 'enabled' | 'delay_seconds' | 'notes'>> & { api_key?: string | null }
+
 const BASE = '/api/v1/cms/chat'
 
 export const chatService = {
+  async ping(state: 'active' | 'away') { await http.post(`${BASE}/presence`, { state }) },
+  async aiSettings() { return (await http.get<ApiResponse<AiSettings>>(`${BASE}/ai`)).data },
+  async saveAiSettings(input: AiSettingsInput) { return (await http.put<ApiResponse<AiSettings>>(`${BASE}/ai`, input)).data },
   async list(status: ChatStatus) {
     const res = await http.get<{ data: Conversation[]; meta: { total: number } }>(`${BASE}/conversations?status=${status}&limit=50`)
     return { rows: res.data, total: res.meta.total }

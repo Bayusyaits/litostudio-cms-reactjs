@@ -41,7 +41,7 @@ export default function OrganizationsPageContainer() {
 
   // ── Create ───────────────────────────────────────────────────────────────
   const createMutation = useMutation({
-    mutationFn: (payload: { name: string; slug: string }) =>
+    mutationFn: (payload: { name: string; slug?: string }) =>
       orgService.createOrg({ ...payload, additional: orgs.length > 0 }),
     onSuccess: (newOrg) => {
       if (!newOrg) return
@@ -112,9 +112,9 @@ export default function OrganizationsPageContainer() {
   })
 
   // ── Handlers ─────────────────────────────────────────────────────────────
-  async function handleSave(payload: { name: string; slug: string }) {
+  async function handleSave(payload: { name: string; slug?: string }) {
     if (modalOrg) {
-      await updateMutation.mutateAsync({ id: modalOrg.id, payload })
+      await updateMutation.mutateAsync({ id: modalOrg.id, payload: { name: payload.name, slug: payload.slug ?? modalOrg.slug } })
     } else {
       await createMutation.mutateAsync(payload)
     }

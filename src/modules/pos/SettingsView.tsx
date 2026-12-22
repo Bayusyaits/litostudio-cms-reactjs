@@ -66,17 +66,17 @@ function Form({ siteId, initial, canEdit }: { siteId: string; initial: PosSettin
         </label>
         <label className={label}>
           <span>Tax rate (%). 0 means no tax.</span>
-          <input className="cms-input" type="number" min={0} max={100} step="0.01" required value={form.tax_rate} onChange={(e) => set({ tax_rate: Number(e.target.value) })} />
+          <input className="cms-input" placeholder="11" type="number" min={0} max={100} step="0.01" required value={form.tax_rate} onChange={(e) => set({ tax_rate: Number(e.target.value) })} />
         </label>
         <Switch label="Prices already include tax" checked={form.tax_inclusive} disabled={!canEdit} onChange={(tax_inclusive) => set({ tax_inclusive })} />
         <label className={label}>
           <span>Service charge (%). 0 means none.</span>
-          <input className="cms-input" type="number" min={0} max={100} step="0.01" required value={form.service_rate} onChange={(e) => set({ service_rate: Number(e.target.value) })} />
+          <input className="cms-input" placeholder="5" type="number" min={0} max={100} step="0.01" required value={form.service_rate} onChange={(e) => set({ service_rate: Number(e.target.value) })} />
         </label>
         <Switch label="Service charge for dine-in only" checked={form.service_dine_in_only} disabled={!canEdit} onChange={(service_dine_in_only) => set({ service_dine_in_only })} />
         <label className={label}>
           <span>Number of tables (for dine-in). 0 means no floor plan.</span>
-          <input className="cms-input" type="number" min={0} max={100} step={1} required value={form.table_count} onChange={(e) => set({ table_count: Math.round(Number(e.target.value)) })} />
+          <input className="cms-input" placeholder="12" type="number" min={0} max={100} step={1} required value={form.table_count} onChange={(e) => set({ table_count: Math.round(Number(e.target.value)) })} />
         </label>
         <label className={label}>
           <span>Who can change an item’s price at the till</span>
@@ -86,11 +86,11 @@ function Form({ siteId, initial, canEdit }: { siteId: string; initial: PosSettin
         <Wholesale siteId={siteId} tiers={form.tiers} onChange={(tiers) => set({ tiers })} />
         <label className={label}>
           <span>Text above the receipt (address, phone, tax number)</span>
-          <textarea className="cms-input" rows={3} maxLength={500} value={form.receipt_header} onChange={(e) => set({ receipt_header: e.target.value })} />
+          <textarea className="cms-input" placeholder={"e.g. Toko Lito, Jl. Merdeka 5, Jakarta\nTel 021 555 1234\nNPWP 01.234.567.8-901.000"} rows={3} maxLength={500} value={form.receipt_header} onChange={(e) => set({ receipt_header: e.target.value })} />
         </label>
         <label className={label}>
           <span>Text below the receipt</span>
-          <textarea className="cms-input" rows={2} maxLength={500} value={form.receipt_footer} onChange={(e) => set({ receipt_footer: e.target.value })} />
+          <textarea className="cms-input" placeholder="e.g. Thank you for visiting!" rows={2} maxLength={500} value={form.receipt_footer} onChange={(e) => set({ receipt_footer: e.target.value })} />
         </label>
         <label className={label}>
           <span>Receipt paper</span>

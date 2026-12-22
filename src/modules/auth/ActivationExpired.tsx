@@ -45,7 +45,7 @@ export function ActivationExpired({ email: knownEmail = '' }: { email?: string }
             The account was not verified within 1 day. Ask customer service to activate it again.
           </p>
           <form onSubmit={request} className="space-y-3 text-left">
-            <FormField label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <FormField label="Email" placeholder="you@company.com" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             {captcha.box}
             {error && <p role="alert" className="font-body text-xs text-red-600">{error}</p>}
             <Button skin="cms" type="submit" className="w-full" loading={sending}>Request customer service</Button>

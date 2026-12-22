@@ -472,6 +472,8 @@ export interface Product {
     options: Record<string, string>
     is_default: boolean
     status: string
+    /** Available stock for this variant; only on the CMS list response. */
+    stock_total?: number | null
   }>
   /** Present on the CMS single-product GET (`media:product_media(*)`). */
   media?: Array<{ id: string; variant_id: string | null; url: string; alt_text: string | null; sort_order: number }>

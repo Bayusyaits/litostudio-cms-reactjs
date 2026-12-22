@@ -1,8 +1,10 @@
 import { Briefcase, Trash2, LayoutTemplate, Pencil, Plus, Search, X } from 'lucide-react'
-import { Button, StatusBadge, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
+import { Button, SearchInput, DataTable, Select, type DataTableColumn as Column } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
 import type { Service } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
+import { InlineCell } from '@/components/molecules/InlineCell'
+import { StatusSelect } from '@/components/molecules/StatusSelect'
 import { CsvImportButton } from '@/modules/csv/CsvImportButton'
 
 function getServiceTitle(s: Service): string {
@@ -34,12 +36,14 @@ interface Props {
   onOpenEditor: (id: string) => void
   onBulkDelete: (ids: string[]) => void
   onNew: () => void
+  /** Saves one edited cell; rejects when the save fails. */
+  onInlineSave: (id: string, payload: Record<string, unknown>, patchRow: (row: Service) => Service) => Promise<void>
 }
 
 export function ServicesPageView({
   services, meta, isLoading, filter, setFilter,
   selectedIds, onSelect, onSelectAll,
-  onEdit, onDelete, onOpenEditor, onBulkDelete, onNew,
+  onEdit, onDelete, onOpenEditor, onBulkDelete, onNew, onInlineSave,
 }: Props) {
   const columns: Column<Service>[] = [
     {
@@ -59,15 +63,13 @@ export function ServicesPageView({
               <Briefcase className="w-4 h-4 text-[var(--text-muted)]" aria-hidden />
             </div>
           )}
-          <div>
-            <p className="font-body text-sm font-medium text-[var(--text-muted)] truncate max-w-[260px]">
-              {getServiceTitle(s)}
-            </p>
-            {getServiceExcerpt(s) && (
-              <p className="font-body text-xs text-[var(--text-muted)] truncate max-w-[260px]">
-                {getServiceExcerpt(s)}
-              </p>
-            )}
+          <div className="min-w-0 w-[260px]">
+            <InlineCell
+              label={`Name of ${getServiceTitle(s)}`} value={getServiceTitle(s)} required maxLength={200}
+              onSave={(v) => onInlineSave(s.id, { translation: { locale: s.translations?.[0]?.locale ?? 'id', title: v } },
+                (r) => ({ ...r, translations: r.translations.map((t, i) => (i === 0 ? { ...t, title: String(v) } : t)) }))}
+            />
+            {getServiceExcerpt(s) && <p className="font-body text-xs text-[var(--text-muted)] truncate pl-2">{getServiceExcerpt(s)}</p>}
           </div>
         </div>
       ),
@@ -88,21 +90,25 @@ export function ServicesPageView({
     {
       key: 'price',
       header: 'Price',
-      width: '120px',
-      render: (s) =>
-        s.price != null ? (
-          <span className="font-body text-sm text-[var(--text-primary)]">
-            {new Intl.NumberFormat('id-ID', { style: 'currency', currency: s.currency ?? 'IDR', maximumFractionDigits: 0 }).format(s.price)}
-          </span>
-        ) : (
-          <span className="font-body text-xs text-[var(--text-muted)]">—</span>
-        ),
+      width: '160px',
+      render: (s) => (
+        <InlineCell
+          label={`Price of ${getServiceTitle(s)}`} type="number" min={0} align="right" value={s.price} placeholder="150000"
+          currency={s.currency}
+          onSave={(v) => onInlineSave(s.id, { price: v }, (r) => ({ ...r, price: v as number | null }))}
+        />
+      ),
     },
     {
       key: 'status',
       header: 'Status',
-      width: '120px',
-      render: (s) => <StatusBadge skin="cms" status={s.status} />,
+      width: '140px',
+      render: (s) => (
+        <StatusSelect
+          value={s.status} label={`Status of ${getServiceTitle(s)}`} activeLabel="Published"
+          onSave={(v) => onInlineSave(s.id, { status: v }, (r) => ({ ...r, status: v as Service['status'] }))}
+        />
+      ),
     },
     {
       key: 'updated_at',

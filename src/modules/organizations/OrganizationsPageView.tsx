@@ -54,14 +54,14 @@ export function OrganizationsPageView({ orgs, isLoading, activeOrgId, onSelect, 
   }
 
   return (
-    <div className="cms-page flex-1 overflow-y-auto px-7 py-6">
+    <div className="cms-page px-8 pb-5 max-w-[760px]">
 
       {/* Header */}
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="font-display text-2xl font-bold text-[var(--text-primary)] mb-1">
+          <h2 className="font-display text-lg font-bold text-[var(--text-primary)] mb-1">
             Organizations
-          </h1>
+          </h2>
           <p className="font-body text-[13px] text-[var(--text-muted)]">
             Manage your organizations and their associated websites.
             {orgs.length === 0 && !isLoading && (

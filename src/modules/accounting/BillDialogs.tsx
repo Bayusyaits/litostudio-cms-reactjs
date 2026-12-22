@@ -34,7 +34,7 @@ export function BillDialog({ bill, categories, saving, onClose, onSave }: {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <label className="cms-label" htmlFor="bill-vendor">Vendor</label>
-          <Input id="bill-vendor" maxLength={120} value={vendor} onChange={(e) => setVendor(e.target.value)} />
+          <Input id="bill-vendor" placeholder="e.g. PT Sinar Percetakan" maxLength={120} value={vendor} onChange={(e) => setVendor(e.target.value)} />
         </div>
         <div className="space-y-1">
           <label className="cms-label" htmlFor="bill-number">Bill number</label>
@@ -46,7 +46,7 @@ export function BillDialog({ bill, categories, saving, onClose, onSave }: {
         </div>
         <div className="space-y-1">
           <label className="cms-label" htmlFor="bill-amount">Amount (IDR)</label>
-          <Input id="bill-amount" type="number" min="0" step="1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Input id="bill-amount" placeholder="1500000" type="number" min="0" step="1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
         <div className="space-y-1">
           <label className="cms-label" htmlFor="bill-date">Bill date</label>
@@ -59,7 +59,7 @@ export function BillDialog({ bill, categories, saving, onClose, onSave }: {
       </div>
       <div className="space-y-1">
         <label className="cms-label" htmlFor="bill-notes">Notes</label>
-        <textarea id="bill-notes" className="cms-input" rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <textarea id="bill-notes" placeholder="e.g. Invoice INV-0421, due end of month" className="cms-input" rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
       <p className="font-body text-xs text-[var(--text-muted)]">The bill is not a cost yet. When you mark it paid, it is recorded as an expense in this category on the day you paid.</p>
       {error && <p role="alert" className="font-body text-sm text-[var(--s-danger)]">{error}</p>}

@@ -71,7 +71,6 @@ const SimpleContentEditorPage  = lazy(() => import('@/modules/editor/SimpleConte
 // SimpleContentEditorPage's products case (category/attributes/brand were
 // hardcoded there against the legacy site-scoped tables).
 const ProductWizardPage        = lazy(() => import('@/modules/products/wizard/ProductWizardPage'))
-const OrganizationsPage  = lazy(() => import('@/modules/organizations/OrganizationsPageContainer'))
 const AddonsPage         = lazy(() => import('@/modules/addons/AddonsPageContainer'))
 const ServicesPage       = lazy(() => import('@/modules/services/ServicesPageContainer'))
 const TestimonialsPage   = lazy(() => import('@/modules/testimonials/TestimonialsPageContainer'))
@@ -208,11 +207,12 @@ export const router = createBrowserRouter([{
       {
         element: <S><SettingsTabs /></S>,
         children: [
-          { path: 'settings',           element: <S><SettingsPage section="general" /></S> },
+          { path: 'settings',           element: <Navigate to="/settings/design" replace /> },
           { path: 'settings/design',    element: <S><SettingsPage section="design" /></S> },
           { path: 'settings/languages', element: <S><LanguagesPage /></S> },
           { path: 'settings/security',  element: <S><SecurityPage /><SettingsPage section="security" /></S> },
           { path: 'settings/activity',  element: <S><ActivityPage /></S> },
+          { path: 'settings/organization', element: <Navigate to="/account/organization" replace /> },
         ],
       },
       { path: 'settings/localization',  element: <S><LabelsPage /></S> },
@@ -259,7 +259,7 @@ export const router = createBrowserRouter([{
       { path: 'onboarding',          element: <S><OnboardingPage /></S> },
       { path: 'onboarding/generate', element: <S><GenerateContentPage /></S> },
       { path: 'onboarding/payment',  element: <S><PaymentPage /></S> },
-      { path: 'organizations',     element: <S><OrganizationsPage /></S> },
+      { path: 'organizations',     element: <Navigate to="/account/organization" replace /> },
       { path: 'addons',            element: <S><AddonsPage /></S> },
 
       // Services

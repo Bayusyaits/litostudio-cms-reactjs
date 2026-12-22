@@ -18,6 +18,15 @@ export function downloadBlob(blob: Blob, name: string): void {
 }
 
 const IDR = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 })
+const MONEY = new Map<string, Intl.NumberFormat>()
+/** Any currency: IDR reads as Indonesian with no decimals, the rest as US English with 2. */
+export function formatMoney(n: number, currency?: string | null): string {
+  const cur = currency || 'IDR'
+  let f = MONEY.get(cur)
+  if (!f) { f = new Intl.NumberFormat(cur === 'IDR' ? 'id-ID' : 'en-US', { style: 'currency', currency: cur, maximumFractionDigits: cur === 'IDR' ? 0 : 2 }); MONEY.set(cur, f) }
+  return f.format(n)
+}
+
 /** Rupiah, no decimals — e.g. "Rp 111.000". */
 export function formatIdr(n: number): string {
   return IDR.format(n)

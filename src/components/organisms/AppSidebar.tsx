@@ -1,9 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { authService } from '@/services/auth.service'
 import { NavLink, useLocation, Link } from 'react-router-dom'
 import { useInboxCounts } from '@/hooks/useInboxCounts'
 import { useMenuTree } from '@/hooks/useMenuTree'
+import { useVerification } from '@/hooks/useVerification'
+import { VerifiedBadge } from '@/modules/settings/verification/VerifiedBadge'
 import {
   LayoutDashboard, FileText, BookOpen, Image, Film, MapPin,
   Megaphone, Globe, Settings, Users, BarChart2, Search,
@@ -153,6 +155,19 @@ const INBOX_KEY: Record<string, 'support' | 'chat' | 'comments' | 'messages'> = 
   '/support': 'support', '/chat': 'chat', '/comments': 'comments', '/messages': 'messages',
 }
 
+/** Label with the typed letters marked, so the match is visible in the menu. */
+function Highlight({ text, query }: { text: string; query: string }) {
+  const i = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1
+  if (i < 0) return <>{text}</>
+  return (
+    <>
+      {text.slice(0, i)}
+      <mark className="bg-[rgba(212,168,83,0.35)] text-inherit rounded-[2px] px-px">{text.slice(i, i + query.length)}</mark>
+      {text.slice(i + query.length)}
+    </>
+  )
+}
+
 function NavBadge({ count }: { count: number }) {
   if (count <= 0) return null
   return (
@@ -170,6 +185,7 @@ function UserWidget() {
   const initials = user?.full_name
     ? user.full_name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
     : '?'
+  const verified = useVerification().data
 
   return (
     <div className="border-t border-[var(--cms-sidebar-div)] px-4 py-3 flex items-center gap-[10px]">
@@ -189,11 +205,13 @@ function UserWidget() {
 
         {/* Name + role */}
         <div className="flex-1 min-w-0">
-          <div className="font-body text-xs font-medium text-[rgba(247,244,238,0.80)] truncate">
-            {user?.full_name ?? user?.email ?? 'User'}
+          <div className="font-body text-xs font-medium text-[rgba(247,244,238,0.80)] flex items-center gap-1 min-w-0">
+            <span className="truncate">{user?.full_name ?? user?.email ?? 'User'}</span>
+            {verified?.identity?.verified_at && <VerifiedBadge label="Identity verified" size={12} />}
           </div>
-          <div className="font-body text-[10px] text-[var(--cms-sidebar-label)] capitalize">
+          <div className="font-body text-[10px] text-[var(--cms-sidebar-label)] capitalize flex items-center gap-1">
             {user?.org_role ?? 'Member'}
+            {verified?.business?.verified_at && <span className="normal-case inline-flex items-center gap-0.5 ml-1"><VerifiedBadge label="Business verified" size={11} />Business</span>}
           </div>
         </div>
       </Link>
@@ -228,8 +246,14 @@ export function AppSidebar() {
   // trade-off the old addonSlug fail-open comment already accepted here,
   // just widened from one gate to all of them. The backend routes remain
   // the real enforcement point regardless of what this menu shows.
-  const sections: NavSection[] = menuQuery.data ? treeToSections(menuQuery.data) : FALLBACK_NAV
-  const activeNavPath = useActiveNavPath(sections)
+  const allSections: NavSection[] = menuQuery.data ? treeToSections(menuQuery.data) : FALLBACK_NAV
+  const [query, setQuery] = useState('')
+  const q = query.trim()
+  const sections = useMemo(
+    () => q ? allSections.map((s) => ({ ...s, items: s.items.filter((i) => i.label.toLowerCase().includes(q.toLowerCase())) })) : allSections,
+    [allSections, q],
+  )
+  const activeNavPath = useActiveNavPath(allSections)
   const inbox = useInboxCounts().data
   const qc = useQueryClient()
   const { pathname } = useLocation()
@@ -253,8 +277,27 @@ export function AppSidebar() {
       {/* Workspace switcher */}
       <WorkspaceSwitcher />
 
+      {/* Menu search */}
+      <div className="px-4 pt-2 pb-1 shrink-0">
+        <div className="relative">
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--cms-sidebar-label)] pointer-events-none" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Escape') setQuery('') }}
+            placeholder="Search menu"
+            aria-label="Search menu"
+            className="w-full h-8 pl-8 pr-2 rounded-md bg-[rgba(247,244,238,0.06)] border border-[rgba(247,244,238,0.08)] text-[12px] font-body text-[var(--cms-sidebar-text,#F7F4EE)] placeholder:text-[var(--cms-sidebar-label)] outline-none focus:border-[rgba(247,244,238,0.25)]"
+          />
+        </div>
+      </div>
+
       {/* Nav */}
       <nav className="cms-scroll flex-1 py-2">
+        {q && sections.every((s) => s.items.length === 0) && (
+          <p className="px-5 py-3 text-[12px] font-body text-[var(--cms-sidebar-label)]">No menu matches "{q}"</p>
+        )}
         {sections.map(({ section, items: visibleItems }) => {
           if (visibleItems.length === 0) return null
           return (
@@ -277,7 +320,7 @@ export function AppSidebar() {
                   >
                     <span className="flex items-center gap-[9px] min-w-0">
                       <Icon size={15} className="shrink-0 opacity-85" />
-                      <span className="leading-none truncate">{label}</span>
+                      <span className="leading-none truncate"><Highlight text={label} query={q} /></span>
                     </span>
                     <Lock size={12} className="shrink-0 opacity-70" aria-hidden="true" />
                   </span>
@@ -301,7 +344,7 @@ export function AppSidebar() {
                     className={() => `cms-nav-item flex ${to === activeNavPath ? 'active' : ''}`}
                   >
                     <Icon size={15} className="shrink-0 opacity-85" />
-                    <span className="leading-none truncate">{label}</span>
+                    <span className="leading-none truncate"><Highlight text={label} query={q} /></span>
                     <NavBadge count={unread(to)} />
                   </NavLink>
                 )

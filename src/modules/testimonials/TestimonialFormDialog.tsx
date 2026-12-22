@@ -49,7 +49,7 @@ export function TestimonialFormDialog({ item, siteId, onClose }: { item?: Testim
       <div className="grid grid-cols-3 gap-3">
         <SelectField label="Rating" value={String(rating)} onChange={(v) => setRating(Number(v))}
           options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: '★'.repeat(n) }))} />
-        <FormField label="Sort order" type="number" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value))} />
+        <FormField label="Sort order" placeholder="0" type="number" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value))} />
         <SelectField label="Status" value={status} onChange={(v) => setStatus(v as ContentStatus)}
           options={[{ value: 'draft', label: 'Draft (hidden)' }, { value: 'active', label: 'Published' }, { value: 'archived', label: 'Archived' }]} />
       </div>

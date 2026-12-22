@@ -49,6 +49,7 @@ import { useWebsiteStore, Combobox, useUnsavedChangesGuard } from '@litostudio/u
 import { formatRelative }                    from '@/lib/utils'
 
 import { ContentEditorLayout }                   from '@/components/organisms/ContentEditorLayout'
+import { AiDraftPanel } from '@/components/organisms/AiDraftPanel'
 import { draftMediaStore, RichTextEditor, encodeBody, decodeBody, ImageUploader, FIELD_LIMITS, DashboardSkeleton, FormField, TextAreaField, Select, isPublishedStatus } from '@litostudio/ui-cms'
 import { SeoCard }                                from '@/components/molecules/SeoCard'
 import { PublishCard }                            from '@/components/molecules/PublishCard'
@@ -161,6 +162,9 @@ interface PromoStripItem { value: string; label: string }
 const BRAND_CATEGORY_SUGGESTIONS = ['payment', 'courier', 'product', 'partners', 'architects']
 
 // ── Pure helpers ───────────────────────────────────────────────────────────
+
+/** What the AI sees of the current body: text only, short. */
+const stripForAi = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600)
 
 function slugify(str: string): string {
   return str.toLowerCase().trim()
@@ -1921,6 +1925,23 @@ export default function SimpleContentEditorPage() {
         </>
       }
     >
+      <div className="flex justify-end">
+        <AiDraftPanel
+          module={module!}
+          label={config.label}
+          current={{ title, excerpt, body: stripForAi(body), metaTitle, metaDesc }}
+          onApply={(d) => {
+            if (typeof d.title === 'string') setTitle(d.title)
+            if (typeof d.excerpt === 'string') setExcerpt(d.excerpt)
+            if (typeof d.body === 'string') setBody(d.body)
+            if (Array.isArray(d.tags)) setTags(d.tags)
+            if (typeof d.metaTitle === 'string') setMetaTitle(d.metaTitle)
+            if (typeof d.metaDesc === 'string') setMetaDesc(d.metaDesc)
+            for (const k of ['price', 'material', 'color', 'duration'] as const) if (d[k] !== undefined) setExtra(k, String(d[k]))
+          }}
+        />
+      </div>
+
       <div className="cms-card p-5 space-y-4">
         <FormField
           label="Title"

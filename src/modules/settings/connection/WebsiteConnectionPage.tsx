@@ -79,10 +79,10 @@ export default function WebsiteConnectionPage() {
 
           <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (name.trim()) create.mutate() }}>
             <label className="font-body text-xs flex flex-col gap-1">Name
-              <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} aria-label="Token name" />
+              <Input value={name} placeholder="e.g. Production website" onChange={(e) => setName(e.target.value)} maxLength={100} aria-label="Token name" />
             </label>
             <label className="font-body text-xs flex flex-col gap-1">Expires in (days)
-              <Input type="number" min={1} max={1095} value={days} onChange={(e) => setDays(e.target.value)} aria-label="Expires in days" />
+              <Input type="number" placeholder="90" min={1} max={1095} value={days} onChange={(e) => setDays(e.target.value)} aria-label="Expires in days" />
             </label>
             <Button type="submit" skin="cms" leftIcon={<KeyRound className="w-4 h-4" />} disabled={create.isPending || !name.trim()}>Generate token</Button>
           </form>

@@ -3,11 +3,13 @@ import { lazy, Suspense } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AccountRow, AccountSection, AccountSettings, AvatarRow, EmailRow, GoogleRow, NameRow, PasswordSection, PhoneNumberManager, Select, formatDateTime, type AccountTab, useOrgStore } from '@litostudio/ui-cms'
+import { DangerZone } from '@/modules/settings/DangerZone'
 import { useAuthStore } from '@/stores/auth.store'
 import { useThemeStore } from '@/stores/theme.store'
 import { accountService, authService } from '@/services/auth.service'
 
 // Its own tabs use ?tab=, so the sections here are part of the path.
+const OrganizationTab = lazy(() => import('@/modules/settings/organization/OrganizationTab'))
 const BillingHistoryPage = lazy(() => import('@/modules/settings/billing/BillingHistoryPage'))
 
 export default function AccountPage() {
@@ -79,14 +81,21 @@ export default function AccountPage() {
       ),
     },
     {
+      key: 'organization', label: 'Organization',
+      content: <Suspense fallback={<p className="font-body text-sm text-[var(--text-muted)]">Loading…</p>}><OrganizationTab /></Suspense>,
+    },
+    {
       key: 'general', label: 'General',
       content: (
-        <AccountSection title="General" description="Preferences for this browser">
-          <AccountRow label="Appearance" hint="Light, dark, or the same as your device">
-            <Select aria-label="Appearance" value={colorMode} onChange={(v) => setColorMode(v as typeof colorMode)}
-              options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }]} />
-          </AccountRow>
-        </AccountSection>
+        <>
+          <AccountSection title="General" description="Preferences for this browser">
+            <AccountRow label="Appearance" hint="Light, dark, or the same as your device">
+              <Select aria-label="Appearance" value={colorMode} onChange={(v) => setColorMode(v as typeof colorMode)}
+                options={[{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }]} />
+            </AccountRow>
+          </AccountSection>
+          {(user.org_role === 'owner' || user.org_role === 'admin') && <DangerZone />}
+        </>
       ),
     },
     {

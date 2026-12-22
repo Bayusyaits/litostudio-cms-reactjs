@@ -66,7 +66,7 @@ export function FinanceTab({ siteId }: { siteId: string }) {
 
       <div className="cms-card p-4 flex flex-wrap items-end gap-3">
         <label className="font-body text-sm">Request a payout
-          <input aria-label="Payout amount" type="number" min="0" className="cms-input block mt-1" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input aria-label="Payout amount" placeholder="500000" type="number" min="0" className="cms-input block mt-1" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
         <button type="button" className="cms-btn cms-btn-primary cms-btn-sm" disabled={!canRequest} onClick={() => request.mutate()}>Request payout</button>
         {f && !f.has_payout_account && <p className="font-body text-xs text-[var(--text-muted)]">Add a payout bank account for this site first.</p>}

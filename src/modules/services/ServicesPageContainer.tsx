@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { servicesService } from '@/services/content.service'
 import { useWebsiteStore, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { ServicesPageView } from './ServicesPageView'
+import { useInlineRowSave } from '@/hooks/useInlineRowSave'
+import type { Service } from '@/types/content.types'
 import type { ContentStatus } from '@litostudio/ui-cms'
 
 export default function ServicesPageContainer() {
@@ -31,6 +33,13 @@ export default function ServicesPageContainer() {
     enabled: !!activeSite,
     staleTime: 2 * 60 * 1000,
   })
+
+  const saveRow = useInlineRowSave<Service>(['services', activeSite?.id], 'service')
+
+  const saveInline = useCallback(
+    (id: string, payload: Record<string, unknown>, patchRow: (row: Service) => Service) => saveRow(() => servicesService.update(id, payload as never), patchRow, id),
+    [saveRow],
+  )
 
   // 2026-09-11 (senior-qa audit fix — punch list #22, 29-file onError sweep):
   // no onError handler existed on either mutation.
@@ -78,6 +87,7 @@ export default function ServicesPageContainer() {
 
   return (
     <ServicesPageView
+      onInlineSave={saveInline}
       services={data?.data ?? []}
       meta={data?.meta}
       isLoading={isLoading}

@@ -7,6 +7,8 @@ import { useThemeStore } from '@/stores/theme.store'
 import { AppSidebar } from '@/components/organisms/AppSidebar'
 import { AppHeader } from '@/components/organisms/AppHeader'
 import { LockedFeatureGate } from '@/components/organisms/LockedFeatureGate'
+import { VerificationGate } from '@/components/organisms/VerificationGate'
+import { AiBuddy } from '@/components/organisms/AiBuddy'
 import { SupportSessionBanner } from '@/components/organisms/SupportSessionBanner'
 import { SubscriptionBanner } from '@/components/organisms/SubscriptionBanner'
 import { DashboardSkeleton } from '@litostudio/ui-cms'
@@ -24,6 +26,7 @@ const ORG_EXEMPT_PATHS = new Set([
   '/dashboard',
   '/onboarding',
   '/organizations',
+  '/account/organization',
   '/unauthorized',
   '/analytics',
   '/campaigns',
@@ -178,7 +181,7 @@ export function DashboardLayout() {
         <SubscriptionBanner />
 
         {/* No-site banner — only when org is known but no active site has been selected */}
-        {wsState === 'no-site' && location.pathname !== '/organizations' && location.pathname !== '/onboarding' && (
+        {wsState === 'no-site' && location.pathname !== '/organizations' && location.pathname !== '/account/organization' && location.pathname !== '/onboarding' && (
           <div className="px-5 py-[7px] bg-[rgba(212,168,83,0.10)] border-b border-[rgba(212,168,83,0.20)] text-center">
             <p className="font-body text-xs text-[var(--lito-gold-deep)] m-0">
               Select a website from the workspace switcher to manage content.
@@ -190,9 +193,12 @@ export function DashboardLayout() {
         {/* Scrolls any page taller than the screen. Pages with their own scroll area (flex-1 min-h-0) still fill it. */}
         <main id="main-content" className="flex-1 min-h-0 overflow-y-auto flex flex-col [&>*]:w-full [&>*]:min-w-0">
           <LockedFeatureGate>
-            <Outlet />
+            <VerificationGate>
+              <Outlet />
+            </VerificationGate>
           </LockedFeatureGate>
         </main>
+        <AiBuddy />
       </div>
     </div>
   )

@@ -11,11 +11,7 @@ import type { Organization } from '@litostudio/ui-cms'
 
 const orgSchema = z.object({
   name: z.string().min(1, 'Name is required').max(80, 'Max 80 characters'),
-  slug: z
-    .string()
-    .min(1, 'Slug is required')
-    .max(48, 'Max 48 characters')
-    .regex(/^[a-z0-9][a-z0-9-]*$/, 'Lowercase letters, numbers, and hyphens only'),
+  slug: z.string(),
 })
 
 type OrgFormValues = z.infer<typeof orgSchema>
@@ -37,7 +33,8 @@ function toSlug(name: string) {
 
 interface Props {
   org?: Organization | null
-  onSave: (payload: { name: string; slug: string }) => Promise<void>
+  /** `slug` is only sent when editing; a new organization gets its address from the server (name plus a short code). */
+  onSave: (payload: { name: string; slug?: string }) => Promise<void>
   onClose: () => void
 }
 
@@ -52,7 +49,6 @@ export function OrgFormModal({ org, onSave, onClose }: Props) {
     register,
     handleSubmit,
     watch,
-    setValue,
     setError,
     formState: { errors, isSubmitting, isValid, isDirty },
   } = useForm<OrgFormValues>({
@@ -66,12 +62,6 @@ export function OrgFormModal({ org, onSave, onClose }: Props) {
 
   const nameValue = watch('name')
 
-  // Auto-derive slug from name in create mode only
-  useEffect(() => {
-    if (!isEdit) {
-      setValue('slug', toSlug(nameValue ?? ''), { shouldValidate: true })
-    }
-  }, [nameValue, isEdit, setValue])
 
   // Focus name on mount
   useEffect(() => {
@@ -82,7 +72,7 @@ export function OrgFormModal({ org, onSave, onClose }: Props) {
 
   async function onSubmit(values: OrgFormValues) {
     try {
-      await onSave({ name: values.name.trim(), slug: values.slug.trim() })
+      await onSave(isEdit ? { name: values.name.trim(), slug: values.slug.trim() } : { name: values.name.trim() })
     } catch (err) {
       setError('root', { message: err instanceof Error ? err.message : 'Something went wrong' })
     }
@@ -151,46 +141,19 @@ export function OrgFormModal({ org, onSave, onClose }: Props) {
             )}
           </div>
 
-          {/* Slug */}
+          {/* Slug: fixed once created, because links and the website connection use it */}
           <div className="mb-5">
-            <label className="cms-label" htmlFor="org-slug">
-              URL slug
-              {isEdit && (
-                <span className="ml-1.5 text-[10px] normal-case font-normal text-[var(--text-faint)] tracking-normal">
-                  (changing may break links)
-                </span>
-              )}
-              <span className="text-[var(--s-danger)] ml-0.5" aria-hidden>*</span>
-            </label>
-            <div className="relative">
-              <input
-                {...register('slug', {
-                  onChange: e => {
-                    // Sanitize on manual edit
-                    e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')
-                  },
-                })}
-                id="org-slug"
-                type="text"
-                className="cms-input h-9 pr-[72px]"
-                placeholder="e.g. lito-studio"
-                maxLength={48}
-                aria-invalid={!!errors.slug}
-                aria-describedby={errors.slug ? 'org-slug-error' : 'org-slug-hint'}
-              />
-              <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-[var(--text-faint)] pointer-events-none">
-                {watch('slug')?.length ?? 0}/48
-              </span>
-            </div>
-            {errors.slug ? (
-              <p id="org-slug-error" role="alert" className="mt-1 text-[11px] text-[var(--s-danger)] font-body">
-                {errors.slug.message}
-              </p>
+            <label className="cms-label" htmlFor="org-slug">URL slug</label>
+            {isEdit ? (
+              <input {...register('slug')} id="org-slug" type="text" className="cms-input h-9" readOnly aria-readonly="true" />
             ) : (
-              <p id="org-slug-hint" className="mt-1 text-[11px] text-[var(--text-faint)] font-body">
-                Lowercase letters, numbers, hyphens only. Used in URLs.
+              <p id="org-slug" className="font-mono text-xs text-[var(--text-muted)] m-0 py-2">
+                {toSlug(nameValue ?? '') || 'your-name'}-<span aria-hidden>xxxx</span>
               </p>
             )}
+            <p className="mt-1 text-[11px] text-[var(--text-faint)] font-body">
+              {isEdit ? 'Set when the organization was created and cannot be changed.' : 'Made from the name plus a short random code, for example pt-lito-studio-k3x9.'}
+            </p>
           </div>
 
           {/* Server error */}

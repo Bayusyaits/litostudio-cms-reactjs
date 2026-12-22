@@ -171,14 +171,14 @@ export function WelcomeBackDashboard() {
             <div className="flex gap-2 px-[18px] py-2.5 border-t border-[var(--lito-border)] bg-[var(--cms-surface-3)]">
               <button
                 type="button"
-                onClick={() => navigate('/organizations')}
+                onClick={() => navigate('/account/organization')}
                 className={`${cardFooterBtnClass} text-[var(--text-primary)]`}
               >
                 <Settings2 size={12} /> Manage
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/organizations')}
+                onClick={() => navigate('/account/organization')}
                 className={`${cardFooterBtnClass} text-[var(--text-muted)]`}
               >
                 <RefreshCw size={12} /> Switch
@@ -262,7 +262,7 @@ export function WelcomeBackDashboard() {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/organizations')}
+                onClick={() => navigate('/account/organization')}
                 className={`${cardFooterBtnClass} text-[var(--text-muted)]`}
               >
                 <RefreshCw size={12} /> Switch

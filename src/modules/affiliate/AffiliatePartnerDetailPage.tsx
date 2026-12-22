@@ -186,11 +186,11 @@ export default function AffiliatePartnerDetailPage() {
           >
             <div className="md:col-span-2">
               <label className="cms-label">Name</label>
-              <input className="cms-input mt-1 w-full" type="text" value={nameInput} onChange={(e) => setNameInput(e.target.value)} />
+              <input className="cms-input mt-1 w-full" placeholder="e.g. Rina Wijaya" type="text" value={nameInput} onChange={(e) => setNameInput(e.target.value)} />
             </div>
             <div>
               <label className="cms-label">Commission %</label>
-              <input className="cms-input mt-1 w-full" type="number" min={0} max={100} step="0.01" value={rateInput} onChange={(e) => setRateInput(e.target.value)} />
+              <input className="cms-input mt-1 w-full" placeholder="10" type="number" min={0} max={100} step="0.01" value={rateInput} onChange={(e) => setRateInput(e.target.value)} />
               <p className="font-body text-xs text-[var(--text-muted)] mt-1">Only affects future orders — past commission is unchanged.</p>
             </div>
             <div>

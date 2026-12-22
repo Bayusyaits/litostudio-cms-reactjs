@@ -104,7 +104,7 @@ export function ItemModal({ siteId, product, variantId: initial, products, inCar
             {rules.location_mode === 'customer' && (
               <label className={`${field} col-span-2`}>
                 <span>Customer address</span>
-                <input className="cms-input" maxLength={500} value={booking.location} onChange={(e) => setBooking({ ...booking, location: e.target.value })} />
+                <input className="cms-input" placeholder="e.g. Jl. Melati No. 7, Jakarta" maxLength={500} value={booking.location} onChange={(e) => setBooking({ ...booking, location: e.target.value })} />
               </label>
             )}
             {rules.location_mode === 'studio' && rules.studio_address && (

@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import {
-  Building2, Globe, Moon, Sun, Monitor, Check, AlertCircle, Layout, Palette, Phone, ImageIcon, Lock,
+  Building2, Globe, Monitor, Check, AlertCircle, Layout, Palette, Phone, ImageIcon, Lock,
   Smartphone, Tablet, ShieldCheck, Trash2,
 } from 'lucide-react'
 import type { Organization, Site } from '@litostudio/ui-cms'
@@ -17,7 +17,6 @@ import { ThemeColorsCard } from './ThemeColorsCard'
 import { formatDateTime } from '@litostudio/ui-cms'
 import { SignInHistory } from './SignInHistory'
 
-type ColorMode = 'light' | 'dark' | 'system'
 
 // ── Schemas ───────────────────────────────────────────────────────────────────
 
@@ -40,8 +39,6 @@ interface Props {
   section: 'general' | 'design' | 'security'
   org:             Organization | null
   activeSite:      Site | null
-  colorMode:       ColorMode
-  onSetColorMode:  (mode: ColorMode) => void
   onSaveOrg:       (payload: { name?: string; settings?: Record<string, unknown> }) => void
   onSaveSite:      (payload: { name?: string; domain?: string; settings?: Record<string, unknown> }) => void
   saving:          boolean
@@ -230,16 +227,11 @@ function ThemePicker({ themes, activeThemeId, onApply, applying }: {
 
 // ── Color mode constants ──────────────────────────────────────────────────────
 
-const COLOR_MODE_OPTIONS: { value: ColorMode; label: string; icon: React.ElementType }[] = [
-  { value: 'light',  label: 'Light',  icon: Sun },
-  { value: 'dark',   label: 'Dark',   icon: Moon },
-  { value: 'system', label: 'System', icon: Monitor },
-]
 
 // ── Main view ─────────────────────────────────────────────────────────────────
 
 export function SettingsPageView({
-  section, org, activeSite, colorMode, onSetColorMode,
+  section, org, activeSite,
   onSaveOrg, onSaveSite, saving, saveError, saveSuccess,
   themes, activeThemeId, onApplyTheme, applyingTheme,
   logoUrl, darkLogoUrl, onSaveBranding, savingBranding,
@@ -407,64 +399,6 @@ export function SettingsPageView({
         </SectionCard>
       )}
 
-      {/* ── Appearance ── */}
-      <SectionCard icon={Moon} title="Appearance" description="Choose your preferred colour mode for the CMS">
-        <div className="flex gap-2.5">
-          {COLOR_MODE_OPTIONS.map(({ value, label, icon: Icon }) => {
-            const active = colorMode === value
-            return (
-              <button
-                key={value}
-                type="button"
-                onClick={() => onSetColorMode(value)}
-                aria-pressed={active}
-                className={`flex flex-col items-center gap-2 px-5 py-3.5 rounded-lg border-[1.5px] border-solid cursor-pointer flex-1 transition-all duration-[180ms] ${
-                  active
-                    ? 'border-[var(--lito-ink)] bg-[var(--lito-ink)]'
-                    : 'border-[var(--lito-border)] bg-transparent'
-                }`}
-              >
-                <Icon size={20} className={active ? 'text-[var(--lito-cream)]' : 'text-[var(--text-muted)]'} aria-hidden="true" />
-                <span className={`font-body text-xs font-medium ${active ? 'text-[var(--lito-cream)]' : 'text-[var(--text-muted)]'}`}>
-                  {label}
-                </span>
-                {active && (
-                  <div className="w-4 h-4 rounded-full bg-[var(--lito-gold)] flex items-center justify-center">
-                    <Check size={9} color="#111" strokeWidth={3} aria-hidden="true" />
-                  </div>
-                )}
-              </button>
-            )
-          })}
-        </div>
-      </SectionCard>
-
-      {/* ── Danger zone ── */}
-      <div className="cms-card border border-[rgba(163,48,40,0.25)] overflow-hidden">
-        <div className="px-6 pt-[18px] pb-3.5 border-b border-[rgba(163,48,40,0.15)]">
-          <h2 className="font-body text-sm font-medium text-[var(--cms-danger)]">Danger zone</h2>
-          <p className="font-body text-[11px] text-[var(--text-muted)] mt-px">
-            Irreversible actions — proceed with caution
-          </p>
-        </div>
-        <div className="px-6 py-4 flex items-center justify-between gap-4">
-          <div>
-            <div className="font-body text-[13px] font-medium text-[var(--text-muted)]">
-              Delete this website
-            </div>
-            <div className="font-body text-[11px] text-[var(--text-muted)]">
-              Permanently removes the website and all its content
-            </div>
-          </div>
-          <button
-            type="button"
-            disabled={!activeSite}
-            className={`px-4 py-[7px] rounded-full bg-[var(--cms-danger-bg)] text-[var(--cms-danger)] border border-[rgba(163,48,40,0.25)] text-xs font-medium cursor-pointer font-body whitespace-nowrap ${!activeSite ? 'opacity-40' : ''}`}
-          >
-            Delete website
-          </button>
-        </div>
-      </div>
       </>)}
 
       {section === 'design' && (<>

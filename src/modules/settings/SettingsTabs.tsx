@@ -3,7 +3,6 @@ import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/stores/auth.store'
 
 const TABS = [
-  { to: '/settings', label: 'General' },
   { to: '/settings/design', label: 'Design' },
   { to: '/settings/languages', label: 'Languages' },
   { to: '/settings/security', label: 'Security' },

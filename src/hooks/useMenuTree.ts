@@ -10,3 +10,8 @@ export function useMenuTree(siteId: string | undefined) {
     staleTime: 5 * 60 * 1000,
   })
 }
+
+/** True when the plan includes the AI Assistant (its menu entry exists and is not locked). */
+export function useAiAssistantAvailable(siteId: string | undefined): boolean {
+  return !!useMenuTree(siteId).data?.flatMap((s) => s.children).some((n) => n.path === '/ai-assistant' && !n.locked)
+}

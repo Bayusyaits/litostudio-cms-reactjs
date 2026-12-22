@@ -247,7 +247,7 @@ export function HeroFormModal({ slide, siteId, onClose, onSaved }: Props) {
               placeholder="https://example.com/page"
             />
             <FormField
-              label="Sort Order"
+              label="Sort Order" placeholder="0"
               type="number"
               min={0}
               value={sortOrder}

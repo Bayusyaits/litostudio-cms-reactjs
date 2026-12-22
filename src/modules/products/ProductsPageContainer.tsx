@@ -2,11 +2,12 @@ import { useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { productsService } from '@/services/content.service'
-import { useWebsiteStore, useBarcodeScanner, ScanButton, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
+import { http, useWebsiteStore, useBarcodeScanner, ScanButton, useListQueryState, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { ProductsPageView } from './ProductsPageView'
 import { useEngagement } from '@/lib/useEngagement'
-import type { ProductType } from '@/types/content.types'
+import { useInlineRowSave } from '@/hooks/useInlineRowSave'
+import type { Product, ProductType } from '@/types/content.types'
 
 export default function ProductsPageContainer() {
   const navigate = useNavigate()
@@ -79,6 +80,23 @@ export default function ProductsPageContainer() {
   // PagesPageContainer.tsx and the other reference files in this sweep.
   const engagement = useEngagement('products', data?.data.map((p) => p.id) ?? [])
 
+  const saveRow = useInlineRowSave<Product>(['products', activeSite?.id], 'product')
+
+  const saveInline = useCallback(
+    (id: string, payload: Record<string, unknown>, patchRow: (row: Product) => Product) => saveRow(() => productsService.update(id, payload as never), patchRow, id),
+    [saveRow],
+  )
+  // A variant is edited through its own endpoint; its row is patched inside the product it belongs to.
+  const saveVariant = useCallback(
+    (productId: string, variantId: string, payload: Record<string, unknown>, patch: (v: NonNullable<Product['variants']>[number]) => NonNullable<Product['variants']>[number]) =>
+      saveRow(
+        () => http.patch(`/api/v1/cms/content/products/${productId}/variants/${variantId}`, payload),
+        (r) => ({ ...r, variants: r.variants?.map((v) => (v.id === variantId ? patch(v) : v)) }),
+        productId,
+      ),
+    [saveRow],
+  )
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => productsService.remove(id),
     onSuccess: () => {
@@ -143,6 +161,8 @@ export default function ProductsPageContainer() {
       onImport={() => navigate('/products/mass-upload')}
       onEdit={(id) => navigate(`/products/${id}/edit`)}
       onOpenEditor={(id) => navigate(`/products/${id}/edit`)}
+      onInlineSave={saveInline}
+      onVariantSave={saveVariant}
       onDelete={(id) => deleteMutation.mutate(id)}
       onBulkDelete={(ids) => bulkDeleteMutation.mutate({ ids })}
       scanButton={<ScanButton skin="cms" onClick={openCameraScanner} loading={searching} />}

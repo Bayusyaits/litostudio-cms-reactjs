@@ -47,7 +47,7 @@ export function ExpenseDialog({ expense, categories, saving, onClose, onSave }: 
         </div>
         <div className="space-y-1">
           <label className="cms-label" htmlFor="exp-amount">Amount (IDR)</label>
-          <Input id="exp-amount" type="number" min="0" step="1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Input id="exp-amount" placeholder="150000" type="number" min="0" step="1" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </div>
         <div className="space-y-1">
           <label className="cms-label" htmlFor="exp-date">Date</label>
@@ -64,7 +64,7 @@ export function ExpenseDialog({ expense, categories, saving, onClose, onSave }: 
       </div>
       <div className="space-y-1">
         <label className="cms-label" htmlFor="exp-notes">Notes</label>
-        <textarea id="exp-notes" className="cms-input" rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <textarea id="exp-notes" placeholder="e.g. Studio rent for December" className="cms-input" rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
       <div className="space-y-1">
         <label className="cms-label">Receipt</label>

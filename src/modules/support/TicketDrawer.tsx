@@ -72,7 +72,7 @@ export function TicketDrawer({ id, channel, onClose }: { id: string | null; chan
           {staff && (
             <div>
               <label className="font-body text-xs" htmlFor="ticket-notes">Private notes (only your team sees these)</label>
-              <textarea id="ticket-notes" className="cms-input mt-1 w-full" rows={3} value={notes} maxLength={10000} onChange={(e) => setNotes(e.target.value)} />
+              <textarea id="ticket-notes" placeholder="e.g. Customer called, refund approved, waiting for the courier." className="cms-input mt-1 w-full" rows={3} value={notes} maxLength={10000} onChange={(e) => setNotes(e.target.value)} />
               <div className="mt-2 flex justify-end">
                 <Button skin="cms" size="sm" variant="ghost" disabled={update.isPending || notes === (ticket.internal_notes ?? '')} onClick={() => update.mutate({ internal_notes: notes.trim() ? notes : null })}>Save notes</Button>
               </div>
