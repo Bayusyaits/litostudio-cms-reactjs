@@ -2,10 +2,11 @@
 // useRealtime (chat.message), which refreshes these queries; the thread also refreshes every 15 s as a safety net.
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MessageCircle, Send } from 'lucide-react'
+import { Link2, MessageCircle, Package, Send, Ticket } from 'lucide-react'
 import { Button, getErrorMessage } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
-import { chatService, visitorLabel, type ChatStatus, type Conversation } from '@/services/chat.service'
+import { chatService, visitorLabel, type ChatStatus, type Conversation, type Outgoing } from '@/services/chat.service'
+import { ChatBubble } from './ChatBubble'
 
 const TABS: { key: ChatStatus; label: string }[] = [{ key: 'open', label: 'Open' }, { key: 'closed', label: 'Closed' }]
 
@@ -15,6 +16,10 @@ export default function ChatPage() {
   const [selected, setSelected] = useState<Conversation | null>(null)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
+  const [panel, setPanel] = useState<'' | 'link' | 'product'>('')
+  const [linkDraft, setLinkDraft] = useState('')
+  const [productLink, setProductLink] = useState('')
+  const [search, setSearch] = useState('')
   const end = useRef<HTMLDivElement>(null)
 
   const list = useQuery({ queryKey: ['chat', 'list', status], queryFn: () => chatService.list(status), staleTime: 10_000 })
@@ -32,8 +37,17 @@ export default function ChatPage() {
   useEffect(() => { if (thread.isSuccess) void qc.invalidateQueries({ queryKey: ['chat', 'list'] }) }, [thread.isSuccess, thread.dataUpdatedAt, qc])
 
   const send = useMutation({
-    mutationFn: (body: string) => chatService.send(current!.id, body),
-    onSuccess: () => { setDraft(''); setError(''); void qc.invalidateQueries({ queryKey: ['chat'] }) },
+    mutationFn: (m: Outgoing) => chatService.send(current!.id, m),
+    onSuccess: () => { setDraft(''); setLinkDraft(''); setProductLink(''); setPanel(''); setError(''); void qc.invalidateQueries({ queryKey: ['chat'] }) },
+    onError: (e) => setError(getErrorMessage(e)),
+  })
+  const products = useQuery({
+    queryKey: ['chat', 'products', current?.id, search], enabled: !!current && panel === 'product',
+    queryFn: () => chatService.products(current!.id, search.trim()), staleTime: 30_000,
+  })
+  const makeTicket = useMutation({
+    mutationFn: () => chatService.createTicket(current!.id),
+    onSuccess: () => { setError(''); void qc.invalidateQueries({ queryKey: ['chat'] }); void qc.invalidateQueries({ queryKey: ['support'] }) },
     onError: (e) => setError(getErrorMessage(e)),
   })
   const toggle = useMutation({
@@ -68,7 +82,7 @@ export default function ChatPage() {
                     {c.unread_staff > 0 && <span className="font-body text-[10px] px-1.5 py-0.5 rounded-full bg-[var(--lito-teal,#0f766e)] text-white">{c.unread_staff}</span>}
                   </div>
                   <p className="font-body text-xs text-[var(--text-muted)] truncate">{c.last_message_preview}</p>
-                  <p className="font-body text-[10px] text-[var(--text-muted)]">{c.customer_id ? 'Signed in' : 'Guest'} · {formatRelative(c.last_message_at)}</p>
+                  <p className="font-body text-[10px] text-[var(--text-muted)]">{c.customer_id ? 'Signed in' : 'Guest'} · {formatRelative(c.last_message_at)}{c.ticket_number ? ` · ${c.ticket_number}` : ''}</p>
                 </button>
               </li>
             ))}
@@ -87,25 +101,59 @@ export default function ChatPage() {
                   <p className="font-body text-sm font-semibold truncate">{visitorLabel(current)}</p>
                   <p className="font-body text-xs text-[var(--text-muted)] truncate">{current.customer_id ? 'Signed-in customer' : 'Guest'}{current.visitor_email ? ` · ${current.visitor_email}` : ''}</p>
                 </div>
+                <div className="flex items-center gap-2 shrink-0">
+                {current.ticket_number
+                  ? <span className="font-body text-xs px-2 py-1 rounded-[6px] bg-[var(--cms-surface-2)]"><Ticket className="w-3 h-3 inline mr-1" aria-hidden />{current.ticket_number}</span>
+                  : <Button skin="cms" variant="ghost" size="sm" disabled={makeTicket.isPending} onClick={() => makeTicket.mutate()}><Ticket className="w-3.5 h-3.5 mr-1.5" aria-hidden />{makeTicket.isPending ? 'Creating…' : 'Create ticket'}</Button>}
                 <Button skin="cms" variant="secondary" size="sm" disabled={toggle.isPending} onClick={() => toggle.mutate(current.status === 'open' ? 'closed' : 'open')}>
                   {current.status === 'open' ? 'Close chat' : 'Reopen'}
                 </Button>
+                </div>
               </header>
               <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2 max-h-[420px]" aria-live="polite">
-                {messages.map((m) => (
-                  <div key={m.id} className={`max-w-[80%] px-3 py-2 rounded-[10px] font-body text-sm whitespace-pre-wrap break-words ${m.sender === 'staff' ? 'self-end bg-[var(--lito-teal,#0f766e)] text-white' : 'self-start bg-[var(--cms-surface-2)]'}`}>
-                    {m.body}
-                    <time className="block text-[10px] opacity-70 mt-0.5">{formatRelative(m.created_at)}</time>
-                  </div>
-                ))}
+                {messages.map((m) => <ChatBubble key={m.id} m={m} />)}
                 <div ref={end} />
               </div>
               {current.status === 'open' ? (
-                <form className="flex gap-2 p-3 border-t border-[var(--lito-border)]" onSubmit={(e) => { e.preventDefault(); if (draft.trim() && !send.isPending) send.mutate(draft.trim()) }}>
-                  <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} placeholder="Write a reply" aria-label="Reply"
-                    className="flex-1 px-3 py-2 border border-[var(--lito-border)] rounded-[6px] font-body text-sm bg-[var(--cms-surface-2)] text-[var(--cms-field-text)] outline-none" />
-                  <Button skin="cms" type="submit" disabled={!draft.trim() || send.isPending}><Send className="w-3.5 h-3.5 mr-1.5" aria-hidden />Send</Button>
-                </form>
+                <div className="border-t border-[var(--lito-border)]">
+                  {panel === 'link' && (
+                    <form className="flex gap-2 px-3 pt-3" onSubmit={(e) => { e.preventDefault(); if (linkDraft.trim() && !send.isPending) send.mutate({ link: linkDraft.trim() }) }}>
+                      <input value={linkDraft} onChange={(e) => setLinkDraft(e.target.value)} type="url" maxLength={2000} aria-label="Link to a picture, video or PDF" placeholder="https:// link to a picture, video or PDF"
+                        className="flex-1 px-3 py-2 border border-[var(--lito-border)] rounded-[6px] font-body text-sm bg-[var(--cms-surface-2)] text-[var(--cms-field-text)] outline-none" />
+                      <Button skin="cms" type="submit" disabled={!linkDraft.trim() || send.isPending}>Send file</Button>
+                    </form>
+                  )}
+                  {panel === 'product' && (
+                    <div className="px-3 pt-3 grid gap-2 max-h-56 overflow-y-auto">
+                      <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search products" placeholder="Search products by name"
+                        className="px-3 py-2 border border-[var(--lito-border)] rounded-[6px] font-body text-sm bg-[var(--cms-surface-2)] text-[var(--cms-field-text)] outline-none" />
+                      {!!products.data?.ordered.length && <p className="font-body text-[11px] font-medium text-[var(--text-muted)]">Ordered by this customer</p>}
+                      {products.data?.ordered.map((p) => (
+                        <button key={p.product_id} type="button" disabled={send.isPending} onClick={() => send.mutate({ product: { id: p.product_id } })} className="flex items-center gap-2 text-left p-1.5 rounded-[6px] border border-[var(--lito-border)] font-body text-sm">
+                          {p.image && <img src={p.image} alt="" className="w-9 h-9 rounded-[6px] object-cover" />}{p.name}
+                        </button>
+                      ))}
+                      {!!products.data?.catalog.length && <p className="font-body text-[11px] font-medium text-[var(--text-muted)]">Catalogue</p>}
+                      {products.data?.catalog.map((p) => (
+                        <button key={p.product_id} type="button" disabled={send.isPending} onClick={() => send.mutate({ product: { id: p.product_id } })} className="text-left p-1.5 rounded-[6px] border border-[var(--lito-border)] font-body text-sm">{p.name}</button>
+                      ))}
+                      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (productLink.trim() && !send.isPending) send.mutate({ product: { link: productLink.trim() } }) }}>
+                        <input value={productLink} onChange={(e) => setProductLink(e.target.value)} type="url" aria-label="Product link" placeholder="Or paste a product link from your website"
+                          className="flex-1 px-3 py-2 border border-[var(--lito-border)] rounded-[6px] font-body text-sm bg-[var(--cms-surface-2)] text-[var(--cms-field-text)] outline-none" />
+                        <Button skin="cms" type="submit" disabled={!productLink.trim() || send.isPending}>Send</Button>
+                      </form>
+                    </div>
+                  )}
+                  <form className="flex gap-2 p-3" onSubmit={(e) => { e.preventDefault(); if (draft.trim() && !send.isPending) send.mutate({ body: draft.trim() }) }}>
+                    <button type="button" aria-pressed={panel === 'link'} aria-label="Send a link to a picture, video or PDF" title="Picture, video or PDF link" onClick={() => setPanel(panel === 'link' ? '' : 'link')}
+                      className={`w-9 h-9 grid place-items-center rounded-[6px] ${panel === 'link' ? 'bg-[var(--cms-surface-2)]' : ''}`}><Link2 className="w-4 h-4" aria-hidden /></button>
+                    <button type="button" aria-pressed={panel === 'product'} aria-label="Send a product" title="Send a product" onClick={() => setPanel(panel === 'product' ? '' : 'product')}
+                      className={`w-9 h-9 grid place-items-center rounded-[6px] ${panel === 'product' ? 'bg-[var(--cms-surface-2)]' : ''}`}><Package className="w-4 h-4" aria-hidden /></button>
+                    <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={2000} placeholder="Write a reply" aria-label="Reply"
+                      className="flex-1 px-3 py-2 border border-[var(--lito-border)] rounded-[6px] font-body text-sm bg-[var(--cms-surface-2)] text-[var(--cms-field-text)] outline-none" />
+                    <Button skin="cms" type="submit" disabled={!draft.trim() || send.isPending}><Send className="w-3.5 h-3.5 mr-1.5" aria-hidden />Send</Button>
+                  </form>
+                </div>
               ) : <p className="p-3 border-t border-[var(--lito-border)] font-body text-xs text-[var(--text-muted)]">This chat is closed. Reopen it to reply.</p>}
               {error && <p role="alert" className="px-4 pb-3 font-body text-xs text-[var(--s-danger,#dc2626)]">{error}</p>}
             </>
