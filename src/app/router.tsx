@@ -109,6 +109,7 @@ const AffiliatePartnerDetailPage  = lazy(() => import('@/modules/affiliate/Affil
 const ShippingOriginsPage = lazy(() => import('@/modules/shipping/ShippingOriginsPageContainer'))
 const NewsletterPage     = lazy(() => import('@/modules/newsletter/NewsletterPageContainer'))
 const MessagesPage       = lazy(() => import('@/modules/messages/MessagesPageContainer'))
+const SupportPage        = lazy(() => import('@/modules/support/SupportPage'))
 
 // Phase 5: Analytics, Domains, Deployments, CSV, AI Assistant
 const AnalyticsPage      = lazy(() => import('@/modules/analytics/AnalyticsPageContainer'))
@@ -306,6 +307,7 @@ export const router = createBrowserRouter([{
       { path: 'shipping-origins',  element: <S><ShippingOriginsPage /></S> },
       { path: 'newsletter',        element: <S><NewsletterPage /></S> },
       { path: 'messages',          element: <S><MessagesPage /></S> },
+      { path: 'support',           element: <S><SupportPage /></S> },
 
       // Phase 5: New module pages
       { path: 'analytics',         element: <S><AnalyticsPage /></S> },

@@ -13,7 +13,7 @@ import { http, useToast } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import type { ApiResponse } from '@/types/api.types'
 
-interface LiveEvent { type: 'message.created' | 'order.created' | 'order.paid'; id: string; label: string }
+interface LiveEvent { type: 'message.created' | 'order.created' | 'order.paid' | 'ticket.created' | 'ticket.replied'; id: string; label: string }
 
 const MAX_DELAY_MS = 30_000
 
@@ -39,6 +39,11 @@ export function useRealtime(): void {
       if (e.type === 'message.created') {
         void qc.invalidateQueries({ queryKey: ['messages'] })
         toast.show({ variant: 'info', message: 'New message', description: e.label, action: { label: 'Open', onClick: () => navigate('/messages') } })
+        return
+      }
+      if (e.type === 'ticket.created' || e.type === 'ticket.replied') {
+        void qc.invalidateQueries({ queryKey: ['support'] })
+        toast.show({ variant: 'info', message: e.type === 'ticket.created' ? 'New support ticket' : 'New reply on a ticket', description: e.label, action: { label: 'Open', onClick: () => navigate('/support') } })
         return
       }
       void qc.invalidateQueries({ queryKey: ['orders'] })
