@@ -11,6 +11,6 @@ export interface VerificationView {
 export interface VerificationStatus { business: VerificationView | null; identity: VerificationView | null }
 
 export const verificationService = {
-  async status() { return (await http.get<ApiResponse<VerificationStatus>>('/cms/verification')).data },
-  async submit(kind: VerificationKind, body: Record<string, string>) { await http.post(`/cms/verification/${kind}`, body) },
+  async status() { return (await http.get<ApiResponse<VerificationStatus>>('/api/v1/cms/verification')).data },
+  async submit(kind: VerificationKind, body: Record<string, string>) { await http.post(`/api/v1/cms/verification/${kind}`, body) },
 }

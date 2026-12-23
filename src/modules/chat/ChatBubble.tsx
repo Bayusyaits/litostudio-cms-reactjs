@@ -21,7 +21,7 @@ export function ChatBubble({ m }: { m: ChatMessage }) {
   const [shown, setShown] = useState(false)
   const a = m.attachment
   const mine = m.sender === 'staff' || m.sender === 'ai'
-  if (m.sender === 'system') return <p className="self-center text-xs opacity-70 text-center my-1">{SYSTEM_NOTE[m.body] ?? SYSTEM_NOTE.idle_timeout}</p>
+  if (m.sender === 'system') return <p className="self-center text-xs opacity-70 text-center my-1">{SYSTEM_NOTE[m.body] ?? (m.body.includes(' ') ? m.body : SYSTEM_NOTE.idle_timeout)}</p>
   // A visitor's picture or video lives on someone else's server: loading it tells that server who is reading. Staff choose to load it.
   const hold = !mine && !shown && !!a && (m.kind === 'image' || m.kind === 'video')
   return (

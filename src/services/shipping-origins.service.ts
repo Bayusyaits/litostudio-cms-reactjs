@@ -8,9 +8,16 @@
 import { http } from '@litostudio/ui-cms'
 import type { ApiResponse } from '@/types/api.types'
 
+export type OriginKind = 'store' | 'office' | 'warehouse' | 'home'
+/** What an address is: an organization can have several stores, offices and warehouses, and a home address. */
+export const ORIGIN_KINDS: Array<{ value: OriginKind; label: string }> = [
+  { value: 'store', label: 'Store' }, { value: 'office', label: 'Office' }, { value: 'warehouse', label: 'Warehouse' }, { value: 'home', label: 'Home' },
+]
+
 export interface ShippingOrigin {
   id: string
   label: string
+  kind: OriginKind
   address_line: string
   postal_code: string
   contact_name: string | null
@@ -30,6 +37,7 @@ export interface ShippingOrigin {
 
 export interface ShippingOriginPayload {
   label: string
+  kind?: OriginKind
   address_line: string
   province_id: number
   regency_id: number

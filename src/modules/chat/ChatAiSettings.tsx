@@ -49,6 +49,11 @@ export function ChatAiSettings({ open, onClose }: { open: boolean; onClose: () =
             {s.has_own_key && <Button skin="cms" variant="ghost" size="sm" disabled={save.isPending} onClick={() => save.mutate({ api_key: null })}>Remove my key</Button>}
           </section>
 
+          {!s.has_own_key && enabled && left <= 1 && (
+            <p role="alert" className={`font-body text-xs ${left === 0 ? 'text-[#b3261e]' : 'text-[#9a6700]'}`}>
+              {left === 0 ? 'The free AI answers are used up: visitors now get the "waiting" auto message instead.' : 'Only 1 free AI answer left.'} Add your own Anthropic key to keep the AI answering.
+            </p>
+          )}
           {s.last_error && <p role="alert" className="font-body text-xs text-[#b3261e]">Last problem: {s.last_error}</p>}
           <p className="font-body text-xs text-[var(--text-muted)]">Visitors see these messages labelled "AI assistant". The AI stops as soon as someone on the team replies, and hands over when it does not know.</p>
         </div>

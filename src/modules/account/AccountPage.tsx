@@ -1,5 +1,6 @@
 // /account — the signed-in person's own profile: details, appearance, password and billing.
 import { lazy, Suspense } from 'react'
+import { LevelBadges } from './LevelBadges'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AccountRow, AccountSection, AccountSettings, AvatarRow, EmailRow, GoogleRow, NameRow, PasswordSection, PhoneNumberManager, Select, formatDateTime, type AccountTab, useOrgStore } from '@litostudio/ui-cms'
@@ -74,6 +75,7 @@ export default function AccountPage() {
             <button type="button" className="cms-btn" onClick={() => void signOut()}>Log out</button>
           </AccountRow>
         </AccountSection>
+        <LevelBadges />
         <AccountSection title="Phone number" description="Verified with a code sent on WhatsApp">
           <div className="p-5"><PhoneNumberManager /></div>
         </AccountSection>

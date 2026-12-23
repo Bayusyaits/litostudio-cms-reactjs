@@ -10,6 +10,7 @@
  * first save creates the row) and /products/:id/edit (EDIT — every step
  * unlocked).
  */
+import { announceApplied, takeBuddyDraft, useBuddyPending, type BuddyProductDraft } from '@/lib/buddyDraft'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -236,6 +237,34 @@ export default function ProductWizardPage() {
   useEffect(() => {
     if (isNew && !slugLocked && name) setSlug(slugify(name))
   }, [isNew, slugLocked, name])
+
+  // A product the Buddy drafted: a new one fills the form at once; a change to this product waits until it has loaded, then
+  // replaces the fields it names. The person reviews everything and saves.
+  const [buddy, setBuddy] = useState<BuddyProductDraft | null>(null)
+  const buddyPending = useBuddyPending()
+  useEffect(() => {
+    if (!isNew && !product) return
+    const d = takeBuddyDraft((x) => x.kind === 'product' && (isNew ? x.mode === 'new' : x.mode === 'edit' && x.target_id === id))
+    if (!d || d.kind !== 'product') return
+    const p = d.data
+    setBuddy(p)
+    setName(p.name)
+    // The description box is plain text, so the draft's simple HTML becomes paragraphs.
+    if (p.description) setDescription(p.description.replace(/<\/(p|li|h2|h3)>/gi, '\n\n').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').trim())
+    if (p.tags) setTags(p.tags)
+    if (p.price !== undefined) setPrice(String(p.price))
+    // The other tabs: whatever the Buddy could look up or fill (it never overwrites a field with nothing).
+    if (p.compare_at_price !== undefined) setCompareAtPrice(String(p.compare_at_price))
+    if (p.sku) setSku(p.sku)
+    if (p.is_digital !== undefined) setIsDigital(p.is_digital)
+    if (p.weight_grams !== undefined) setWeightGrams(String(p.weight_grams))
+    if (p.meta_title) setMetaTitle(p.meta_title)
+    if (p.meta_description) setMetaDescription(p.meta_description)
+    if (p.category_id) setCategoryId(p.category_id)
+    if (p.brand_id) setBrandId(p.brand_id)
+    if (p.cover_image) { setCoverImage(p.cover_image); setImages(p.images ?? []) }
+    announceApplied()
+  }, [isNew, product, id, buddyPending])
 
   // BUG FIX: this was previously declared with the `return (` JSX block,
   // AFTER `doSave`'s useCallback below — but doSave's own dependency array
@@ -490,7 +519,7 @@ export default function ProductWizardPage() {
           scheduledAt={scheduledAt}
           onScheduledAtChange={setScheduledAt}
           onSave={() => void doSave()}
-          onPublish={() => void doSave(isPublishedStatus(status) ? 'draft' : 'published')}
+          onCancel={() => navigate('/products')}
           isSaving={isSaving}
           lastSaved={lastSaved}
         />
@@ -498,6 +527,17 @@ export default function ProductWizardPage() {
     >
       {saveError && (
         <div className="cms-card py-2.5 px-4 mb-3.5 text-[var(--s-danger)] text-sm" role="alert">{saveError}</div>
+      )}
+
+      {buddy && (
+        <div className="cms-card p-4 mb-3.5 font-body text-sm text-[var(--text-primary)]" role="status">
+          <div className="flex items-start justify-between gap-3">
+            <p className="m-0 font-semibold">Drafted by the helper: check every field, then save.</p>
+            <button type="button" aria-label="Dismiss" onClick={() => setBuddy(null)} className="bg-transparent border-0 cursor-pointer text-[var(--text-muted)]">Close</button>
+          </div>
+          {!!buddy.variants?.length && <p className="m-0 mt-2">Suggested variants (add them in the Variants step after you save): {buddy.variants.map((v) => `${v.name}${v.price !== undefined ? ` (${v.price})` : ''}`).join(', ')}</p>}
+          {!!buddy.related_services?.length && <p className="m-0 mt-1">Related services to link after you save: {buddy.related_services.join(', ')}</p>}
+        </div>
       )}
 
       <WizardShell steps={STEPS} activeStepId={activeStep} onStepChange={setActiveStep}>

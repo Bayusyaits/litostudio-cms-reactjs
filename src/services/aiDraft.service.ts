@@ -9,6 +9,6 @@ export interface DraftAnswer { reply: string; draft: Draft | null }
 
 export const aiDraftService = {
   async draft(orgId: string, body: { module: string; locale: string; messages: DraftTurn[]; current: Record<string, string> }): Promise<DraftAnswer> {
-    return (await http.post<ApiResponse<DraftAnswer>>(`/cms/organizations/${orgId}/ai-assistant/draft`, body)).data
+    return (await http.post<ApiResponse<DraftAnswer>>(`/api/v1/cms/organizations/${orgId}/ai-assistant/draft`, body)).data
   },
 }

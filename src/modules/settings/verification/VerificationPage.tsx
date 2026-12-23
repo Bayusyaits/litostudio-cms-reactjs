@@ -1,15 +1,15 @@
 // Account > Organization — verify the business and the signed-in owner. A super admin reviews each request;
-// approved ones get a check mark. Document photos are not collected yet.
-import { useState } from 'react'
+// approved ones get a check mark and are then locked: only a super admin can reopen them.
+import { useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Button, FormField, Select, getErrorMessage, useToast } from '@litostudio/ui-cms'
+import { Button, FormField, Select, getErrorMessage, mediaService, useToast } from '@litostudio/ui-cms'
 import { countryOptions } from './countries'
 import { useVerification } from '@/hooks/useVerification'
 import { verificationService, type VerificationKind, type VerificationView } from '@/services/verification.service'
 import { useAuthStore } from '@/stores/auth.store'
 import { VerifiedBadge } from './VerifiedBadge'
 
-interface Field { key: string; label: string; placeholder: string; hint?: string; type?: string; options?: { value: string; label: string }[] }
+interface Field { key: string; label: string; placeholder: string; hint?: string; type?: string; options?: { value: string; label: string }[]; doc?: boolean }
 
 const COUNTRIES = countryOptions()
 const opt = (...p: [string, string][]) => p.map(([value, label]) => ({ value, label }))
@@ -31,6 +31,8 @@ function businessFields(v: Record<string, string>): Field[] {
       { key: 'registration_number', label: 'Company registration number', placeholder: 'e.g. 201912345K' },
       { key: 'tax_id', label: 'Tax ID (VAT / GST / EIN)', placeholder: 'e.g. M9-1234567-X' },
     ] : []),
+    { key: 'document_url', label: id ? 'NIB certificate' : 'Company registration certificate', placeholder: 'Paste a Google Drive link, or upload', doc: true },
+    { key: 'tax_document_url', label: id ? 'NPWP card' : 'Tax registration certificate', placeholder: 'Paste a Google Drive link, or upload', doc: true },
     { key: 'address', label: 'Business address', placeholder: 'e.g. Jl. Merdeka No. 1' },
     { key: 'city', label: 'City', placeholder: 'e.g. Bandung' },
     { key: 'province', label: id ? 'Province' : 'State / region', placeholder: id ? 'e.g. Jawa Barat' : 'e.g. Central Region' },
@@ -54,15 +56,48 @@ function identityFields(v: Record<string, string>): Field[] {
     { key: 'document_number', label: doc === 'ktp' ? 'NIK' : doc === 'passport' ? 'Passport number' : doc ? 'Permit number' : 'Document number',
       placeholder: doc === 'ktp' ? 'e.g. 3273013101900001' : doc === 'passport' ? 'e.g. K1234567A' : 'e.g. 2C11AB0123-X', hint: doc === 'ktp' ? '16 digits, must match your date of birth' : undefined },
     ...(doc && doc !== 'ktp' ? [{ key: 'document_expiry', label: 'Expiry date', placeholder: 'e.g. 2030-12-31', hint: 'YYYY-MM-DD' }] : []),
+    { key: 'document_url', label: doc === 'ktp' ? 'Photo of your KTP' : doc === 'passport' ? 'Photo of your passport' : doc ? 'Photo of your permit' : 'Photo of the document', placeholder: 'Paste a Google Drive link, or upload', doc: true },
     { key: 'full_name', label: doc === 'ktp' ? 'Full name (as on KTP)' : 'Full name (as on the document)', placeholder: 'e.g. Bayu Syaits' },
     { key: 'birth_date', label: 'Date of birth', placeholder: 'e.g. 1990-01-31', hint: 'YYYY-MM-DD' },
     { key: 'phone', label: 'Mobile phone', placeholder: id ? 'e.g. 081234567890' : 'e.g. +65 9123 4567', type: 'tel', hint: id ? undefined : 'With the country code' },
   ]
 }
 
+const DOC_TYPES = ['application/pdf', 'image/png', 'image/jpeg']
+const DOC_MAX = 5 * 1024 * 1024
+
+/** A link to the document (Drive, Dropbox, OneDrive) or the file itself, uploaded here. PDF, PNG or JPEG up to 5 MB. */
+function DocField({ field, value, onChange }: { field: Field; value: string; onChange: (v: string) => void }) {
+  const toast = useToast()
+  const ref = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const pick = async (file?: File) => {
+    if (!file) return
+    if (!DOC_TYPES.includes(file.type)) { toast.show({ message: 'Use a PDF, PNG or JPEG file', variant: 'error' }); return }
+    if (file.size > DOC_MAX) { toast.show({ message: 'The file is larger than 5 MB', variant: 'error' }); return }
+    setBusy(true)
+    try {
+      const media = await mediaService.upload(file, { folder: 'verification-docs', source_module: 'general' })
+      onChange(media.cdn_url ?? media.file_url)
+    } catch (e) { toast.show({ message: 'Could not upload', description: getErrorMessage(e), variant: 'error' }) } finally { setBusy(false); if (ref.current) ref.current.value = '' }
+  }
+  return (
+    <div className="sm:col-span-2">
+      <div className="flex items-end gap-2">
+        <div className="flex-1 min-w-0">
+          <FormField label={field.label} required type="url" placeholder={field.placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+        </div>
+        <input ref={ref} type="file" accept={DOC_TYPES.join(',')} className="hidden" onChange={(e) => void pick(e.target.files?.[0])} />
+        <Button skin="cms" variant="secondary" type="button" loading={busy} onClick={() => ref.current?.click()}>Upload file</Button>
+      </div>
+      <p className="font-body text-xs text-[var(--text-muted)] mt-1 mb-0">Paste a shared link (Google Drive, Dropbox, OneDrive; anyone with the link can view) or upload a PDF, PNG or JPEG up to 5 MB. Only the platform team can open it.</p>
+    </div>
+  )
+}
+
 const STATE_TEXT = {
   pending: 'Waiting for review. A super admin checks it, usually within 1-2 business days.',
-  verified: 'Verified by the platform team.',
+  verified: 'Verified by the platform team. These details are locked; to change them, ask a platform admin to reopen them.',
   rejected: 'Not approved. Fix the details below and send again.',
 } as const
 
@@ -73,7 +108,7 @@ function Card({ kind, title, intro, fieldsFor, view, canEdit }: { kind: Verifica
   const [editing, setEditing] = useState(false)
   const verified = !!view?.verified_at
   const pending = view?.status === 'pending'
-  const open = !pending && canEdit && (editing || !view)
+  const open = !pending && !verified && canEdit && (editing || !view)
   const send = useMutation({
     // Only what the form shows: a field from another country's form must not be sent.
     mutationFn: () => verificationService.submit(kind, Object.fromEntries(fieldsFor(values).map((f) => [f.key, (values[f.key] ?? '').trim()]))),
@@ -103,14 +138,16 @@ function Card({ kind, title, intro, fieldsFor, view, canEdit }: { kind: Verifica
           {fields.map((f) => (
             <div key={f.key}>
               <dt className="font-body text-[11px] uppercase tracking-wide text-[var(--text-muted)]">{f.label}</dt>
-              <dd className="font-body text-sm text-[var(--text-primary)] m-0">{f.options?.find((o) => o.value === view.data?.[f.key])?.label ?? view.data?.[f.key] ?? '-'}</dd>
+              <dd className="font-body text-sm text-[var(--text-primary)] m-0">{f.options?.find((o) => o.value === view.data?.[f.key])?.label ?? (f.doc && view.data?.[f.key] ? `Provided (${view.data[f.key]})` : view.data?.[f.key]) ?? '-'}</dd>
             </div>
           ))}
         </dl>
       )}
       {open ? (
         <form className="grid grid-cols-1 sm:grid-cols-2 gap-4" onSubmit={(e) => { e.preventDefault(); if (!missing) send.mutate() }}>
-          {fields.map((f) => f.options ? (
+          {fields.map((f) => f.doc ? (
+            <DocField key={f.key} field={f} value={values[f.key] ?? ''} onChange={(v) => set(f.key, v)} />
+          ) : f.options ? (
             <div key={f.key}>
               <span className="cms-label">{f.label}<span className="text-[var(--s-danger)] ml-0.5">*</span></span>
               <Select value={values[f.key] ?? ''} onChange={(v) => set(f.key, v)} options={f.options} placeholder={f.placeholder} aria-label={f.label} />
@@ -124,7 +161,7 @@ function Card({ kind, title, intro, fieldsFor, view, canEdit }: { kind: Verifica
           </div>
         </form>
       ) : !pending && canEdit && view ? (
-        <Button skin="cms" variant="secondary" onClick={() => { setValues({}); setEditing(true) }}>{verified ? 'Update details (needs a new review)' : 'Edit and send again'}</Button>
+        verified ? null : <Button skin="cms" variant="secondary" onClick={() => { setValues({}); setEditing(true) }}>Edit and send again</Button>
       ) : !canEdit && !view ? <p className="font-body text-sm text-[var(--text-muted)] m-0">Only an owner or admin can verify the business.</p> : null}
     </section>
   )

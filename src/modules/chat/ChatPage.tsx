@@ -2,12 +2,13 @@
 // useRealtime (chat.message), which refreshes these queries; the thread also refreshes every 15 s as a safety net.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, MessageCircle, Plus, Send, Ticket } from 'lucide-react'
+import { Bot, MessageCircle, MessageSquareText, Plus, Send, Ticket } from 'lucide-react'
 import { Button, formatDateTime, getErrorMessage, useToast } from '@litostudio/ui-cms'
 import { formatRelative } from '@/lib/utils'
 import { chatService, looksLikeUrl, urlProblem, visitorLabel, type ChatStatus, type Conversation, type Outgoing, type AttachPick } from '@/services/chat.service'
 import { ChatBubble } from './ChatBubble'
 import { ChatAiSettings } from './ChatAiSettings'
+import { ChatTemplates } from './ChatTemplates'
 import { PresenceDot, PresenceLegend, PRESENCE, CsBadge, useStaffPresence } from './ChatPresence'
 
 const TABS: { key: ChatStatus; label: string }[] = [{ key: 'open', label: 'Open' }, { key: 'closed', label: 'Closed' }]
@@ -16,6 +17,7 @@ export default function ChatPage() {
   const qc = useQueryClient()
   useStaffPresence()
   const [aiOpen, setAiOpen] = useState(false)
+  const [tplOpen, setTplOpen] = useState(false)
   const [status, setStatus] = useState<ChatStatus>('open')
   const [selected, setSelected] = useState<Conversation | null>(null)
   const [draft, setDraft] = useState('')
@@ -79,9 +81,13 @@ export default function ChatPage() {
           <h1 className="font-display text-2xl">Live chat</h1>
           <p className="font-body text-sm text-[var(--text-muted)]">Visitors of your website, signed in or not, writing to you. New messages appear here by themselves.</p>
         </div>
-        <Button skin="cms" variant="secondary" size="sm" onClick={() => setAiOpen(true)}><Bot className="w-3.5 h-3.5 mr-1.5" aria-hidden />AI assistant</Button>
+        <div className="flex gap-2">
+          <Button skin="cms" variant="ghost" size="sm" onClick={() => setTplOpen(true)}><MessageSquareText className="w-4 h-4 mr-1.5" aria-hidden />Templates</Button>
+          <Button skin="cms" variant="ghost" size="sm" onClick={() => setAiOpen(true)}><Bot className="w-4 h-4 mr-1.5" aria-hidden />AI</Button>
+        </div>
       </div>
       <ChatAiSettings open={aiOpen} onClose={() => setAiOpen(false)} />
+      <ChatTemplates open={tplOpen} onClose={() => setTplOpen(false)} />
       <div className="grid gap-4 md:grid-cols-[320px_1fr] min-h-[540px]">
         <aside className="border border-[var(--lito-border)] rounded-[10px] overflow-hidden flex flex-col">
           <div className="flex gap-1 p-2 border-b border-[var(--lito-border)]" role="group" aria-label="Chat status">

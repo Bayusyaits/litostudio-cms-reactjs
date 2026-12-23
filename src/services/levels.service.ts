@@ -11,6 +11,9 @@ export interface SellerLevel {
   evaluated_at: string
 }
 
+export interface LevelBadge { kind: 'shopper' | 'seller' | 'affiliate' | 'points'; title: string; label: string }
+
 export const levelsService = {
-  async seller() { return (await http.get<ApiResponse<SellerLevel>>('/cms/levels/seller')).data },
+  async badges() { return (await http.get<ApiResponse<LevelBadge[]>>('/api/v1/cms/levels/badges')).data },
+  async seller() { return (await http.get<ApiResponse<SellerLevel>>('/api/v1/cms/levels/seller')).data },
 }

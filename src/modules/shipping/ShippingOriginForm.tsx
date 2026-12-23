@@ -11,7 +11,8 @@ import { FormField } from '@litostudio/ui-cms'
 import { Switch } from '@/components/atoms/Switch'
 import { AddressAutocomplete } from '@/components/molecules/AddressAutocomplete'
 import type { WilayahSearchResult } from '@/services/wilayah.service'
-import type { ShippingOrigin, ShippingOriginPayload } from '@/services/shipping-origins.service'
+import { SelectField } from '@/components/molecules/SelectField'
+import { ORIGIN_KINDS, type OriginKind, type ShippingOrigin, type ShippingOriginPayload } from '@/services/shipping-origins.service'
 
 interface Props {
   initial?: ShippingOrigin | null
@@ -23,6 +24,7 @@ interface Props {
 
 export function ShippingOriginForm({ initial, onSubmit, onCancel, submitting, error }: Props) {
   const [label, setLabel]               = useState(initial?.label ?? '')
+  const [kind, setKind]                 = useState<OriginKind>(initial?.kind ?? 'store')
   const [addressLine, setAddressLine]   = useState(initial?.address_line ?? '')
   const [provinceId, setProvinceId]     = useState<number | null>(initial?.province?.id ?? null)
   const [provinceName, setProvinceName] = useState(initial?.province?.name ?? '')
@@ -59,6 +61,7 @@ export function ShippingOriginForm({ initial, onSubmit, onCancel, submitting, er
     if (!canSubmit || !provinceId || !regencyId || !districtId) return
     onSubmit({
       label: label.trim(),
+      kind,
       address_line: addressLine.trim(),
       province_id: provinceId,
       regency_id: regencyId,
@@ -79,6 +82,7 @@ export function ShippingOriginForm({ initial, onSubmit, onCancel, submitting, er
         {initial ? 'Edit shipping origin' : 'Add shipping origin'}
       </h3>
 
+      <SelectField label="Address type" value={kind} onChange={(v) => setKind(v as OriginKind)} options={ORIGIN_KINDS} />
       <FormField label="Label" required value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Gudang Jakarta" maxLength={120} />
 
       <FormField label="Street address" required value={addressLine} onChange={(e) => setAddressLine(e.target.value)} placeholder="Jl. Sudirman No. 1" maxLength={500} />

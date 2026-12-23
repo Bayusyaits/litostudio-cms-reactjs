@@ -20,6 +20,10 @@ type Ref = { id?: string; link?: string }
 export interface AttachPick { kind: Exclude<MessageKind, 'text'>; ref: Ref; attachment: Partial<FileAttachment & ProductCard & OrderCard> & { number?: string; subject?: string; status?: string } }
 export interface Outgoing { body?: string; link?: string; product?: Ref; service?: Ref; order?: Ref; ticket?: Ref }
 
+export type TemplateKey = 'closed' | 'first_chat' | 'waiting'
+export type Templates = Record<TemplateKey, { own: string | null; default: string | null }>
+export interface ChatHours { enabled: boolean; tz: string; open_time: string; close_time: string; days: number[]; holidays: string[] }
+
 export interface AiSettings {
   enabled: boolean; delay_seconds: number; notes: string; has_own_key: boolean; key_last4: string | null
   trial_used: number; trial_max: number; trial_available: boolean; last_error: string | null
@@ -30,6 +34,10 @@ const BASE = '/api/v1/cms/chat'
 
 export const chatService = {
   async ping(state: 'active' | 'away') { await http.post(`${BASE}/presence`, { state }) },
+  async templates() { return (await http.get<ApiResponse<Templates>>(`${BASE}/templates`)).data },
+  async saveTemplates(input: Partial<Record<TemplateKey, string | null>>) { return (await http.put<ApiResponse<Templates>>(`${BASE}/templates`, input)).data },
+  async hours() { return (await http.get<ApiResponse<ChatHours>>(`${BASE}/hours`)).data },
+  async saveHours(input: Partial<ChatHours>) { return (await http.put<ApiResponse<ChatHours>>(`${BASE}/hours`, input)).data },
   async aiSettings() { return (await http.get<ApiResponse<AiSettings>>(`${BASE}/ai`)).data },
   async saveAiSettings(input: AiSettingsInput) { return (await http.put<ApiResponse<AiSettings>>(`${BASE}/ai`, input)).data },
   async list(status: ChatStatus) {

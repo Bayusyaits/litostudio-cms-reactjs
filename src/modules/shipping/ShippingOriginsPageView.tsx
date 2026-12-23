@@ -3,6 +3,8 @@
 // (ShippingOriginForm) toggled inline, same "card list + inline add form"
 // layout as CategoriesPageView.
 
+import { ORIGIN_KINDS } from '@/services/shipping-origins.service'
+import { OpeningHoursCard } from '@/components/molecules/OpeningHoursCard'
 import { Truck, MapPin, Trash2, Star, Plus, CheckCircle2, AlertCircle } from 'lucide-react'
 import { Skeleton, EmptyState } from '@litostudio/ui-cms'
 import { ShippingOriginForm } from './ShippingOriginForm'
@@ -42,6 +44,7 @@ function OriginCard({ origin, onEdit, onDelete, onSetDefault }: {
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="font-body text-[13px] font-semibold text-[var(--text-primary)]">{origin.label}</span>
+              <span className="font-body text-[10px] font-semibold uppercase tracking-wide text-[var(--text-muted)] border border-[var(--lito-border)] px-1.5 py-[1px] rounded">{ORIGIN_KINDS.find((k) => k.value === origin.kind)?.label ?? 'Store'}</span>
               {origin.is_default && (
                 <span className="font-body text-[10px] font-semibold uppercase tracking-wide text-[var(--lito-teal)] bg-[rgba(0,128,128,0.08)] px-1.5 py-[1px] rounded">Default</span>
               )}
@@ -131,6 +134,7 @@ export function ShippingOriginsPageView({
           ))}
         </div>
       )}
+      <div className="mt-6"><OpeningHoursCard note="Pickup and shop hours. The same record as Account > Organization and the Live Chat auto messages: change it in any of them." /></div>
     </div>
   )
 }

@@ -402,7 +402,23 @@ html[data-dark] #root {
 ::selection { background: var(--lito-gold); color: var(--lito-ink); }
 
 /* Checkbox */
-input[type="checkbox"] { accent-color: var(--lito-ink); cursor: pointer; }
+/* Checkbox: fixed, high-contrast colours in both modes (the browser default turned light-on-light in dark mode).
+   Light: dark box, white tick. Dark: gold box, near-black tick. Unchecked border is at least 3:1 on the page. */
+input[type="checkbox"] {
+  --cb-border: #6b6459; --cb-fill: #111111; --cb-tick: #ffffff;
+  appearance: none; -webkit-appearance: none; flex-shrink: 0;
+  width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--cb-border); border-radius: 4px;
+  background: transparent; display: inline-grid; place-content: center; vertical-align: middle; cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+[data-dark] input[type="checkbox"] { --cb-border: #8f877a; --cb-fill: #E0B25A; --cb-tick: #111111; }
+input[type="checkbox"]::after { content: ""; width: 10px; height: 10px; background: var(--cb-tick); transform: scale(0); transition: transform 100ms ease;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%); }
+input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background: var(--cb-fill); border-color: var(--cb-fill); }
+input[type="checkbox"]:checked::after { transform: scale(1); }
+input[type="checkbox"]:indeterminate::after { transform: scale(1); clip-path: none; width: 8px; height: 2px; }
+input[type="checkbox"]:focus-visible { outline: 2px solid var(--cb-fill); outline-offset: 2px; }
+input[type="checkbox"]:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    EDITOR TOOLBAR ATOMS

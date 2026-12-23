@@ -1,10 +1,10 @@
 // "Draft with AI" for content editors. The owner talks to the assistant, it proposes a draft in the form's own fields,
 // and nothing is filled in until the owner presses "Use this draft". Shown only when the AI Assistant is part of the plan.
 import { useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Sparkles, Send, X } from 'lucide-react'
-import { Button, Modal, getErrorMessage, useOrgStore, useToast, useWebsiteStore } from '@litostudio/ui-cms'
-import { useAiAssistantAvailable } from '@/hooks/useMenuTree'
+import { Button, Modal, getErrorMessage, useOrgStore, useToast } from '@litostudio/ui-cms'
+import { aiBuddyService } from '@/services/aiBuddy.service'
 import { aiDraftService, type Draft, type DraftTurn } from '@/services/aiDraft.service'
 
 const LABELS: Record<string, string> = { title: 'Title', excerpt: 'Excerpt', body: 'Content', tags: 'Tags', metaTitle: 'SEO title', metaDesc: 'SEO description', price: 'Price', material: 'Material', color: 'Color', duration: 'Duration' }
@@ -28,8 +28,8 @@ function Preview({ draft }: { draft: Draft }) {
 export function AiDraftPanel({ module, label, current, onApply }: { module: string; label: string; current: Record<string, string>; onApply: (draft: Draft) => void }) {
   const toast = useToast()
   const orgId = useOrgStore((s) => s.org?.id)
-  const siteId = useWebsiteStore((s) => s.activeSite?.id)
-  const available = useAiAssistantAvailable(siteId)
+  const status = useQuery({ queryKey: ['ai-buddy', orgId], queryFn: () => aiBuddyService.status(orgId!), enabled: !!orgId, staleTime: 10 * 60_000, refetchOnWindowFocus: false })
+  const available = !!status.data?.active
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [turns, setTurns] = useState<(DraftTurn & { draft?: Draft | null })[]>([])
