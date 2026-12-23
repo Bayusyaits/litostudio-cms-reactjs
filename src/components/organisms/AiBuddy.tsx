@@ -4,7 +4,8 @@
 import { useState, useRef, useEffect } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Sparkles, Send, X, Paperclip, Package, ReceiptText, FileText, Building2, Eraser } from 'lucide-react'
+import { Sparkles, Send, X, Paperclip, FileUp, Package, ReceiptText, FileText, Building2, Eraser } from 'lucide-react'
+import { FILE_ACCEPT, MAX_FILES, readLocalFile, type LocalFile } from '@/lib/buddyFiles'
 import { getErrorMessage, useOrgStore } from '@litostudio/ui-cms'
 import { useAuthStore } from '@/stores/auth.store'
 import { aiBuddyService, type Attach, type AttachType, type BuddyTurn } from '@/services/aiBuddy.service'
@@ -54,6 +55,8 @@ export function AiBuddy() {
   const [turns, setTurns] = useState<(BuddyTurn & { draft?: BuddyProductDraft | null; cdraft?: BuddyContentDraft | null; clarify?: boolean; greet?: boolean })[]>([])
   const [applying, setApplying] = useState(false)
   const [chips, setChips] = useState<Chip[]>([])
+  const [files, setFiles] = useState<LocalFile[]>([])   // kept in this browser only, sent with each question until removed
+  const fileInput = useRef<HTMLInputElement>(null)
   const [picking, setPicking] = useState<Exclude<AttachType, 'profile'> | null>(null)
   const [search, setSearch] = useState('')
   const [term, setTerm] = useState('')   // what is actually searched: typing settles for a moment first
@@ -67,7 +70,7 @@ export function AiBuddy() {
   const all = [...(auto && !chips.some((c) => c.id === auto.id) ? [auto] : []), ...chips]
 
   const ask = useMutation({
-    mutationFn: (messages: BuddyTurn[]) => aiBuddyService.ask(orgId!, { messages, path: pathname, attach: all.map(({ type, id }) => ({ type, id })) }),
+    mutationFn: (messages: BuddyTurn[]) => aiBuddyService.ask(orgId!, { messages, path: pathname, attach: all.map(({ type, id }) => ({ type, id })), ...(files.length ? { files: files.map(({ name, mime, data }) => ({ name, mime, data })) } : {}) }),
     onSuccess: (a) => {
       setTurns((t) => [...t, { role: 'assistant', content: a.reply, draft: a.product_draft, cdraft: a.content_draft, clarify: a.clarify }])
       // The server counted this answer atomically; show its number now, then confirm with a fresh read.
@@ -82,7 +85,7 @@ export function AiBuddy() {
   useEffect(() => {
     if (open && !greeted && turns.length === 0) { setTurns([{ role: 'assistant', content: greeting(user?.full_name), greet: true }]); setGreeted(true) }
   }, [open, greeted, turns.length, user?.full_name])
-  const clear = () => { setTurns([]); setChips([]); setGreeted(false); setMenu(false); setPicking(null); setText('') }
+  const clear = () => { setTurns([]); setChips([]); setFiles([]); setGreeted(false); setMenu(false); setPicking(null); setText('') }
 
   if (!orgId || !status.data?.active) return null
 
@@ -108,6 +111,17 @@ export function AiBuddy() {
     const next = [...turns, { role: 'user' as const, content }]
     setTurns(next); setText('')
     ask.mutate(next.filter((t) => !t.greet).slice(-10).map(({ role, content }) => ({ role, content })))
+  }
+  const addFiles = async (list: FileList | null) => {
+    setMenu(false)
+    for (const f of Array.from(list ?? [])) {
+      try {
+        if (files.length >= MAX_FILES) throw new Error(`Attach at most ${MAX_FILES} files.`)
+        const lf = await readLocalFile(f)
+        setFiles((l) => (l.length >= MAX_FILES ? l : [...l, lf]))
+      } catch (e) { setTurns((t) => [...t, { role: 'assistant', content: getErrorMessage(e) }]) }
+    }
+    if (fileInput.current) fileInput.current.value = ''
   }
   const add = (c: Chip) => { setChips((l) => (l.some((x) => x.type === c.type && x.id === c.id) || l.length >= 4 ? l : [...l, c])); setPicking(null); setMenu(false); setSearch('') }
 
@@ -161,6 +175,8 @@ export function AiBuddy() {
                     <button key={type} type="button" onClick={() => (type === 'profile' ? add({ type, label }) : setPicking(type))}
                       className="flex items-center gap-2 px-3 py-2 rounded-md border border-[var(--lito-border)] bg-transparent text-[var(--text-primary)] font-body text-xs cursor-pointer"><Icon className="w-4 h-4" />{label}</button>
                   ))}
+                  <button type="button" onClick={() => fileInput.current?.click()}
+                    className="flex items-center gap-2 px-3 py-2 rounded-md border border-[var(--lito-border)] bg-transparent text-[var(--text-primary)] font-body text-xs cursor-pointer"><FileUp className="w-4 h-4" />File</button>
                 </div>
               ) : (
                 <>
@@ -176,6 +192,17 @@ export function AiBuddy() {
                 </>
               )}
             </div>
+          )}
+          <input ref={fileInput} type="file" multiple accept={FILE_ACCEPT} className="hidden" onChange={(e) => void addFiles(e.target.files)} />
+          {files.length > 0 && (
+            <ul className="list-none m-0 px-3 pt-2 flex flex-wrap gap-1.5 border-t border-[var(--lito-border)]" aria-label="Attached files, kept in this browser">
+              {files.map((f) => (
+                <li key={f.name} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--lito-border)] font-body text-[11px] text-[var(--text-primary)]">
+                  <FileUp className="w-3 h-3" aria-hidden />{f.name}
+                  <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles((l) => l.filter((x) => x !== f))} className="bg-transparent border-0 p-0 cursor-pointer text-[var(--text-muted)]"><X className="w-3 h-3" /></button>
+                </li>
+              ))}
+            </ul>
           )}
           {all.length > 0 && (
             <ul className="list-none m-0 px-3 pt-2 flex flex-wrap gap-1.5 border-t border-[var(--lito-border)]">
