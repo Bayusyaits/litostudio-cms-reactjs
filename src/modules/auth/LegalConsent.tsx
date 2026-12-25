@@ -12,7 +12,7 @@ function Documents() {
       <a href={`${LEGAL_BASE}/terms`} target="_blank" rel="noopener noreferrer" className={LINK}>Terms of Service</a>
       {' '}and{' '}
       <a href={`${LEGAL_BASE}/privacy`} target="_blank" rel="noopener noreferrer" className={LINK}>Privacy Policy</a>
-      {' '}of PT Maria Karya Indonesia (Litostudio)
+      {' '}of PT Maria Karya Indonesia (Lito Studio)
     </>
   )
 }

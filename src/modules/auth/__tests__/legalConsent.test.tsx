@@ -6,7 +6,7 @@ describe('sign-up consent', () => {
   it('starts unticked and names the company and both documents', () => {
     render(<ConsentCheckbox />)
     expect((screen.getByRole('checkbox') as HTMLInputElement).checked).toBe(false)
-    expect(screen.getByText(/PT Maria Karya Indonesia \(Litostudio\)/)).toBeTruthy()
+    expect(screen.getByText(/PT Maria Karya Indonesia \(Lito Studio\)/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Terms of Service' }).getAttribute('href')).toMatch(/\/terms$/)
     expect(screen.getByRole('link', { name: 'Privacy Policy' }).getAttribute('href')).toMatch(/\/privacy$/)
   })
