@@ -35,7 +35,15 @@ export interface SignIn {
   longitude: number | null
 }
 
+export type FailedSignIn = Pick<SignIn, 'id' | 'created_at' | 'browser' | 'operating_system' | 'ip_address' | 'city' | 'region' | 'country_code' | 'country_name' | 'latitude' | 'longitude'>
+  & { app: 'cms' | 'cms_superadmin' | 'android' | 'website'; blocked: boolean }
+
 export const devicesService = {
+  async failed(): Promise<FailedSignIn[]> {
+    const res = await http.get<{ success: boolean; data: FailedSignIn[] }>('/api/v1/auth/failed-logins')
+    return res.data
+  },
+
   async history(): Promise<SignIn[]> {
     const res = await http.get<{ success: boolean; data: SignIn[] }>(`${BASE}/history`)
     return res.data

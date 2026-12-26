@@ -15,7 +15,7 @@ import { ImageUploader } from '@litostudio/ui-cms'
 import type { TrustedDevice } from '@/services/devices.service'
 import { ThemeColorsCard } from './ThemeColorsCard'
 import { formatDateTime } from '@litostudio/ui-cms'
-import { SignInHistory } from './SignInHistory'
+import { SignInHistory, FailedSignIns } from './SignInHistory'
 
 
 // ── Schemas ───────────────────────────────────────────────────────────────────
@@ -586,6 +586,13 @@ export function SettingsPageView({
         description="Your recent sign-ins and where they came from, worked out from the IP address. If one is not you, change your password."
       >
         <SignInHistory />
+      </SectionCard>
+      <SectionCard
+        icon={ShieldCheck}
+        title="Failed sign-in attempts"
+        description="Wrong passwords on your account. After 5 the account waits 30 minutes, longer each time; after 10 it is held for 3 days. If these are not you, change your password."
+      >
+        <FailedSignIns />
       </SectionCard>
       </>)}
     </div>
